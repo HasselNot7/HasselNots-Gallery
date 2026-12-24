@@ -3,7 +3,8 @@ import { Card, Separator } from "@heroui/react";
 import { GearUsage } from "@/lib/api-server";
 import { getGearImageUrl } from "@/lib/api";
 import { BrandChip, Sparkline } from "@/components/gear/Charts";
-import { CameraBodyBlueprint, CineLensBlueprint } from "@/components/OpticalBlueprints";
+import { CameraBodyBlueprint } from "@/components/OpticalBlueprints";
+import { LensBlueprint } from "@/components/LensBlueprints";
 
 const MONO = "'JetBrains Mono', 'Noto Serif SC', monospace";
 
@@ -45,12 +46,13 @@ function CoverPlaceholder({ gear }: { gear: GearUsage }) {
       {gear.kind === "camera" ? (
         <CameraBodyBlueprint model={gear.model || gear.brand} className="h-full w-full max-w-[230px]" />
       ) : (
-        <CineLensBlueprint
-          focal={gear.focal_range || "35"}
-          aperture={gear.max_aperture || "F1.4"}
-          label={gear.brand || "OPTICAL"}
+        <LensBlueprint
+          brand={gear.brand}
+          model={gear.model}
+          focal={gear.focal_range}
+          aperture={gear.max_aperture}
           showDimensions={false}
-          className="h-full w-auto max-h-full"
+          className="h-full w-full"
         />
       )}
     </div>

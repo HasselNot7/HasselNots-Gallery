@@ -5,7 +5,8 @@ import { Card } from "@heroui/react";
 import CountUp from "@/components/reactbits/CountUp";
 import GearCard from "@/components/gear/GearCard";
 import { AreaTrendChart, BarRows, ColumnChart, DonutChart, SectionTitle } from "@/components/gear/Charts";
-import { CineLensBlueprint, OpticalSectionBlueprint } from "@/components/OpticalBlueprints";
+import { OpticalSectionBlueprint } from "@/components/OpticalBlueprints";
+import { LensBlueprint } from "@/components/LensBlueprints";
 import { EquipmentStats, GearUsage } from "@/lib/api-server";
 
 /** 后端区间图会把零值档也返回（保持横轴连续），全零的那张图不必占一屏 */
@@ -106,15 +107,16 @@ export default function EquipmentStatsView({ stats }: { stats: EquipmentStats })
   const blueprintSpecs =
     topLenses.length >= 3
       ? topLenses.map((l) => ({
-          focal: l.focal_range || "35",
+          brand: l.brand || "OPTICAL",
+          model: l.model || "",
+          focal: l.focal_range || "35mm",
           aperture: l.max_aperture || "F1.4",
-          label: l.brand || "OPTICAL",
           href: l.model ? `/gallery?lens=${encodeURIComponent(l.model)}` : undefined,
         }))
       : [
-          { focal: "35", aperture: "F2.0", label: "PRIME", href: undefined },
-          { focal: "50", aperture: "F1.4", label: "ART", href: undefined },
-          { focal: "85", aperture: "F1.4", label: "ART", href: undefined },
+          { brand: "Sigma", model: "35mm F2 DG DN | Contemporary", focal: "35mm", aperture: "F2", href: undefined },
+          { brand: "Sigma", model: "35mm F1.4 DG II | Art", focal: "35mm", aperture: "F1.4", href: undefined },
+          { brand: "DZOFILM", model: "Arcana 45mm T2.1", focal: "45mm", aperture: "T2.1", href: undefined },
         ];
 
   return (
@@ -136,25 +138,27 @@ export default function EquipmentStatsView({ stats }: { stats: EquipmentStats })
           <div className="lg:col-span-8 grid grid-cols-3 gap-2 sm:gap-5 items-center">
             {blueprintSpecs.map((spec, idx) => {
               const svg = (
-                <CineLensBlueprint
+                <LensBlueprint
+                  brand={spec.brand}
+                  model={spec.model}
                   focal={spec.focal}
                   aperture={spec.aperture}
-                  label={spec.label}
+                  showDimensions
                   variant={(idx % 3) as 0 | 1 | 2}
-                  className="mx-auto w-full max-w-[225px] text-primary/48 transition-colors duration-300 group-hover:text-primary/90"
+                  className="mx-auto h-[210px] w-full max-w-[230px] text-primary/48 transition-colors duration-300 group-hover:text-primary/90 sm:h-[240px]"
                 />
               );
               return spec.href ? (
                 <Link
-                  key={`${spec.focal}-${idx}`}
+                  key={`${spec.model || spec.focal}-${idx}`}
                   href={spec.href}
-                  title={`查看 ${spec.label} ${spec.focal} 作品`}
+                  title={`查看 ${spec.brand} ${spec.model || spec.focal} 作品`}
                   className="group block rounded-xl py-1 transition-transform duration-300 hover:-translate-y-0.5"
                 >
                   {svg}
                 </Link>
               ) : (
-                <div key={`${spec.focal}-${idx}`} className="py-1">
+                <div key={`${spec.model || spec.focal}-${idx}`} className="py-1">
                   {svg}
                 </div>
               );
