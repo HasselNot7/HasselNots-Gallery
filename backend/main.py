@@ -2,11 +2,33 @@ import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy import text
 import envfile
 from database import engine, Base
 from routes import auth, photos, settings, articles, albums, comments, services, stats, search, secrets, map_config, gear
 
 Base.metadata.create_all(bind=engine)
+
+
+def _ensure_visit_geo_columns() -> None:
+    """为既有 SQLite 的 visit_logs 幂等补齐访客地理字段，避免旧库升级报错。"""
+    wanted = {
+        "country": "TEXT DEFAULT ''",
+        "country_code": "TEXT DEFAULT ''",
+        "region": "TEXT DEFAULT ''",
+        "city": "TEXT DEFAULT ''",
+        "latitude": "REAL",
+        "longitude": "REAL",
+    }
+    with engine.begin() as conn:
+        cols = {row[1] for row in conn.execute(text("PRAGMA table_info(visit_logs)")).fetchall()}
+        for col, ddl in wanted.items():
+            if col not in cols:
+                conn.execute(text(f"ALTER TABLE visit_logs ADD COLUMN {col} {ddl}"))
+        conn.execute(text("CREATE INDEX IF NOT EXISTS ix_visit_logs_ip_hash ON visit_logs (ip_hash)"))
+
+
+_ensure_visit_geo_columns()
 
 app = FastAPI(title="Gallery API")
 

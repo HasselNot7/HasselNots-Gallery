@@ -3,7 +3,13 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import MapExplorer from "@/components/MapExplorer";
 
-export default async function MapPage() {
+export default async function MapPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ view?: string }>;
+}) {
+  const { view } = await searchParams;
+  const initialView: "photos" | "visitors" = view === "visitors" ? "visitors" : "photos";
   let photos: Photo[] = [];
   // 取不到设置时保持 null，hudDecorationsEnabled 会把它退化为「显示装饰」
   let settings: SiteSettings | null = null;
@@ -155,6 +161,7 @@ export default async function MapPage() {
             mapDecorations={mapDecorations}
             asideDecor={asideDecor}
             showHud={showHud}
+            initialView={initialView}
           />
         </main>
       </div>

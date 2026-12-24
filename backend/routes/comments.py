@@ -1,11 +1,12 @@
 import datetime
 import hashlib
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request
 from sqlalchemy.orm import Session
 from database import get_db
 from models import Comment, Photo, Article, VisitLog
 from schemas import CommentOut, CommentCreate
 from auth import require_admin
+import geoip
 import ratelimit
 
 router = APIRouter(prefix="/api", tags=["comments"])
@@ -19,7 +20,7 @@ _VISIT_WINDOW = 60
 
 
 def _client_ip(request: Request) -> str:
-    return request.client.host if request.client else "unknown"
+    return geoip.extract_client_ip(request) or "unknown"
 
 
 @router.get("/comments", response_model=list[CommentOut])
@@ -87,9 +88,14 @@ def delete_comment(
 
 
 @router.post("/visit")
-def record_visit(request: Request, db: Session = Depends(get_db)):
-    """记录一次页面访问（PV），用 IP 哈希 + 日期做 UV 去重。"""
-    key = f"visit:{_client_ip(request)}"
+def record_visit(
+    request: Request,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+):
+    """记录一次页面访问（PV），用 IP 哈希做 UV 去重，并异步解析城市级访客位置。"""
+    ip = _client_ip(request)
+    key = f"visit:{ip}"
     lockout = ratelimit.blocked(key, _VISIT_MAX, _VISIT_WINDOW)
     if lockout > 0:
         raise HTTPException(
@@ -99,11 +105,179 @@ def record_visit(request: Request, db: Session = Depends(get_db)):
         )
     ratelimit.record(key, _VISIT_WINDOW)
     path = (request.query_params.get("path") or "/")[:300]
-    ip = request.client.host if request.client else ""
     ip_hash = hashlib.sha256(ip.encode()).hexdigest()[:16]
-    db.add(VisitLog(path=path, ip_hash=ip_hash))
+
+    # 优先复用内存缓存或数据库里已解析过的同 ip_hash 坐标，0 外部开销
+    hit, geo = geoip.get_cached_geo(ip_hash)
+    if not hit:
+        prev = (
+            db.query(VisitLog)
+            .filter(VisitLog.ip_hash == ip_hash, VisitLog.latitude.isnot(None))
+            .order_by(VisitLog.id.desc())
+            .first()
+        )
+        if prev:
+            geo = {
+                "country": prev.country or "",
+                "country_code": prev.country_code or "",
+                "region": prev.region or "",
+                "city": prev.city or "",
+                "latitude": prev.latitude,
+                "longitude": prev.longitude,
+            }
+            geoip.put_cached_geo(ip_hash, geo)
+            hit = True
+
+    visit = VisitLog(
+        path=path,
+        ip_hash=ip_hash,
+        country=geo["country"] if geo else "",
+        country_code=geo["country_code"] if geo else "",
+        region=geo["region"] if geo else "",
+        city=geo["city"] if geo else "",
+        latitude=geo["latitude"] if geo else None,
+        longitude=geo["longitude"] if geo else None,
+    )
+    db.add(visit)
     db.commit()
+    db.refresh(visit)
+
+    if not hit:
+        background_tasks.add_task(geoip.resolve_visit_geo_bg, visit.id, ip, ip_hash)
+
     return {"ok": True}
+
+
+@router.get("/visitors/map")
+def visitors_map(
+    request: Request,
+    days: int = Query(0, ge=0, le=3650),
+    db: Session = Depends(get_db),
+):
+    """公开的匿名化全球访客位置聚合接口（仅返回城市级统计，不含任何 IP 或路径隐私）。"""
+    q = db.query(
+        VisitLog.ip_hash,
+        VisitLog.country,
+        VisitLog.country_code,
+        VisitLog.region,
+        VisitLog.city,
+        VisitLog.latitude,
+        VisitLog.longitude,
+        VisitLog.created_at,
+    ).filter(VisitLog.latitude.isnot(None), VisitLog.longitude.isnot(None))
+
+    if days > 0:
+        since = datetime.datetime.utcnow() - datetime.timedelta(days=days)
+        q = q.filter(VisitLog.created_at >= since)
+
+    rows = q.all()
+
+    city_buckets: dict[tuple[str, str, str], dict] = {}
+    country_buckets: dict[tuple[str, str], dict] = {}
+    all_visitors: set[str] = set()
+
+    for ip_hash, country, cc, region, city, lat, lon, created_at in rows:
+        country_s = (country or "Unknown").strip()
+        cc_s = (cc or "").strip().upper()
+        region_s = (region or "").strip()
+        city_s = (city or region_s or country_s).strip()
+        if ip_hash:
+            all_visitors.add(ip_hash)
+
+        ckey = (cc_s, country_s, city_s)
+        cb = city_buckets.get(ckey)
+        if cb is None:
+            cb = {
+                "country": country_s,
+                "country_code": cc_s,
+                "region": region_s,
+                "city": city_s,
+                "lat_sum": 0.0,
+                "lon_sum": 0.0,
+                "visits": 0,
+                "ips": set(),
+                "last_visit": created_at,
+            }
+            city_buckets[ckey] = cb
+        cb["lat_sum"] += float(lat)
+        cb["lon_sum"] += float(lon)
+        cb["visits"] += 1
+        if ip_hash:
+            cb["ips"].add(ip_hash)
+        if created_at and (cb["last_visit"] is None or created_at > cb["last_visit"]):
+            cb["last_visit"] = created_at
+
+        nkey = (cc_s, country_s)
+        nb = country_buckets.get(nkey)
+        if nb is None:
+            nb = {"country": country_s, "country_code": cc_s, "visits": 0, "ips": set()}
+            country_buckets[nkey] = nb
+        nb["visits"] += 1
+        if ip_hash:
+            nb["ips"].add(ip_hash)
+
+    points = sorted(
+        (
+            {
+                "country": b["country"],
+                "country_code": b["country_code"],
+                "region": b["region"],
+                "city": b["city"],
+                "latitude": round(b["lat_sum"] / b["visits"], 4),
+                "longitude": round(b["lon_sum"] / b["visits"], 4),
+                "visits": b["visits"],
+                "visitors": len(b["ips"]),
+                "last_visit": b["last_visit"].isoformat() + "Z" if b["last_visit"] else "",
+            }
+            for b in city_buckets.values()
+        ),
+        key=lambda p: (-p["visitors"], -p["visits"], p["city"]),
+    )
+
+    countries = sorted(
+        (
+            {
+                "country": b["country"],
+                "country_code": b["country_code"],
+                "visits": b["visits"],
+                "visitors": len(b["ips"]),
+            }
+            for b in country_buckets.values()
+        ),
+        key=lambda c: (-c["visitors"], -c["visits"], c["country"]),
+    )
+
+    # 识别当前访客自己所在的城市（仅用于高亮「你的位置」，不回传 IP）
+    cur_ip = _client_ip(request)
+    cur_hash = hashlib.sha256(cur_ip.encode()).hexdigest()[:16] if cur_ip else ""
+    current_city = None
+    if cur_hash:
+        me = (
+            db.query(VisitLog.country, VisitLog.country_code, VisitLog.city, VisitLog.latitude, VisitLog.longitude)
+            .filter(VisitLog.ip_hash == cur_hash, VisitLog.latitude.isnot(None))
+            .order_by(VisitLog.id.desc())
+            .first()
+        )
+        if me:
+            current_city = {
+                "country": me.country or "",
+                "country_code": (me.country_code or "").upper(),
+                "city": me.city or "",
+                "latitude": me.latitude,
+                "longitude": me.longitude,
+            }
+
+    return {
+        "summary": {
+            "total_visits": len(rows),
+            "unique_visitors": len(all_visitors),
+            "countries": len(countries),
+            "cities": len(points),
+        },
+        "points": points,
+        "countries": countries,
+        "current": current_city,
+    }
 
 
 @router.get("/analytics")

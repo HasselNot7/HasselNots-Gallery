@@ -105,7 +105,13 @@ class VisitLog(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     path = Column(String, default="")
-    ip_hash = Column(String, default="")
+    ip_hash = Column(String, default="", index=True)
+    country = Column(String, default="")
+    country_code = Column(String, default="")
+    region = Column(String, default="")
+    city = Column(String, default="")
+    latitude = Column(Float, default=None)
+    longitude = Column(Float, default=None)
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
 
 

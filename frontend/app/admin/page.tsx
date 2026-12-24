@@ -65,6 +65,7 @@ import { DEFAULT_MAP_CONFIG, type MapConfig } from "@/lib/map-config";
 import Navbar from "@/components/Navbar";
 import GearPanel from "@/components/admin/GearPanel";
 import OverviewPanel, { type PhotoQuickFilter } from "@/components/admin/OverviewPanel";
+import VisitorWorldMap from "@/components/VisitorWorldMap";
 import { AreaTrendChart } from "@/components/gear/Charts";
 
 const API_BASE = "";
@@ -3115,6 +3116,8 @@ export default function AdminPage() {
                     unit="PV"
                   />
                 </Card>
+
+                <VisitorWorldMap mode="embedded" />
 
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
                   <Card className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-none gap-3">

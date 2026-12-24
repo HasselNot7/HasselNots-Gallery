@@ -12,6 +12,7 @@ import {
 import { ScrollShadow } from "@heroui/react";
 import Lightbox, { type LightboxPhoto } from "./Lightbox";
 import MapClient, { type FocusRequest, type MapMarker } from "./MapClient";
+import VisitorWorldMap from "./VisitorWorldMap";
 import { yearColor, yearOf, yearsForLegend } from "@/lib/mapYears";
 
 export interface ExplorerLocation {
@@ -83,15 +84,29 @@ export default function MapExplorer({
   mapDecorations,
   asideDecor,
   showHud = true,
+  initialView = "photos",
 }: {
   markers: MapMarker[];
   center: [number, number];
   mapDecorations?: ReactNode;
   asideDecor?: ReactNode;
   showHud?: boolean;
+  initialView?: "photos" | "visitors";
 }) {
+  const [viewMode, setViewMode] = useState<"photos" | "visitors">(initialView);
   const [active, setActive] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
+
+  const switchView = (next: "photos" | "visitors") => {
+    setViewMode(next);
+    const url = new URL(window.location.href);
+    if (next === "visitors") {
+      url.searchParams.set("view", "visitors");
+    } else {
+      url.searchParams.delete("view");
+    }
+    window.history.replaceState({}, "", url.toString());
+  };
   const [focus, setFocus] = useState<FocusRequest | null>(null);
   const [lightbox, setLightbox] = useState<{ photos: LightboxPhoto[]; index: number } | null>(null);
   const rows = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -216,24 +231,61 @@ export default function MapExplorer({
         }} />
 
         <div className="relative z-10 flex flex-nowrap items-center justify-between gap-x-3 lg:flex-wrap lg:gap-x-6 lg:gap-y-3">
-          <div className="flex shrink-0 flex-wrap items-baseline gap-x-6 gap-y-1">
+          <div className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2">
             <h1 className="text-xl text-primary uppercase md:text-2xl" style={{ fontFamily: "var(--font-display)" }}>
-              影像足迹
+              {viewMode === "visitors" ? "全球访客" : "影像足迹"}
             </h1>
-            {/* 「N 地点 / M 照片」在移动端整行让给芯片：数字与底部条、芯片上的年份数重复三遍 */}
-            <div className="hidden flex-wrap items-center gap-x-5 gap-y-1 text-metadata-sm text-on-surface-variant lg:flex">
-              <span className="flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-[16px] text-primary">location_on</span>
-                {locations.length} 地点
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-[16px] text-primary">photo_camera</span>
-                {filteredMarkers.length} 照片
-              </span>
+
+            <div
+              role="tablist"
+              aria-label="地图视图切换"
+              className="inline-flex items-center rounded-full border border-border-subtle bg-surface/90 p-0.5"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={viewMode === "photos"}
+                onClick={() => switchView("photos")}
+                className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs transition-colors cursor-pointer ${
+                  viewMode === "photos"
+                    ? "bg-primary text-white"
+                    : "text-on-surface-variant hover:text-primary"
+                }`}
+              >
+                <span aria-hidden className="material-symbols-outlined text-[14px]">photo_camera</span>
+                拍摄足迹
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={viewMode === "visitors"}
+                onClick={() => switchView("visitors")}
+                className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs transition-colors cursor-pointer ${
+                  viewMode === "visitors"
+                    ? "bg-primary text-white"
+                    : "text-on-surface-variant hover:text-primary"
+                }`}
+              >
+                <span aria-hidden className="material-symbols-outlined text-[14px]">public</span>
+                全球访客
+              </button>
             </div>
+
+            {viewMode === "photos" && (
+              <div className="hidden flex-wrap items-center gap-x-5 gap-y-1 text-metadata-sm text-on-surface-variant lg:flex">
+                <span className="flex items-center gap-1.5">
+                  <span className="material-symbols-outlined text-[16px] text-primary">location_on</span>
+                  {locations.length} 地点
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span className="material-symbols-outlined text-[16px] text-primary">photo_camera</span>
+                  {filteredMarkers.length} 照片
+                </span>
+              </div>
+            )}
           </div>
 
-          {allYears.length > 0 && (
+          {viewMode === "photos" && allYears.length > 0 && (
             /*
               窄屏放不下时让年份芯片横向滑动而不是换行：头部每多占一行，下面 52vh 的
               地图与列表就被往下挤一行。渐隐只在真的滑得动时出现（ScrollShadow 内置判断），
@@ -289,6 +341,10 @@ export default function MapExplorer({
         </div>
       </section>
 
+      {viewMode === "visitors" ? (
+        <VisitorWorldMap mode="full" />
+      ) : (
+        <>
       <div className="relative border-y border-primary/15 lg:flex lg:flex-1 lg:min-h-0 lg:flex-col">
         <div className="flex flex-col lg:flex-1 lg:min-h-0 lg:flex-row">
           {/* 窄屏：地图按视口比例给高度，并留 320px 下限防止矮屏手机被压成一条；
@@ -453,6 +509,8 @@ export default function MapExplorer({
           onClose={() => setLightbox(null)}
           onNavigate={(index) => setLightbox((s) => (s ? { ...s, index } : s))}
         />
+      )}
+        </>
       )}
     </>
   );

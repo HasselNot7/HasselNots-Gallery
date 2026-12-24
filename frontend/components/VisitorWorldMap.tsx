@@ -1,0 +1,625 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { Map as LeafletMap, Marker as LeafletMarker, TileLayer } from "leaflet";
+import { ScrollShadow, Spinner } from "@heroui/react";
+import { DEFAULT_MAP_CONFIG, fetchMapConfig } from "@/lib/map-config";
+
+interface VisitorPoint {
+  country: string;
+  country_code: string;
+  region: string;
+  city: string;
+  latitude: number;
+  longitude: number;
+  visits: number;
+  visitors: number;
+  last_visit: string;
+}
+
+interface CountryStat {
+  country: string;
+  country_code: string;
+  visits: number;
+  visitors: number;
+}
+
+interface VisitorMapResponse {
+  summary: {
+    total_visits: number;
+    unique_visitors: number;
+    countries: number;
+    cities: number;
+  };
+  points: VisitorPoint[];
+  countries: CountryStat[];
+  current: {
+    country: string;
+    country_code: string;
+    city: string;
+    latitude: number;
+    longitude: number;
+  } | null;
+}
+
+const DAY_OPTIONS = [
+  { value: 0, label: "全部" },
+  { value: 30, label: "30 天" },
+  { value: 7, label: "7 天" },
+] as const;
+
+const esc = (s: string) =>
+  s.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch] as string);
+
+/** 2 位 ISO 国家码转国旗 Emoji（无依赖） */
+function countryFlag(code: string): string {
+  const cc = (code || "").trim().toUpperCase();
+  if (!/^[A-Z]{2}$/.test(cc)) return "🌐";
+  return String.fromCodePoint(...[...cc].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65));
+}
+
+function relativeTime(iso: string): string {
+  if (!iso) return "";
+  const ms = Date.now() - Date.parse(iso);
+  if (!Number.isFinite(ms) || ms < 0) return "";
+  const mins = Math.floor(ms / 60000);
+  if (mins < 5) return "刚刚";
+  if (mins < 60) return `${mins} 分钟前`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours} 小时前`;
+  const days = Math.floor(hours / 24);
+  if (days < 30) return `${days} 天前`;
+  return iso.slice(0, 10);
+}
+
+function isRecent24h(iso: string): boolean {
+  if (!iso) return false;
+  const ms = Date.now() - Date.parse(iso);
+  return Number.isFinite(ms) && ms >= 0 && ms < 24 * 3600 * 1000;
+}
+
+function pointKey(p: Pick<VisitorPoint, "country_code" | "country" | "city">): string {
+  return `${p.country_code}|${p.country}|${p.city}`;
+}
+
+const VISITOR_MAP_STYLE = `
+  @keyframes visitor-beacon-pulse {
+    0% { transform: translate(-50%, -50%) scale(0.85); opacity: 0.58; }
+    70% { transform: translate(-50%, -50%) scale(2.4); opacity: 0; }
+    100% { transform: translate(-50%, -50%) scale(2.4); opacity: 0; }
+  }
+  .visitor-beacon {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .visitor-beacon-ring {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    border-radius: 9999px;
+    border: 1.5px solid #d3542e;
+    animation: visitor-beacon-pulse 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    pointer-events: none;
+  }
+  .visitor-beacon-dot {
+    border-radius: 9999px;
+    background: #d3542e;
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.92), 0 4px 12px rgba(211, 84, 46, 0.38);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .visitor-beacon:hover .visitor-beacon-dot,
+  .visitor-beacon[data-active="true"] .visitor-beacon-dot {
+    transform: scale(1.22);
+    box-shadow: 0 0 0 2.5px #141414, 0 6px 18px rgba(211, 84, 46, 0.52);
+  }
+  .visitor-beacon[data-current="true"] .visitor-beacon-dot {
+    background: #141414;
+    box-shadow: 0 0 0 2.5px #ffffff, 0 0 0 4.5px #d3542e;
+  }
+  .visitor-popup .leaflet-popup-content-wrapper {
+    border-radius: 12px;
+    border: 1px solid rgba(20, 20, 20, 0.1);
+    box-shadow: 0 10px 28px rgba(20, 20, 20, 0.14);
+    padding: 0;
+  }
+  .visitor-popup .leaflet-popup-content {
+    margin: 0;
+  }
+  .visitor-popup .leaflet-popup-tip {
+    box-shadow: none;
+  }
+`;
+
+/**
+ * 全球访客位置分布交互地图：
+ * - 支持 mode="full"（用于 /map 页面的「全球访客」视图）与 mode="embedded"（用于后台统计面板）。
+ * - 复用站点 CARTO API Key 渲染高精浅色/深色世界底图，无 Key 时自动回退 OSM 镜像。
+ */
+export default function VisitorWorldMap({
+  mode = "full",
+}: {
+  mode?: "full" | "embedded";
+}) {
+  const [days, setDays] = useState<number>(0);
+  const [data, setData] = useState<VisitorMapResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [mapTheme, setMapTheme] = useState<"light" | "dark">("light");
+  const [rankTab, setRankTab] = useState<"cities" | "countries">("cities");
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+
+  const containerRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<LeafletMap | null>(null);
+  const LRef = useRef<typeof import("leaflet") | null>(null);
+  const tileLayerRef = useRef<TileLayer | null>(null);
+  const markersRef = useRef<Map<string, LeafletMarker>>(new Map());
+  const cartoKeyRef = useRef<string>("");
+
+  const selectDays = (nextDays: number) => {
+    if (nextDays === days) return;
+    setLoading(true);
+    setDays(nextDays);
+  };
+
+  // 拉取聚合访客坐标
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/visitors/map?days=${days}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json: VisitorMapResponse | null) => {
+        if (!cancelled && json) setData(json);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [days]);
+
+  const applyTileLayer = useCallback((theme: "light" | "dark") => {
+    const map = mapRef.current;
+    const L = LRef.current;
+    if (!map || !L) return;
+
+    if (tileLayerRef.current) {
+      map.removeLayer(tileLayerRef.current);
+      tileLayerRef.current = null;
+    }
+
+    const key = cartoKeyRef.current;
+    if (key) {
+      const style = theme === "dark" ? "dark_all" : "light_all";
+      tileLayerRef.current = L.tileLayer(
+        `https://{s}.basemaps.cartocdn.com/${style}/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(key)}`,
+        {
+          subdomains: "bc",
+          maxZoom: 18,
+          minZoom: 2,
+          noWrap: true,
+          attribution: "&copy; OpenStreetMap / CARTO",
+        },
+      ).addTo(map);
+    } else {
+      tileLayerRef.current = L.tileLayer("https://tile.openstreetmap.de/{z}/{x}/{y}.png", {
+        maxZoom: 18,
+        minZoom: 2,
+        noWrap: true,
+        attribution: "&copy; OpenStreetMap",
+      }).addTo(map);
+    }
+  }, []);
+
+  // 初始化 Leaflet 世界地图
+  useEffect(() => {
+    if (!containerRef.current || mapRef.current) return;
+    let alive = true;
+    let styleEl: HTMLStyleElement | null = null;
+    const markers = markersRef.current;
+
+    (async () => {
+      const [L, cfg] = await Promise.all([
+        import("leaflet"),
+        fetchMapConfig().catch(() => DEFAULT_MAP_CONFIG),
+      ]);
+      if (!alive || !containerRef.current) return;
+
+      LRef.current = L;
+      cartoKeyRef.current = (cfg.carto_api_key || "").trim();
+
+      styleEl = document.createElement("style");
+      styleEl.textContent = VISITOR_MAP_STYLE;
+      document.head.appendChild(styleEl);
+
+      const map = L.map(containerRef.current, {
+        center: [24, 20],
+        zoom: 2,
+        minZoom: 2,
+        maxZoom: 12,
+        zoomControl: false,
+        worldCopyJump: false,
+        maxBounds: [
+          [-82, -180],
+          [85, 180],
+        ],
+        maxBoundsViscosity: 0.9,
+      });
+      L.control.zoom({ position: "bottomright" }).addTo(map);
+      mapRef.current = map;
+      applyTileLayer("light");
+    })();
+
+    return () => {
+      alive = false;
+      markers.clear();
+      if (mapRef.current) {
+        mapRef.current.remove();
+        mapRef.current = null;
+      }
+      if (styleEl && styleEl.parentNode) {
+        styleEl.parentNode.removeChild(styleEl);
+      }
+    };
+  }, [applyTileLayer]);
+
+  // 切换浅色 / 深色世界底图
+  useEffect(() => {
+    applyTileLayer(mapTheme);
+  }, [mapTheme, applyTileLayer]);
+
+  // 渲染访客城市信标
+  useEffect(() => {
+    const map = mapRef.current;
+    const L = LRef.current;
+    if (!map || !L || !data) return;
+
+    markersRef.current.forEach((m) => map.removeLayer(m));
+    markersRef.current.clear();
+
+    const maxVisitors = Math.max(1, ...data.points.map((p) => p.visitors));
+    const currentKey = data.current
+      ? pointKey({
+          country_code: data.current.country_code,
+          country: data.current.country,
+          city: data.current.city,
+        })
+      : "";
+
+    data.points.forEach((p) => {
+      const k = pointKey(p);
+      const ratio = Math.log1p(p.visitors) / Math.log1p(maxVisitors);
+      const size = Math.round(9 + ratio * 13);
+      const pulse = isRecent24h(p.last_visit);
+      const isCurrent = k === currentKey;
+      const isActive = k === selectedKey;
+      const box = size + 18;
+
+      const icon = L.divIcon({
+        className: "",
+        iconSize: [box, box],
+        iconAnchor: [box / 2, box / 2],
+        html: `<div class="visitor-beacon" style="width:${box}px;height:${box}px" data-active="${isActive}" data-current="${isCurrent}">
+          ${pulse ? `<span class="visitor-beacon-ring" style="width:${size}px;height:${size}px"></span>` : ""}
+          <span class="visitor-beacon-dot" style="width:${size}px;height:${size}px"></span>
+        </div>`,
+      });
+
+      const flag = countryFlag(p.country_code);
+      const regionLine =
+        p.region && p.region !== p.city ? `${esc(p.region)} · ${esc(p.country)}` : esc(p.country);
+      const seen = relativeTime(p.last_visit);
+      const popupHtml = `
+        <div style="padding:10px 12px;min-width:168px;font-family:'JetBrains Mono','Noto Serif SC',sans-serif">
+          <div style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:#141414">
+            <span>${flag}</span>
+            <span>${esc(p.city)}</span>
+            ${isCurrent ? '<span style="margin-left:auto;font-size:9px;padding:1px 6px;border-radius:999px;background:#ffe4db;color:#a3321f">当前</span>' : ""}
+          </div>
+          <div style="margin-top:2px;font-size:11px;color:#737373">${regionLine}</div>
+          <div style="margin-top:8px;padding-top:6px;border-top:1px solid #ececec;display:flex;justify-content:space-between;gap:12px;font-size:11px;color:#262626">
+            <span><strong>${p.visitors}</strong> 位访客</span>
+            <span><strong>${p.visits}</strong> 次访问</span>
+          </div>
+          ${seen ? `<div style="margin-top:4px;font-size:10px;color:#8f8f8f">最近来访 · ${esc(seen)}</div>` : ""}
+        </div>
+      `;
+
+      const marker = L.marker([p.latitude, p.longitude], { icon, zIndexOffset: isCurrent ? 500 : p.visitors })
+        .addTo(map)
+        .bindPopup(popupHtml, { className: "visitor-popup", closeButton: false, offset: [0, -Math.round(size / 2)] });
+
+      marker.on("click", () => {
+        setSelectedKey(k);
+      });
+
+      markersRef.current.set(k, marker);
+    });
+  }, [data, selectedKey]);
+
+  const flyToCity = (p: VisitorPoint) => {
+    const k = pointKey(p);
+    setSelectedKey(k);
+    const map = mapRef.current;
+    if (map) {
+      map.flyTo([p.latitude, p.longitude], Math.max(map.getZoom(), 5), { duration: 0.75 });
+      const marker = markersRef.current.get(k);
+      if (marker) {
+        setTimeout(() => marker.openPopup(), 260);
+      }
+    }
+  };
+
+  const flyToCountry = (cc: string, country: string) => {
+    if (!data) return;
+    const match = data.points.find((p) => p.country_code === cc && p.country === country);
+    if (match) flyToCity(match);
+  };
+
+  const resetWorldView = () => {
+    setSelectedKey(null);
+    mapRef.current?.flyTo([24, 20], 2, { duration: 0.7 });
+  };
+
+  const maxCityVisitors = useMemo(
+    () => Math.max(1, ...(data?.points.map((p) => p.visitors) ?? [1])),
+    [data],
+  );
+  const maxCountryVisitors = useMemo(
+    () => Math.max(1, ...(data?.countries.map((c) => c.visitors) ?? [1])),
+    [data],
+  );
+
+  const summary = data?.summary ?? { total_visits: 0, unique_visitors: 0, countries: 0, cities: 0 };
+  const isEmbedded = mode === "embedded";
+
+  return (
+    <div
+      className={
+        isEmbedded
+          ? "rounded-2xl border border-border-subtle bg-surface p-5 md:p-6"
+          : "flex flex-1 min-h-0 flex-col"
+      }
+    >
+      {/* 顶部控制栏：统计数字 + 时间筛选 */}
+      <div
+        className={
+          isEmbedded
+            ? "mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle/70 pb-4"
+            : "flex flex-wrap items-center justify-between gap-3 border-b border-primary/10 bg-[#f8f7f3]/70 px-4 py-3 md:px-grid-margin"
+        }
+      >
+        <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1.5" style={{ fontFamily: "var(--font-display)" }}>
+          {isEmbedded && (
+            <h3 className="text-[13px] font-medium tracking-[0.06em] text-primary">全球访客分布</h3>
+          )}
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs tabular-nums text-on-surface-variant">
+            <span>
+              <strong className="text-sm font-medium text-primary">{summary.countries}</strong> 国家/地区
+            </span>
+            <span>
+              <strong className="text-sm font-medium text-primary">{summary.cities}</strong> 城市
+            </span>
+            <span>
+              <strong className="text-sm font-medium text-primary">{summary.unique_visitors}</strong> 访客
+            </span>
+            <span>
+              <strong className="text-sm font-medium text-primary">{summary.total_visits}</strong> 访问
+            </span>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          {data?.current && (
+            <button
+              type="button"
+              onClick={() => {
+                const match = data.points.find(
+                  (p) => p.city === data.current?.city && p.country_code === data.current?.country_code,
+                );
+                if (match) flyToCity(match);
+              }}
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-surface px-2.5 py-1 text-[11px] text-on-surface-variant transition-colors hover:border-primary/40 hover:text-primary cursor-pointer"
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-tertiary" />
+              {countryFlag(data.current.country_code)} {data.current.city}
+            </button>
+          )}
+          <div className="inline-flex items-center rounded-full border border-border-subtle bg-surface p-0.5">
+            {DAY_OPTIONS.map((opt) => {
+              const active = days === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => selectDays(opt.value)}
+                  className={`rounded-full px-2.5 py-0.5 text-[11px] transition-colors cursor-pointer ${
+                    active
+                      ? "bg-primary text-white"
+                      : "text-on-surface-variant hover:text-primary"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* 主体：左世界地图 + 右侧国家/城市排行 */}
+      <div
+        className={
+          isEmbedded
+            ? "grid grid-cols-1 gap-4 lg:grid-cols-12"
+            : "relative flex flex-col border-b border-primary/15 lg:flex-1 lg:min-h-0 lg:flex-row"
+        }
+      >
+        <div
+          className={
+            isEmbedded
+              ? "relative h-[380px] overflow-hidden rounded-xl border border-border-subtle lg:col-span-8 lg:h-[440px]"
+              : "relative h-[60svh] min-h-[340px] lg:h-full lg:min-h-0 lg:flex-1"
+          }
+        >
+          <div ref={containerRef} className="h-full w-full bg-[#f3f2ee]" />
+
+          {/* 左上浮层控制：全球视角 + 浅/深底图切换 */}
+          <div className="absolute left-3 top-3 z-[500] flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={resetWorldView}
+              className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-surface/92 px-3 py-1 text-[11px] text-primary shadow-sm backdrop-blur-md transition-colors hover:bg-surface cursor-pointer"
+            >
+              <span aria-hidden className="material-symbols-outlined text-[14px]">public</span>
+              全球视角
+            </button>
+            <button
+              type="button"
+              onClick={() => setMapTheme((t) => (t === "light" ? "dark" : "light"))}
+              className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-surface/92 px-2.5 py-1 text-[11px] text-on-surface-variant shadow-sm backdrop-blur-md transition-colors hover:text-primary cursor-pointer"
+              title="切换地图浅色 / 深色风格"
+            >
+              <span aria-hidden className="material-symbols-outlined text-[14px]">
+                {mapTheme === "light" ? "dark_mode" : "light_mode"}
+              </span>
+              {mapTheme === "light" ? "深色" : "浅色"}
+            </button>
+          </div>
+
+          {loading && (
+            <div className="pointer-events-none absolute inset-0 z-[510] flex items-center justify-center bg-surface/40 backdrop-blur-[1px]">
+              <Spinner size="sm" />
+            </div>
+          )}
+        </div>
+
+        {/* 右侧排行榜 */}
+        <aside
+          className={
+            isEmbedded
+              ? "flex h-[340px] flex-col rounded-xl border border-border-subtle bg-[#f8f7f3]/75 lg:col-span-4 lg:h-[440px]"
+              : "relative flex w-full flex-col glass-panel lg:h-full lg:min-h-0 lg:w-80"
+          }
+        >
+          <div className="flex items-center justify-between border-b border-border-subtle/70 px-4 py-3">
+            <div className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-surface p-0.5">
+              <button
+                type="button"
+                onClick={() => setRankTab("cities")}
+                className={`rounded-full px-2.5 py-0.5 text-[11px] transition-colors cursor-pointer ${
+                  rankTab === "cities" ? "bg-primary text-white" : "text-on-surface-variant hover:text-primary"
+                }`}
+              >
+                城市 ({summary.cities})
+              </button>
+              <button
+                type="button"
+                onClick={() => setRankTab("countries")}
+                className={`rounded-full px-2.5 py-0.5 text-[11px] transition-colors cursor-pointer ${
+                  rankTab === "countries" ? "bg-primary text-white" : "text-on-surface-variant hover:text-primary"
+                }`}
+              >
+                国家 ({summary.countries})
+              </button>
+            </div>
+            <span className="text-[10px] uppercase tracking-[0.14em] text-outline" style={{ fontFamily: "var(--font-display)" }}>
+              VISITORS
+            </span>
+          </div>
+
+          <ScrollShadow className="min-h-0 flex-1" orientation="vertical">
+            <div className="p-3">
+              {!loading && (!data || data.points.length === 0) ? (
+                <div className="flex flex-col items-center justify-center py-12 text-center text-outline">
+                  <span aria-hidden className="material-symbols-outlined mb-2 text-3xl opacity-50">public</span>
+                  <p className="text-metadata-sm">暂无访客位置数据</p>
+                </div>
+              ) : rankTab === "cities" ? (
+                <ul className="flex flex-col gap-1">
+                  {data?.points.map((p) => {
+                    const k = pointKey(p);
+                    const active = k === selectedKey;
+                    const pct = Math.max(4, Math.round((p.visitors / maxCityVisitors) * 100));
+                    return (
+                      <li key={k}>
+                        <button
+                          type="button"
+                          onClick={() => flyToCity(p)}
+                          className={`group w-full rounded-lg px-2.5 py-2 text-left transition-colors cursor-pointer ${
+                            active ? "bg-primary/[0.07]" : "hover:bg-primary/[0.04]"
+                          }`}
+                        >
+                          <div className="flex items-baseline justify-between gap-2">
+                            <span className="flex min-w-0 items-center gap-1.5 text-[13px] text-primary">
+                              <span className="shrink-0">{countryFlag(p.country_code)}</span>
+                              <span className="truncate font-medium">{p.city}</span>
+                              {p.country && p.country !== p.city && (
+                                <span className="truncate text-[11px] text-outline">{p.country}</span>
+                              )}
+                            </span>
+                            <span className="shrink-0 text-[11px] tabular-nums text-on-surface-variant">
+                              {p.visitors}
+                            </span>
+                          </div>
+                          <div className="mt-1.5 flex items-center gap-2">
+                            <div className="h-1 flex-1 overflow-hidden rounded-full bg-border-subtle/70">
+                              <div
+                                className="h-full rounded-full bg-tertiary/85 transition-all duration-500"
+                                style={{ width: `${pct}%` }}
+                              />
+                            </div>
+                            <span className="shrink-0 text-[10px] tabular-nums text-outline">
+                              {p.visits} PV
+                            </span>
+                          </div>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <ul className="flex flex-col gap-1">
+                  {data?.countries.map((c) => {
+                    const pct = Math.max(4, Math.round((c.visitors / maxCountryVisitors) * 100));
+                    return (
+                      <li key={`${c.country_code}-${c.country}`}>
+                        <button
+                          type="button"
+                          onClick={() => flyToCountry(c.country_code, c.country)}
+                          className="group w-full rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-primary/[0.04] cursor-pointer"
+                        >
+                          <div className="flex items-baseline justify-between gap-2">
+                            <span className="flex min-w-0 items-center gap-1.5 text-[13px] text-primary">
+                              <span className="shrink-0">{countryFlag(c.country_code)}</span>
+                              <span className="truncate font-medium">{c.country}</span>
+                            </span>
+                            <span className="shrink-0 text-[11px] tabular-nums text-on-surface-variant">
+                              {c.visitors}
+                            </span>
+                          </div>
+                          <div className="mt-1.5 flex items-center gap-2">
+                            <div className="h-1 flex-1 overflow-hidden rounded-full bg-border-subtle/70">
+                              <div
+                                className="h-full rounded-full bg-tertiary/85 transition-all duration-500"
+                                style={{ width: `${pct}%` }}
+                              />
+                            </div>
+                            <span className="shrink-0 text-[10px] tabular-nums text-outline">
+                              {c.visits} PV
+                            </span>
+                          </div>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+          </ScrollShadow>
+        </aside>
+      </div>
+    </div>
+  );
+}
