@@ -19,8 +19,9 @@ Built with Next.js 16 + FastAPI. Designed with a minimalist Sigma-inspired monoc
 | | |
 |---|---|
 | ![首页 Home](docs/screenshots/home.png) | ![画廊 Gallery](docs/screenshots/gallery.png) |
-| ![足迹地图 Footprints Map](docs/screenshots/map.png) | ![相册 Albums](docs/screenshots/albums.png) |
-| ![博客 Blog](docs/screenshots/blog.png) | ![管理后台 Admin](docs/screenshots/admin.png) |
+| ![照片详情 Photo Detail](docs/screenshots/photo.png) | ![器材与光学蓝图 Equipment & CAD](docs/screenshots/equipment.png) |
+| ![足迹地图 Footprints Map](docs/screenshots/map.png) | ![全球访客 Global Visitors](docs/screenshots/visitors.png) |
+| ![相册 Albums](docs/screenshots/albums.png) | ![博客 Blog](docs/screenshots/blog.png) |
 
 ---
 
