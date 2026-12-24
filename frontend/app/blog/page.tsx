@@ -3,6 +3,7 @@ import { fetchArticles, getPhotoImageUrl } from "@/lib/api-server";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import Reveal from "@/components/reactbits/Reveal";
+import { CurtainReveal, SpotlightSurface, StageFade } from "@/components/MotionPrimitives";
 
 function formatDate(dateStr: string | null) {
   if (!dateStr) return "";
@@ -23,6 +24,7 @@ export default async function BlogPage() {
     <div className="min-h-screen flex flex-col">
       <Navbar />
       <main className="flex-1 mx-auto w-full max-w-5xl px-5 py-12 md:px-14 md:py-16">
+        <StageFade scaleFrom={1} y={10}>
         <header
           className="mb-12 flex flex-wrap items-baseline justify-between gap-4 border-b border-border-subtle pb-5"
           style={{ fontFamily: "var(--font-display)" }}
@@ -34,6 +36,7 @@ export default async function BlogPage() {
             {String(articles.length).padStart(2, "0")} POST{articles.length === 1 ? "" : "S"}
           </span>
         </header>
+        </StageFade>
 
         {articles.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-32 text-on-surface-variant">
@@ -44,9 +47,10 @@ export default async function BlogPage() {
           <div className="flex flex-col gap-6">
             {articles.map((a, i) => (
               <Reveal key={a.id} delay={(i % 4) * 60}>
+                <SpotlightSurface className="rounded-2xl border border-border-subtle bg-surface transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_12px_30px_rgba(20,20,20,0.06)]">
                 <Link
                   href={`/blog/${a.slug}`}
-                  className="group grid grid-cols-1 gap-6 rounded-2xl border border-border-subtle bg-surface p-6 transition-all duration-300 hover:border-primary/40 hover:shadow-[0_10px_28px_rgba(20,20,20,0.06)] md:grid-cols-12 md:p-7"
+                  className="group grid grid-cols-1 gap-6 p-6 md:grid-cols-12 md:p-7"
                 >
                   <div className={a.cover_photo_id ? "md:col-span-8 flex flex-col justify-between" : "md:col-span-12 flex flex-col justify-between"}>
                     <div>
@@ -88,16 +92,17 @@ export default async function BlogPage() {
                   </div>
 
                   {a.cover_photo_id && (
-                    <div className="md:col-span-4 aspect-[16/10] md:aspect-[4/3] overflow-hidden rounded-xl border border-border-subtle bg-surface-container-low">
+                    <CurtainReveal delay={(i % 4) * 70} className="md:col-span-4 aspect-[16/10] md:aspect-[4/3] rounded-xl border border-border-subtle bg-surface-container-low">
                       <img
                         src={getPhotoImageUrl(a.cover_photo_id, true)}
                         alt={a.title}
                         loading="lazy"
-                        className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                        className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
                       />
-                    </div>
+                    </CurtainReveal>
                   )}
                 </Link>
+                </SpotlightSurface>
               </Reveal>
             ))}
           </div>

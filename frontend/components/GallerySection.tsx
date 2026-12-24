@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect, useMemo, Fragment } from "react";
 import Link from "next/link";
+import { motion } from "motion/react";
 import { Spinner } from "@heroui/react";
 import { Photo, PhotoFilters, resolvePhotoUrl } from "@/lib/api-server";
 import Lightbox from "@/components/Lightbox";
@@ -534,11 +535,11 @@ export default function GallerySection({
                                 loading="lazy"
                               />
                               <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 flex flex-col justify-end p-4">
-                                <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-white/75">
+                                <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-white/75 translate-y-1.5 group-hover:translate-y-0 transition-transform duration-500 ease-out">
                                   {formatDate(photo.shoot_time)}
                                   {photo.shoot_time && ` · ${formatTime(photo.shoot_time)}`}
                                 </span>
-                                <div className="mt-1.5 flex items-center justify-between gap-2">
+                                <div className="mt-1.5 flex items-center justify-between gap-2 translate-y-1.5 group-hover:translate-y-0 transition-transform duration-500 ease-out delay-[30ms]">
                                   <span className="truncate text-[15px] font-medium text-white leading-tight" style={{ fontFamily: "var(--font-display)" }}>
                                     {photo.title || "Untitled"}
                                   </span>
@@ -590,13 +591,20 @@ export default function GallerySection({
                         className="group relative flex h-11 min-w-11 flex-shrink-0 items-center justify-center"
                       >
                         <span
-                          className={`rounded-full leading-none tabular-nums tracking-widest transition-all duration-200 ${
+                          className={`relative rounded-full px-3 py-1.5 text-[11px] leading-none tabular-nums tracking-widest transition-colors duration-200 ${
                             isActive
-                              ? "bg-primary px-3 py-1.5 text-[11px] font-bold text-white shadow-[0_3px_10px_rgba(20,20,20,0.25)]"
-                              : "px-3 py-1.5 text-[11px] text-on-surface-variant group-active:bg-primary/[0.07] group-active:text-primary"
+                              ? "font-bold text-white"
+                              : "text-on-surface-variant group-active:bg-primary/[0.07] group-active:text-primary"
                           }`}
                           style={{ fontFamily: "'JetBrains Mono', monospace" }}
                         >
+                          {isActive && (
+                            <motion.span
+                              layoutId="gallery-mobile-month-pill"
+                              transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                              className="absolute inset-0 -z-10 rounded-full bg-primary shadow-[0_3px_10px_rgba(20,20,20,0.25)]"
+                            />
+                          )}
                           {y.slice(5, 7)}
                         </span>
                       </button>

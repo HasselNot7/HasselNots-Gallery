@@ -4,6 +4,7 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import ViewCounter from "@/components/ViewCounter";
 import CommentSection from "@/components/CommentSection";
+import { StageFade } from "@/components/MotionPrimitives";
 import type { Metadata } from "next";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -62,12 +63,14 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
       <main className="flex-1 mx-auto w-full max-w-3xl px-5 py-12 md:px-10 md:py-16">
         <Link
           href="/blog"
-          className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.16em] text-on-surface-variant hover:text-primary transition-colors mb-8"
+          className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.16em] text-on-surface-variant hover:text-primary transition-colors mb-8"
+          style={{ fontFamily: "var(--font-display)" }}
         >
           <span className="material-symbols-outlined text-[15px]">west</span>
           返回笔记
         </Link>
 
+        <StageFade scaleFrom={1} y={10}>
         <header className="mb-10 border-b border-border-subtle pb-7">
           <h1
             className="text-2xl md:text-4xl text-primary leading-tight mb-4"
@@ -95,17 +98,20 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
             )}
           </div>
         </header>
+        </StageFade>
 
         {coverUrl && (
-          <div className="mb-10 overflow-hidden rounded-2xl border border-border-subtle bg-surface-container-low">
+          <StageFade delay={0.07} className="mb-10 overflow-hidden rounded-2xl border border-border-subtle bg-surface-container-low">
             <img src={coverUrl} alt={article.title} className="w-full h-auto object-cover max-h-[460px]" />
-          </div>
+          </StageFade>
         )}
 
+        <StageFade delay={0.12} scaleFrom={1} y={12}>
         <article
           className="prose prose-neutral max-w-none prose-headings:font-sigma prose-headings:text-primary prose-a:text-primary prose-img:rounded-md"
           dangerouslySetInnerHTML={{ __html: article.content_html }}
         />
+        </StageFade>
 
         <div className="mt-12 pt-6 border-t border-border-subtle flex items-center justify-between text-metadata-sm text-outline" style={{ fontFamily: "'JetBrains Mono', 'Noto Serif SC', monospace" }}>
           <span>{article.slug}</span>

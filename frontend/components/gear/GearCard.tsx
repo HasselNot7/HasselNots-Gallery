@@ -5,6 +5,7 @@ import { getGearImageUrl } from "@/lib/api";
 import { BrandChip, Sparkline } from "@/components/gear/Charts";
 import { CameraBodyBlueprint } from "@/components/OpticalBlueprints";
 import { LensBlueprint } from "@/components/LensBlueprints";
+import { SpotlightSurface } from "@/components/MotionPrimitives";
 
 const MONO = "'JetBrains Mono', 'Noto Serif SC', monospace";
 
@@ -39,12 +40,15 @@ function Tile({ icon, label, value, hint }: { icon: string; label: string; value
   );
 }
 
-/** 没有封面时的光学工程蓝图占位：暖纸底细墨线，自动把真实焦段/光圈/型号刻进 CAD 线稿 */
+/** 没有封面时的光学工程蓝图占位：暖纸底细墨线，悬停微放大加深，呈现仪器图纸质感 */
 function CoverPlaceholder({ gear }: { gear: GearUsage }) {
   return (
-    <div className="flex h-full w-full items-center justify-center overflow-hidden bg-[#f6f5f0] p-3 text-primary/55">
+    <div className="flex h-full w-full items-center justify-center overflow-hidden bg-[#f6f5f0] p-3 text-primary/52 transition-colors duration-500 group-hover:text-primary/85">
       {gear.kind === "camera" ? (
-        <CameraBodyBlueprint model={gear.model || gear.brand} className="h-full w-full max-w-[230px]" />
+        <CameraBodyBlueprint
+          model={gear.model || gear.brand}
+          className="h-full w-full max-w-[230px] transition-transform duration-700 ease-out group-hover:scale-[1.035]"
+        />
       ) : (
         <LensBlueprint
           brand={gear.brand}
@@ -52,7 +56,7 @@ function CoverPlaceholder({ gear }: { gear: GearUsage }) {
           focal={gear.focal_range}
           aperture={gear.max_aperture}
           showDimensions={false}
-          className="h-full w-full"
+          className="h-full w-full transition-transform duration-700 ease-out group-hover:scale-[1.035]"
         />
       )}
     </div>
@@ -76,13 +80,14 @@ export default function GearCard({ gear }: { gear: GearUsage }) {
       : null;
 
   const cardBody = (
-    <Card
-      className={`gap-0 overflow-hidden rounded-2xl border border-border-subtle bg-surface p-0 shadow-none ${
+    <SpotlightSurface
+      className={`rounded-2xl border border-border-subtle bg-surface ${
         filterHref
-          ? "transition-all duration-300 ease-out group-hover:-translate-y-0.5 group-hover:border-primary/40 group-hover:shadow-[0_10px_28px_rgba(20,20,20,0.08)]"
+          ? "transition-all duration-300 ease-out group-hover:-translate-y-0.5 group-hover:border-primary/40 group-hover:shadow-[0_12px_28px_rgba(20,20,20,0.08)]"
           : ""
       }`}
     >
+    <Card className="gap-0 overflow-hidden rounded-2xl border-0 bg-transparent p-0 shadow-none">
       <div className="relative aspect-[4/3] w-full overflow-hidden">
         {gear.has_image ? (
           <img
@@ -150,6 +155,7 @@ export default function GearCard({ gear }: { gear: GearUsage }) {
         )}
       </div>
     </Card>
+    </SpotlightSurface>
   );
 
   if (filterHref) {

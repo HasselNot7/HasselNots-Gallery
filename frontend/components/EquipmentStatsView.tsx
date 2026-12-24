@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Card } from "@heroui/react";
 import CountUp from "@/components/reactbits/CountUp";
+import Reveal from "@/components/reactbits/Reveal";
 import GearCard from "@/components/gear/GearCard";
 import { AreaTrendChart, BarRows, ColumnChart, DonutChart, SectionTitle } from "@/components/gear/Charts";
 import { OpticalSectionBlueprint } from "@/components/OpticalBlueprints";
@@ -73,8 +74,10 @@ function GearGrid({ items, empty }: { items: GearUsage[]; empty: string }) {
   }
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-      {items.map((g) => (
-        <GearCard key={`${g.kind}-${g.id}`} gear={g} />
+      {items.map((g, i) => (
+        <Reveal key={`${g.kind}-${g.id}`} delay={(i % 4) * 55} amount={0.1}>
+          <GearCard gear={g} />
+        </Reveal>
       ))}
     </div>
   );

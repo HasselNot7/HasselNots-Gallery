@@ -9,6 +9,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
+import { motion } from "motion/react";
 import { ScrollShadow } from "@heroui/react";
 import Lightbox, { type LightboxPhoto } from "./Lightbox";
 import MapClient, { type FocusRequest, type MapMarker } from "./MapClient";
@@ -242,34 +243,38 @@ export default function MapExplorer({
               aria-label="地图视图切换"
               className="inline-flex shrink-0 items-center rounded-full border border-border-subtle bg-surface/90 p-0.5"
             >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={viewMode === "photos"}
-                onClick={() => switchView("photos")}
-                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] sm:px-3 sm:text-xs transition-colors cursor-pointer ${
-                  viewMode === "photos"
-                    ? "bg-primary text-white"
-                    : "text-on-surface-variant hover:text-primary"
-                }`}
-              >
-                <span aria-hidden className="material-symbols-outlined text-[14px]">photo_camera</span>
-                拍摄足迹
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={viewMode === "visitors"}
-                onClick={() => switchView("visitors")}
-                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] sm:px-3 sm:text-xs transition-colors cursor-pointer ${
-                  viewMode === "visitors"
-                    ? "bg-primary text-white"
-                    : "text-on-surface-variant hover:text-primary"
-                }`}
-              >
-                <span aria-hidden className="material-symbols-outlined text-[14px]">public</span>
-                全球访客
-              </button>
+              {(
+                [
+                  { id: "photos", label: "拍摄足迹", icon: "photo_camera" },
+                  { id: "visitors", label: "全球访客", icon: "public" },
+                ] as const
+              ).map((item) => {
+                const isSelected = viewMode === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    onClick={() => switchView(item.id)}
+                    className={`relative inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] sm:px-3 sm:text-xs transition-colors cursor-pointer ${
+                      isSelected ? "text-white" : "text-on-surface-variant hover:text-primary"
+                    }`}
+                  >
+                    {isSelected && (
+                      <motion.span
+                        layoutId="map-view-pill"
+                        transition={{ type: "spring", stiffness: 440, damping: 34 }}
+                        className="absolute inset-0 rounded-full bg-primary"
+                      />
+                    )}
+                    <span aria-hidden className="relative z-10 material-symbols-outlined text-[14px]">
+                      {item.icon}
+                    </span>
+                    <span className="relative z-10">{item.label}</span>
+                  </button>
+                );
+              })}
             </div>
 
             {viewMode === "photos" && (

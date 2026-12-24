@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { Map as LeafletMap, Marker as LeafletMarker, TileLayer } from "leaflet";
+import { motion } from "motion/react";
 import { ScrollShadow, Spinner } from "@heroui/react";
 import { DEFAULT_MAP_CONFIG, fetchMapConfig } from "@/lib/map-config";
 
@@ -142,6 +143,7 @@ export default function VisitorWorldMap({
 }: {
   mode?: "full" | "embedded";
 }) {
+  const uid = useId();
   const [days, setDays] = useState<number>(0);
   const [data, setData] = useState<VisitorMapResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -434,13 +436,18 @@ export default function VisitorWorldMap({
                   key={opt.value}
                   type="button"
                   onClick={() => selectDays(opt.value)}
-                  className={`rounded-full px-2.5 py-0.5 text-[11px] transition-colors cursor-pointer ${
-                    active
-                      ? "bg-primary text-white"
-                      : "text-on-surface-variant hover:text-primary"
+                  className={`relative rounded-full px-2.5 py-0.5 text-[11px] transition-colors cursor-pointer ${
+                    active ? "text-white" : "text-on-surface-variant hover:text-primary"
                   }`}
                 >
-                  {opt.label}
+                  {active && (
+                    <motion.span
+                      layoutId={`vmap-days-${uid}`}
+                      transition={{ type: "spring", stiffness: 440, damping: 34 }}
+                      className="absolute inset-0 rounded-full bg-primary"
+                    />
+                  )}
+                  <span className="relative z-10">{opt.label}</span>
                 </button>
               );
             })}
@@ -505,24 +512,33 @@ export default function VisitorWorldMap({
         >
           <div className="flex items-center justify-between border-b border-border-subtle/70 px-4 py-3">
             <div className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-surface p-0.5">
-              <button
-                type="button"
-                onClick={() => setRankTab("cities")}
-                className={`rounded-full px-2.5 py-0.5 text-[11px] transition-colors cursor-pointer ${
-                  rankTab === "cities" ? "bg-primary text-white" : "text-on-surface-variant hover:text-primary"
-                }`}
-              >
-                城市 ({summary.cities})
-              </button>
-              <button
-                type="button"
-                onClick={() => setRankTab("countries")}
-                className={`rounded-full px-2.5 py-0.5 text-[11px] transition-colors cursor-pointer ${
-                  rankTab === "countries" ? "bg-primary text-white" : "text-on-surface-variant hover:text-primary"
-                }`}
-              >
-                国家 ({summary.countries})
-              </button>
+              {(
+                [
+                  { id: "cities", label: `城市 (${summary.cities})` },
+                  { id: "countries", label: `国家 (${summary.countries})` },
+                ] as const
+              ).map((tab) => {
+                const active = rankTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setRankTab(tab.id)}
+                    className={`relative rounded-full px-2.5 py-0.5 text-[11px] transition-colors cursor-pointer ${
+                      active ? "text-white" : "text-on-surface-variant hover:text-primary"
+                    }`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId={`vmap-rank-${uid}`}
+                        transition={{ type: "spring", stiffness: 440, damping: 34 }}
+                        className="absolute inset-0 rounded-full bg-primary"
+                      />
+                    )}
+                    <span className="relative z-10">{tab.label}</span>
+                  </button>
+                );
+              })}
             </div>
             <span className="text-[10px] uppercase tracking-[0.14em] text-outline" style={{ fontFamily: "var(--font-display)" }}>
               VISITORS

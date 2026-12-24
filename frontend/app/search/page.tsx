@@ -3,9 +3,11 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { motion, useReducedMotion } from "motion/react";
 import { Card, Chip, SearchField, Spinner } from "@heroui/react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import { OPTICAL_EASE, SpotlightSurface, StageFade } from "@/components/MotionPrimitives";
 import { resolvePhotoUrl } from "@/lib/api-server";
 
 const MONO = "'JetBrains Mono', 'Noto Serif SC', monospace";
@@ -32,6 +34,7 @@ interface SearchArticle {
 function SearchContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const reduced = useReducedMotion();
   const initialQ = searchParams.get("q") || "";
   const [q, setQ] = useState(initialQ);
   const [result, setResult] = useState<{
@@ -74,6 +77,7 @@ function SearchContent() {
     <div className="min-h-screen flex flex-col">
       <Navbar />
       <main className="flex-1 mx-auto w-full max-w-5xl px-5 py-12 md:px-14 md:py-16">
+        <StageFade scaleFrom={1} y={10}>
         <header className="mb-10">
           <div className="mb-6 border-b border-border-subtle pb-5">
             <h1
@@ -100,6 +104,7 @@ function SearchContent() {
             </SearchField.Group>
           </SearchField>
         </header>
+        </StageFade>
 
         {loading && (
           <div className="flex items-center gap-3 text-on-surface-variant py-8">
@@ -122,11 +127,16 @@ function SearchContent() {
                   照片 · {photos.length}
                 </h2>
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-                  {photos.map((p) => (
-                    <Link
+                  {photos.map((p, i) => (
+                    <motion.div
                       key={p.id}
+                      initial={reduced ? false : { opacity: 0, y: 12, scale: 0.97 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      transition={{ duration: 0.36, delay: Math.min(i * 0.03, 0.24), ease: OPTICAL_EASE }}
+                    >
+                    <Link
                       href={`/photo/${p.id}`}
-                      className="group relative aspect-square overflow-hidden rounded-xl border border-border-subtle bg-surface transition-all duration-300 hover:border-primary/40 hover:shadow-[0_10px_26px_rgba(20,20,20,0.10)]"
+                      className="group relative block aspect-square overflow-hidden rounded-xl border border-border-subtle bg-surface transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_12px_28px_rgba(20,20,20,0.12)]"
                     >
                       <img
                         src={resolvePhotoUrl(p, true)}
@@ -138,6 +148,7 @@ function SearchContent() {
                         <p className="text-metadata-sm text-white truncate">{p.title}</p>
                       </div>
                     </Link>
+                    </motion.div>
                   ))}
                 </div>
               </section>
@@ -149,9 +160,16 @@ function SearchContent() {
                   笔记 · {articles.length}
                 </h2>
                 <div className="space-y-3">
-                  {articles.map((a) => (
-                    <Link key={a.id} href={`/blog/${a.slug}`} className="block">
-                      <Card className="rounded-2xl border border-border-subtle bg-surface p-5 md:p-6 shadow-none transition-colors hover:border-primary/40">
+                  {articles.map((a, i) => (
+                    <motion.div
+                      key={a.id}
+                      initial={reduced ? false : { opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.36, delay: Math.min(i * 0.04, 0.2), ease: OPTICAL_EASE }}
+                    >
+                    <SpotlightSurface className="rounded-2xl border border-border-subtle bg-surface transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_10px_26px_rgba(20,20,20,0.06)]">
+                    <Link href={`/blog/${a.slug}`} className="block">
+                      <Card className="bg-transparent border-0 p-5 md:p-6 shadow-none">
                         <h3
                           className="text-body-lg text-primary mb-1"
                           style={{ fontFamily: "var(--font-sigma), 'Noto Serif SC', serif" }}
@@ -173,6 +191,8 @@ function SearchContent() {
                         </div>
                       </Card>
                     </Link>
+                    </SpotlightSurface>
+                    </motion.div>
                   ))}
                 </div>
               </section>
