@@ -7,6 +7,7 @@ import {
   type Photo,
 } from "@/lib/api-server";
 import Reveal from "@/components/reactbits/Reveal";
+import { CurtainReveal, SpotlightSurface } from "@/components/MotionPrimitives";
 import { ApertureIrisBlueprint } from "@/components/OpticalBlueprints";
 
 function isRawCameraTitle(t?: string): boolean {
@@ -85,16 +86,17 @@ export default function HomeShowcase({
               return (
                 <Reveal key={photo.id} delay={(idx % 2) * 80} className={`col-span-1 ${colClass}`}>
                   <Link href={`/photo/${photo.id}`} className="group block">
-                    <div
-                      className={`relative w-full overflow-hidden rounded-xl border border-border-subtle bg-surface-container-low ${aspectClass}`}
+                    <CurtainReveal
+                      delay={(idx % 2) * 90}
+                      className={`relative w-full rounded-xl border border-border-subtle bg-surface-container-low ${aspectClass}`}
                     >
                       <img
                         src={resolvePhotoUrl(photo, true)}
                         alt={photo.title || "Photograph"}
                         loading="lazy"
-                        className="h-full w-full object-cover transition-transform duration-1000 ease-out group-hover:scale-[1.025]"
+                        className="h-full w-full object-cover transition-transform duration-1000 ease-out group-hover:scale-[1.03]"
                       />
-                    </div>
+                    </CurtainReveal>
 
                     <div className="mt-3.5 flex items-baseline justify-between gap-4 border-t border-border-subtle/70 pt-3">
                       <div className="flex min-w-0 items-baseline gap-3">
@@ -141,9 +143,10 @@ export default function HomeShowcase({
 
           <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
             {/* 相册 */}
+            <SpotlightSurface className="rounded-2xl border border-border-subtle bg-surface transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_12px_30px_rgba(20,20,20,0.06)]">
             <Link
               href="/albums"
-              className="group flex flex-col justify-between rounded-2xl border border-border-subtle bg-surface p-7 transition-colors duration-300 hover:border-primary/40"
+              className="group flex h-full flex-col justify-between p-7"
             >
               <div>
                 <div
@@ -192,11 +195,13 @@ export default function HomeShowcase({
                 </p>
               )}
             </Link>
+            </SpotlightSurface>
 
             {/* 足迹 */}
+            <SpotlightSurface className="rounded-2xl border border-border-subtle bg-surface transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_12px_30px_rgba(20,20,20,0.06)]">
             <Link
               href="/map"
-              className="group flex flex-col justify-between rounded-2xl border border-border-subtle bg-surface p-7 transition-colors duration-300 hover:border-primary/40"
+              className="group flex h-full flex-col justify-between p-7"
             >
               <div>
                 <div
@@ -225,11 +230,13 @@ export default function HomeShowcase({
                 </p>
               )}
             </Link>
+            </SpotlightSurface>
 
             {/* 器材 */}
+            <SpotlightSurface className="rounded-2xl border border-border-subtle bg-surface transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_12px_30px_rgba(20,20,20,0.06)]">
             <Link
               href="/equipment"
-              className="group relative overflow-hidden flex flex-col justify-between rounded-2xl border border-border-subtle bg-surface p-7 transition-colors duration-300 hover:border-primary/40"
+              className="group relative flex h-full flex-col justify-between p-7"
             >
               <ApertureIrisBlueprint className="pointer-events-none absolute -bottom-10 -right-10 h-44 w-44 text-primary/[0.065] transition-transform duration-700 group-hover:rotate-12" />
               <div className="relative z-10">
@@ -263,6 +270,7 @@ export default function HomeShowcase({
                 </ul>
               )}
             </Link>
+            </SpotlightSurface>
           </div>
         </div>
       </section>

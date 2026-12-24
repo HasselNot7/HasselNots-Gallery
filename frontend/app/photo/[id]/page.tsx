@@ -10,6 +10,7 @@ import PhotoActions from "@/components/PhotoActions";
 import CommentSection from "@/components/CommentSection";
 import PhotoLightbox from "@/components/PhotoLightbox";
 import ProgressivePhoto from "@/components/ProgressivePhoto";
+import { StageFade } from "@/components/MotionPrimitives";
 import { ApertureIrisBlueprint } from "@/components/OpticalBlueprints";
 import type { Metadata } from "next";
 
@@ -418,18 +419,20 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
 
         {layoutMode === "wide" ? (
           <div>
-            <div className="flex justify-center">{photoFrame}</div>
-            {wideInfoBand}
+            <StageFade className="flex justify-center">{photoFrame}</StageFade>
+            <StageFade delay={0.07} scaleFrom={1} y={14}>{wideInfoBand}</StageFade>
           </div>
         ) : layoutMode === "portrait" ? (
           <div className="flex flex-col items-center justify-center gap-7 lg:flex-row lg:items-center lg:gap-10">
-            <div className="min-w-0 shrink">{photoFrame}</div>
-            <div className="w-full shrink-0 lg:w-[388px] xl:w-[404px]">{sideInfoCard}</div>
+            <StageFade className="min-w-0 shrink">{photoFrame}</StageFade>
+            <StageFade delay={0.07} scaleFrom={1} y={14} className="w-full shrink-0 lg:w-[388px] xl:w-[404px]">
+              {sideInfoCard}
+            </StageFade>
           </div>
         ) : (
           <div className="grid grid-cols-1 items-center gap-7 lg:grid-cols-[minmax(0,1fr)_380px] xl:grid-cols-[minmax(0,1fr)_400px] lg:gap-8">
-            <div className="min-w-0">{photoFrame}</div>
-            <div className="min-w-0">{sideInfoCard}</div>
+            <StageFade className="min-w-0">{photoFrame}</StageFade>
+            <StageFade delay={0.07} scaleFrom={1} y={14} className="min-w-0">{sideInfoCard}</StageFade>
           </div>
         )}
 

@@ -3,8 +3,10 @@
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { resolvePhotoUrl, type Photo, type SpotlightData } from "@/lib/api-server";
 import { OpticalSectionBlueprint } from "@/components/OpticalBlueprints";
+import { OPTICAL_EASE } from "@/components/MotionPrimitives";
 
 const ShaderHeroBackground = dynamic(() => import("@/components/ShaderHeroBackground"), {
   ssr: false,
@@ -79,6 +81,7 @@ export default function HeroSection({
   const deck = featuredPhotos.slice(0, 5);
   const [activeIdx, setActiveIdx] = useState(0);
   const [paused, setPaused] = useState(false);
+  const reduced = useReducedMotion();
 
   useEffect(() => {
     if (deck.length <= 1 || paused) return;
@@ -219,27 +222,44 @@ export default function HeroSection({
 
         {/* 中央主版面：1px 细竖线分隔左右，极致留白与克制 */}
         <div className="my-auto grid grid-cols-1 items-center gap-7 py-6 lg:grid-cols-12 lg:gap-0 lg:py-12">
-          {/* 左区：纯文字排版 + 简洁方框动作 */}
+          {/* 左区：纯文字排版 + 简洁方框动作（逐行遮罩升起） */}
           <div className={`lg:col-span-6 lg:pr-12 lg:border-r ${lineClass}`}>
             <h1
               className="text-[32px] leading-[1.12] tracking-[0.01em] sm:text-5xl lg:text-[54px] uppercase"
               style={{ fontFamily: "var(--font-display)", fontWeight: 400 }}
             >
               {titleLines.map((line, i) => (
-                <span key={i} className="block">
-                  {line}
+                <span key={i} className="block overflow-hidden pb-[0.06em]">
+                  <motion.span
+                    className="block"
+                    initial={reduced ? false : { y: "105%", opacity: 0 }}
+                    animate={{ y: "0%", opacity: 1 }}
+                    transition={{ duration: 0.78, delay: 0.06 + i * 0.09, ease: OPTICAL_EASE }}
+                  >
+                    {line}
+                  </motion.span>
                 </span>
               ))}
             </h1>
 
             {heroDescription.trim() !== "" && (
-              <p className={`mt-4 max-w-md text-[13.5px] leading-[1.8] sm:mt-7 sm:text-[14px] sm:leading-[1.85] ${mutedText}`}>
+              <motion.p
+                initial={reduced ? false : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.68, delay: 0.24, ease: OPTICAL_EASE }}
+                className={`mt-4 max-w-md text-[13.5px] leading-[1.8] sm:mt-7 sm:text-[14px] sm:leading-[1.85] ${mutedText}`}
+              >
                 {heroDescription}
-              </p>
+              </motion.p>
             )}
 
             {/* 极简圆角细框按钮 + 素雅文字链接 */}
-            <div className="mt-6 flex flex-wrap items-center gap-5 sm:mt-10 sm:gap-6">
+            <motion.div
+              initial={reduced ? false : { opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.68, delay: 0.34, ease: OPTICAL_EASE }}
+              className="mt-6 flex flex-wrap items-center gap-5 sm:mt-10 sm:gap-6"
+            >
               <Link
                 href="/gallery"
                 className={`inline-flex items-center gap-3 rounded-full border px-6 py-3 text-[11px] font-mono uppercase tracking-[0.18em] transition-colors duration-300 ${
@@ -266,10 +286,10 @@ export default function HeroSection({
                   <span>随机一帧</span>
                 </Link>
               )}
-            </div>
+            </motion.div>
           </div>
 
-          {/* 右区：纯净无遮挡的摄影图版（Plate） */}
+          {/* 右区：纯净无遮挡的摄影图版（Plate，丝滑交叉叠化 + 极细轮播进度线） */}
           <div
             className="lg:col-span-6 lg:pl-12"
             onMouseEnter={() => setPaused(true)}
@@ -284,19 +304,37 @@ export default function HeroSection({
                   }`}
                 >
                   <div className="relative aspect-[3/2] w-full overflow-hidden">
-                    <img
-                      key={activePhoto.id}
-                      src={resolvePhotoUrl(activePhoto, true)}
-                      alt={activePhoto.title || "Featured photograph"}
-                      fetchPriority={activeIdx === 0 ? "high" : undefined}
-                      decoding="async"
-                      className="h-full w-full object-cover transition-transform duration-1000 ease-out group-hover:scale-[1.025]"
-                    />
+                    <AnimatePresence mode="wait" initial={false}>
+                      <motion.img
+                        key={activePhoto.id}
+                        src={resolvePhotoUrl(activePhoto, true)}
+                        alt={activePhoto.title || "Featured photograph"}
+                        fetchPriority={activeIdx === 0 ? "high" : undefined}
+                        decoding="async"
+                        initial={reduced ? false : { opacity: 0.25, scale: 1.035 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={reduced ? undefined : { opacity: 0.2, scale: 0.99 }}
+                        transition={{ duration: 0.65, ease: OPTICAL_EASE }}
+                        className="h-full w-full object-cover transition-transform duration-1000 ease-out group-hover:scale-[1.025]"
+                      />
+                    </AnimatePresence>
                   </div>
                 </Link>
 
-                {/* 图版下方极简印刷铭牌：画面上零遮挡 */}
-                <div className={`mt-4 flex items-start justify-between gap-4 border-t pt-3.5 ${lineClass}`}>
+                {/* 图版下方极简印刷铭牌：画面上零遮挡 + 极细 1.5px 轮播进度条 */}
+                <div className={`relative mt-4 flex items-start justify-between gap-4 border-t pt-3.5 ${lineClass}`}>
+                  {deck.length > 1 && !reduced && (
+                    <motion.span
+                      key={`bar-${activePhoto.id}-${paused ? "p" : "r"}`}
+                      aria-hidden="true"
+                      initial={{ scaleX: 0 }}
+                      animate={{ scaleX: paused ? 0 : 1 }}
+                      transition={paused ? { duration: 0.2 } : { duration: 5.5, ease: "linear" }}
+                      className={`pointer-events-none absolute inset-x-0 -top-px h-[1.5px] origin-left ${
+                        darkSurface ? "bg-white/65" : "bg-primary/65"
+                      }`}
+                    />
+                  )}
                   <div className="min-w-0">
                     <div
                       className="flex items-baseline gap-3"

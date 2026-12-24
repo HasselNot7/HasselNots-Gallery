@@ -7,6 +7,7 @@ import GearCard from "@/components/gear/GearCard";
 import { AreaTrendChart, BarRows, ColumnChart, DonutChart, SectionTitle } from "@/components/gear/Charts";
 import { OpticalSectionBlueprint } from "@/components/OpticalBlueprints";
 import { LensBlueprint } from "@/components/LensBlueprints";
+import { SpotlightSurface } from "@/components/MotionPrimitives";
 import { EquipmentStats, GearUsage } from "@/lib/api-server";
 
 /** 后端区间图会把零值档也返回（保持横轴连续），全零的那张图不必占一屏 */
@@ -130,8 +131,12 @@ export default function EquipmentStatsView({ stats }: { stats: EquipmentStats })
           <Metric value={span} sub="Span" label="跨度" suffix="YRS" />
         </div>
 
-        {/* 轻盈无黑底的纸面墨线光学蓝图带：桌面三联并排，移动端平滑横向吸附滑动保持 CAD 细节清晰 */}
-        <div className="mt-6 grid grid-cols-1 items-center gap-5 rounded-2xl border border-border-subtle/80 bg-[#f8f7f3]/75 px-4 py-5 backdrop-blur-sm md:gap-6 md:px-8 md:py-6 lg:grid-cols-12">
+        {/* 轻盈无黑底的纸面墨线光学蓝图带：光桌漫射微光 + 桌面三联 / 移动端横向吸附 */}
+        <SpotlightSurface
+          tint="rgba(211, 84, 46, 0.055)"
+          className="mt-6 rounded-2xl border border-border-subtle/80 bg-[#f8f7f3]/75 backdrop-blur-sm"
+        >
+        <div className="grid grid-cols-1 items-center gap-5 px-4 py-5 md:gap-6 md:px-8 md:py-6 lg:grid-cols-12">
           <div className="lg:col-span-4 flex items-center justify-center">
             <OpticalSectionBlueprint className="w-full max-w-[340px] sm:max-w-[380px] text-primary/40" />
           </div>
@@ -168,6 +173,7 @@ export default function EquipmentStatsView({ stats }: { stats: EquipmentStats })
             })}
           </div>
         </div>
+        </SpotlightSurface>
       </section>
 
       {(stats.camera_brands.length > 0 || stats.lens_brands.length > 0) && (

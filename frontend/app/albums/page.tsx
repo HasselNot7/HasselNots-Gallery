@@ -3,6 +3,7 @@ import { fetchAlbums, getPhotoImageUrl } from "@/lib/api-server";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import Reveal from "@/components/reactbits/Reveal";
+import { CurtainReveal } from "@/components/MotionPrimitives";
 
 export default async function AlbumsPage() {
   let albums: Awaited<ReturnType<typeof fetchAlbums>> = [];
@@ -38,7 +39,10 @@ export default async function AlbumsPage() {
             {albums.map((album, idx) => (
               <Reveal key={album.id} delay={(idx % 3) * 70}>
                 <Link href={`/album/${album.slug}`} className="group block">
-                  <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-border-subtle bg-surface-container-low shadow-[0_6px_14px_rgba(0,0,0,0.30),0_22px_52px_rgba(0,0,0,0.38)] transition-all duration-500 group-hover:-translate-y-2 group-hover:border-primary/35 group-hover:shadow-[0_14px_32px_rgba(0,0,0,0.44),0_44px_88px_rgba(0,0,0,0.50)]">
+                  <CurtainReveal
+                    delay={(idx % 3) * 80}
+                    className="relative aspect-[4/3] w-full rounded-2xl border border-border-subtle bg-surface-container-low shadow-[0_6px_14px_rgba(0,0,0,0.30),0_22px_52px_rgba(0,0,0,0.38)] transition-all duration-500 group-hover:-translate-y-2 group-hover:border-primary/35 group-hover:shadow-[0_14px_32px_rgba(0,0,0,0.44),0_44px_88px_rgba(0,0,0,0.50)]"
+                  >
                     {album.cover_photo_id ? (
                       <img
                         src={album.cover_thumb_url || getPhotoImageUrl(album.cover_photo_id, true)}
@@ -51,7 +55,7 @@ export default async function AlbumsPage() {
                         <span className="material-symbols-outlined text-4xl text-outline">photo_album</span>
                       </div>
                     )}
-                  </div>
+                  </CurtainReveal>
 
                   {/* 画册式底栏图注：不遮挡封面，移动端同样清晰可读 */}
                   <div className="mt-4 flex items-baseline justify-between gap-4 border-t border-border-subtle/80 pt-3">

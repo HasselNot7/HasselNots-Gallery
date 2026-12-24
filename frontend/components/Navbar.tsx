@@ -4,8 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { motion } from "motion/react";
 import { Button, Drawer } from "@heroui/react";
 import { useOverlayState } from "@heroui/react";
+import { ScrollProgressRail } from "@/components/MotionPrimitives";
 import {
   subscribeAuth,
   getAuthSnapshot,
@@ -71,6 +73,7 @@ export default function Navbar({
 
   const overHero = heroOverlay && !scrolledPastHero;
   const lightOnDark = overHero && heroDark;
+  const hideProgress = pathname === "/map" || pathname === "/admin" || pathname.startsWith("/admin/") || pathname === "/login";
 
   return (
     <nav
@@ -109,17 +112,26 @@ export default function Navbar({
                 key={link.href}
                 href={link.href}
                 style={navFontStyle}
-                className={`text-label-caps text-[15px] pb-1 transition-colors ${
+                className={`relative text-label-caps text-[15px] pb-1 transition-colors ${
                   lightOnDark
                     ? active
-                      ? "text-white border-b-[1.5px] border-white"
+                      ? "text-white"
                       : "text-white/70 hover:text-white"
                     : active
-                      ? "text-primary border-b-[1.5px] border-primary"
+                      ? "text-primary"
                       : "text-on-surface-variant hover:text-primary"
                 }`}
               >
                 {link.label}
+                {active && (
+                  <motion.span
+                    layoutId="nav-active-underline"
+                    transition={{ type: "spring", stiffness: 420, damping: 36 }}
+                    className={`pointer-events-none absolute inset-x-0 bottom-0 h-[1.5px] ${
+                      lightOnDark ? "bg-white" : "bg-primary"
+                    }`}
+                  />
+                )}
               </Link>
             );
           })}
@@ -165,6 +177,8 @@ export default function Navbar({
           <span className="material-symbols-outlined text-[24px]">menu</span>
         </button>
       </div>
+
+      <ScrollProgressRail lightOnDark={lightOnDark} hidden={hideProgress} />
 
       <Drawer.Backdrop isOpen={drawerState.isOpen} onOpenChange={drawerState.setOpen}>
         <Drawer.Content placement="right">

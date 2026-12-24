@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useCallback, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Button, Modal, useOverlayState } from "@heroui/react";
 import { resolvePhotoUrl } from "@/lib/api-server";
 import PhotoFrameModal from "@/components/PhotoFrameModal";
 import ProgressivePhoto from "@/components/ProgressivePhoto";
+import { OPTICAL_EASE } from "@/components/MotionPrimitives";
 
 export interface LightboxPhoto {
   id: number;
@@ -35,6 +37,8 @@ export default function Lightbox({
 }) {
   const photo = photos[index];
   const [frameOpen, setFrameOpen] = useState(false);
+  const [direction, setDirection] = useState<1 | -1>(1);
+  const reduced = useReducedMotion();
   const state = useOverlayState({
     isOpen: !!photo,
     onOpenChange: (open) => {
@@ -43,10 +47,12 @@ export default function Lightbox({
   });
 
   const prev = useCallback(() => {
+    setDirection(-1);
     onNavigate((index - 1 + photos.length) % photos.length);
   }, [index, photos.length, onNavigate]);
 
   const next = useCallback(() => {
+    setDirection(1);
     onNavigate((index + 1) % photos.length);
   }, [index, photos.length, onNavigate]);
 
@@ -134,20 +140,31 @@ export default function Lightbox({
             </button>
           </div>
 
-          {/* 图片区 */}
+          {/* 图片区（方向感知平滑切图） */}
           <Modal.Body
-            className="relative flex flex-1 items-center justify-center px-4 md:px-16 pb-4 min-h-0"
+            className="relative flex flex-1 items-center justify-center overflow-hidden px-4 md:px-16 pb-4 min-h-0"
             onTouchStart={onTouchStart}
             onTouchEnd={onTouchEnd}
           >
-            <ProgressivePhoto
-              key={photo.id}
-              thumbSrc={resolvePhotoUrl(photo, true)}
-              fullSrc={resolvePhotoUrl(photo, false)}
-              alt={photo.title}
-              className="max-w-full max-h-full object-contain ring-1 ring-black/10 shadow-sm"
-              onClick={(e) => e.stopPropagation()}
-            />
+            <AnimatePresence mode="wait" initial={false} custom={direction}>
+              <motion.div
+                key={photo.id}
+                custom={direction}
+                initial={reduced ? false : { opacity: 0, x: direction * 30, scale: 0.98 }}
+                animate={{ opacity: 1, x: 0, scale: 1 }}
+                exit={reduced ? undefined : { opacity: 0, x: direction * -30, scale: 0.985 }}
+                transition={{ duration: 0.26, ease: OPTICAL_EASE }}
+                className="flex h-full w-full items-center justify-center"
+              >
+                <ProgressivePhoto
+                  thumbSrc={resolvePhotoUrl(photo, true)}
+                  fullSrc={resolvePhotoUrl(photo, false)}
+                  alt={photo.title}
+                  className="max-w-full max-h-full object-contain ring-1 ring-black/10 shadow-sm"
+                  onClick={(e) => e.stopPropagation()}
+                />
+              </motion.div>
+            </AnimatePresence>
             {photo.camera_model && (
               <span className="absolute bottom-2 right-4 text-metadata-sm text-white/90 bg-black/50 backdrop-blur-sm px-2.5 py-1 rounded-md" style={{ fontFamily: "'JetBrains Mono', 'Noto Serif SC', monospace" }}>
                 {photo.camera_model}

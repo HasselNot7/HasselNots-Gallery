@@ -4,9 +4,9 @@
 
 .rb-reveal {
   transition:
-    opacity 0.6s ease-out var(--rb-reveal-delay, 0ms),
-    transform 0.6s ease-out var(--rb-reveal-delay, 0ms),
-    filter 0.6s ease-out var(--rb-reveal-delay, 0ms);
+    opacity 0.78s cubic-bezier(0.22, 1, 0.36, 1) var(--rb-reveal-delay, 0ms),
+    transform 0.78s cubic-bezier(0.22, 1, 0.36, 1) var(--rb-reveal-delay, 0ms),
+    filter 0.78s cubic-bezier(0.22, 1, 0.36, 1) var(--rb-reveal-delay, 0ms);
 }
 
 .rb-reveal[data-reveal="out"] {
