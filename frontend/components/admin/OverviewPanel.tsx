@@ -21,6 +21,12 @@ export interface PhotoQuickFilter {
   status?: "all" | "published" | "draft";
   gps?: "all" | "with" | "without";
   album?: string;
+  unnamedOnly?: boolean;
+}
+
+function isRawCameraFilename(t?: string): boolean {
+  const s = (t || "").trim();
+  return !s || (!/[\s\u3400-\u9fff]/.test(s) && /\d{4}/.test(s));
 }
 
 export default function OverviewPanel({
@@ -42,7 +48,7 @@ export default function OverviewPanel({
   analytics: OverviewAnalytics | null;
   photoThumbUrl: (p: Photo) => string;
   onNavigate: (
-    tab: "upload" | "photos" | "albums" | "blog" | "gear" | "analytics" | "services" | "settings",
+    tab: "upload" | "photos" | "albums" | "blog" | "comments" | "gear" | "analytics" | "services" | "settings",
     filter?: PhotoQuickFilter,
   ) => void;
   onEditPhoto: (p: Photo) => void;
@@ -54,6 +60,7 @@ export default function OverviewPanel({
   const geotaggedCount = photos.filter((p) => p.latitude != null && p.longitude != null).length;
   const noGpsCount = photos.length - geotaggedCount;
   const ungroupedCount = photos.filter((p) => p.album_id == null).length;
+  const unnamedCount = photos.filter((p) => isRawCameraFilename(p.title)).length;
   const gpsPct = photos.length > 0 ? Math.round((geotaggedCount / photos.length) * 100) : 0;
 
   const recentPhotos = [...photos]
@@ -96,6 +103,19 @@ export default function OverviewPanel({
             <span className="material-symbols-outlined text-[16px]">edit_note</span>
             新建笔记
           </Button>
+          <Button size="sm" variant="secondary" onPress={() => onNavigate("comments")}>
+            <span className="material-symbols-outlined text-[16px]">forum</span>
+            评论管理
+          </Button>
+          {unnamedCount > 0 && (
+            <Button
+              size="sm"
+              variant="tertiary"
+              onPress={() => onNavigate("photos", { status: "all", gps: "all", album: "all", unnamedOnly: true })}
+            >
+              未命名 {unnamedCount}
+            </Button>
+          )}
         </div>
       </header>
 
@@ -180,11 +200,22 @@ export default function OverviewPanel({
       </section>
 
       {/* 快捷待整理筛选胶囊 */}
-      {!loading && (draftCount > 0 || noGpsCount > 0 || ungroupedCount > 0) && (
+      {!loading && (draftCount > 0 || noGpsCount > 0 || ungroupedCount > 0 || unnamedCount > 0) && (
         <section className="flex flex-wrap items-center gap-2">
           <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-outline mr-1">
             快捷筛选
           </span>
+          {unnamedCount > 0 && (
+            <button
+              type="button"
+              onClick={() => onNavigate("photos", { status: "all", gps: "all", album: "all", unnamedOnly: true })}
+              className="inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-surface px-3 py-1 text-metadata-sm text-primary transition-colors hover:border-primary/45 cursor-pointer"
+              style={{ fontFamily: MONO }}
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+              未命名 · {unnamedCount}
+            </button>
+          )}
           {draftCount > 0 && (
             <button
               type="button"

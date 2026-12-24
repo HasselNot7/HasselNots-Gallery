@@ -65,6 +65,9 @@ import { DEFAULT_MAP_CONFIG, type MapConfig } from "@/lib/map-config";
 import Navbar from "@/components/Navbar";
 import GearPanel from "@/components/admin/GearPanel";
 import OverviewPanel, { type PhotoQuickFilter } from "@/components/admin/OverviewPanel";
+import CommentsPanel from "@/components/admin/CommentsPanel";
+import BatchLocationModal from "@/components/admin/BatchLocationModal";
+import PhotoPickerModal from "@/components/admin/PhotoPickerModal";
 import VisitorWorldMap from "@/components/VisitorWorldMap";
 import { AreaTrendChart } from "@/components/gear/Charts";
 
@@ -298,6 +301,7 @@ type TabId =
   | "upload"
   | "photos"
   | "blog"
+  | "comments"
   | "map"
   | "albums"
   | "gear"
@@ -387,6 +391,7 @@ const PRIMARY_TABS: NavItem[] = [
   { id: "gear", label: "器材", icon: "photo_camera" },
   { id: "blog", label: "笔记", icon: "article" },
   { id: "settings", label: "站点设置", icon: "settings" },
+  { id: "comments", label: "评论", icon: "forum" },
   { id: "map", label: "地图", icon: "map" },
 ];
 
@@ -830,9 +835,17 @@ export default function AdminPage() {
   const [statusFilter, setStatusFilter] = useState<"all" | "published" | "draft">("all");
   const [albumFilter, setAlbumFilter] = useState<string>("all");
   const [gpsFilter, setGpsFilter] = useState<"all" | "with" | "without">("all");
+  const [unnamedOnly, setUnnamedOnly] = useState(false);
   const [dateRange, setDateRange] = useState<DateRange | null>(null);
   const [batchConfirmDelete, setBatchConfirmDelete] = useState(false);
   const [batchAlbumTarget, setBatchAlbumTarget] = useState<string>("");
+  const [batchLocationOpen, setBatchLocationOpen] = useState(false);
+  const [editLocationOpen, setEditLocationOpen] = useState(false);
+  const [commentsCount, setCommentsCount] = useState<number | undefined>(undefined);
+  const [pickerMode, setPickerMode] = useState<null | "albumCover" | "articleCover" | "articleInsert">(null);
+  const [articleViewMode, setArticleViewMode] = useState<"edit" | "split">("edit");
+  const [articlePreviewHtml, setArticlePreviewHtml] = useState("");
+  const [articlePreviewLoading, setArticlePreviewLoading] = useState(false);
   const [batchBusy, setBatchBusy] = useState(false);
 
   useEffect(() => {
@@ -1203,7 +1216,7 @@ export default function AdminPage() {
     });
   };
 
-  const handleSavePhoto = async () => {
+  const handleSavePhoto = async (nextPhoto?: Photo | null) => {
     if (!editingPhoto) return;
     setPhotoSaving(true);
     const payload: Record<string, unknown> = {};
@@ -1225,9 +1238,13 @@ export default function AdminPage() {
         },
         body: JSON.stringify(payload),
       });
-      setEditingPhoto(null);
       await loadPhotos();
       toast.success("照片已更新");
+      if (nextPhoto) {
+        startEdit(nextPhoto);
+      } else {
+        setEditingPhoto(null);
+      }
     } catch {
       toast.danger("更新失败");
     } finally {
@@ -1454,6 +1471,8 @@ export default function AdminPage() {
   };
 
   const openArticleEditor = (article?: Article) => {
+    setArticleViewMode("edit");
+    setArticlePreviewHtml("");
     setArticleModal({ editing: !!article, article });
     setArticleForm({
       slug: article?.slug || "",
@@ -1598,6 +1617,7 @@ export default function AdminPage() {
       if (filter.status) setStatusFilter(filter.status);
       if (filter.gps) setGpsFilter(filter.gps);
       if (filter.album) setAlbumFilter(filter.album);
+      setUnnamedOnly(Boolean(filter.unnamedOnly));
     }
     if (tab === "analytics" || tab === "overview") loadAnalytics();
     // 地图面板的密钥状态芯片读 creds（backend/credentials.py 那张表），配置值读 map-config
@@ -1606,6 +1626,37 @@ export default function AdminPage() {
       loadMapConfig();
     }
   };
+
+  // 笔记分屏预览：与后端使用同一份 markdown + nh3 渲染器，300ms 防抖
+  useEffect(() => {
+    if (!articleModal || articleViewMode !== "split") return;
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      setArticlePreviewLoading(true);
+      try {
+        const res = await fetch(`${API_BASE}/api/articles/render-preview`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${getToken()}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ content_md: articleForm.content_md }),
+        });
+        if (!cancelled && res.ok) {
+          const data = await res.json();
+          setArticlePreviewHtml(data.content_html || "");
+        }
+      } catch {
+        // ignore preview network glitch
+      } finally {
+        if (!cancelled) setArticlePreviewLoading(false);
+      }
+    }, 300);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [articleModal, articleViewMode, articleForm.content_md]);
 
   const handleLogout = () => {
     clearToken();
@@ -1629,6 +1680,13 @@ export default function AdminPage() {
     return tb - ta;
   });
 
+  const isRawCameraTitle = (t?: string) => {
+    const s = (t || "").trim();
+    return !s || (!/[\s\u3400-\u9fff]/.test(s) && /\d{4}/.test(s));
+  };
+
+  const unnamedPhotoCount = photos.filter((p) => isRawCameraTitle(p.title)).length;
+
   const filteredPhotos = sortedPhotos.filter((p) => {
     if (statusFilter === "published" && !p.is_published) return false;
     if (statusFilter === "draft" && p.is_published) return false;
@@ -1639,6 +1697,7 @@ export default function AdminPage() {
     const hasGps = p.latitude != null && p.longitude != null;
     if (gpsFilter === "with" && !hasGps) return false;
     if (gpsFilter === "without" && hasGps) return false;
+    if (unnamedOnly && !isRawCameraTitle(p.title)) return false;
     if (searchQuery) {
       const q = searchQuery.toLowerCase();
       const hay = [p.title, p.location_name, p.camera_model, p.lens_model, p.original_filename]
@@ -1658,6 +1717,7 @@ export default function AdminPage() {
     statusFilter !== "all" ||
     albumFilter !== "all" ||
     gpsFilter !== "all" ||
+    unnamedOnly ||
     searchQuery !== "" ||
     dateRange !== null;
 
@@ -1754,6 +1814,40 @@ export default function AdminPage() {
     }
   };
 
+  const handleBatchLocation = async (loc: { latitude: number | null; longitude: number | null; location_name: string }) => {
+    if (selected.size === 0) return;
+    setBatchBusy(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/photos/batch-location`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${getToken()}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          ids: [...selected],
+          latitude: loc.latitude,
+          longitude: loc.longitude,
+          location_name: loc.location_name || null,
+        }),
+      });
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      setBatchLocationOpen(false);
+      setSelected(new Set());
+      await loadPhotos();
+      toast.success(
+        loc.latitude == null
+          ? `已清空 ${data.updated} 张照片的坐标`
+          : `已为 ${data.updated} 张照片设置地点${data.location_name ? `：${data.location_name}` : ""}`,
+      );
+    } catch {
+      toast.danger("批量设置地点失败");
+    } finally {
+      setBatchBusy(false);
+    }
+  };
+
   const handleToggleAlbumPublish = async (album: Album) => {
     try {
       const res = await fetch(`${API_BASE}/api/albums/${album.slug}`, {
@@ -1778,6 +1872,7 @@ export default function AdminPage() {
     photos: photos.length,
     albums: albums.length,
     blog: articles.length,
+    ...(commentsCount !== undefined ? { comments: commentsCount } : {}),
   };
 
   const albumOptions = albums.map((a) => ({
@@ -2481,6 +2576,20 @@ export default function AdminPage() {
                 <ToggleButton id="without">无坐标</ToggleButton>
               </ToggleButtonGroup>
 
+              {unnamedPhotoCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setUnnamedOnly((v) => !v)}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-mono transition-colors cursor-pointer ${
+                    unnamedOnly
+                      ? "border-primary bg-primary text-white"
+                      : "border-border-subtle bg-surface text-on-surface-variant hover:border-primary/45 hover:text-primary"
+                  }`}
+                >
+                  未命名 ({unnamedPhotoCount})
+                </button>
+              )}
+
               <div className="flex items-center gap-1">
                 <DateRangePicker
                   className="w-full sm:w-60"
@@ -2551,6 +2660,7 @@ export default function AdminPage() {
                     setStatusFilter("all");
                     setAlbumFilter("all");
                     setGpsFilter("all");
+                    setUnnamedOnly(false);
                     setDateRange(null);
                   }}
                 >
@@ -2581,6 +2691,10 @@ export default function AdminPage() {
                   </Button>
                   <Button size="sm" variant="tertiary" isDisabled={batchBusy} onPress={() => handleBatchStatus(false)}>
                     隐藏
+                  </Button>
+                  <Button size="sm" variant="secondary" isDisabled={batchBusy} onPress={() => setBatchLocationOpen(true)}>
+                    <span className="material-symbols-outlined text-[15px]">location_on</span>
+                    设置地点
                   </Button>
                   {albums.length > 0 && (
                     <div className="flex items-center gap-1.5">
@@ -3038,6 +3152,11 @@ export default function AdminPage() {
               </div>
             )}
           </div>
+          )}
+
+          {/* Comments */}
+          {activeTab === "comments" && (
+            <CommentsPanel onCountChange={setCommentsCount} />
           )}
 
           {/* Analytics */}
@@ -3541,38 +3660,61 @@ export default function AdminPage() {
                 <LabeledInput label="标题 *" value={albumForm.title} onChange={(v) => setAlbumForm({ ...albumForm, title: v })} placeholder="乌兰察布之旅" />
                 <LabeledInput label="别名（URL）" value={albumForm.slug} onChange={(v) => setAlbumForm({ ...albumForm, slug: v })} placeholder="ulanqab-trip" />
                 <LabeledTextarea label="描述" value={albumForm.description} onChange={(v) => setAlbumForm({ ...albumForm, description: v })} rows={3} />
-                <Select
-                  fullWidth
-                  placeholder="自动（相册中最新）"
-                  value={albumForm.cover_photo_id || null}
-                  onChange={(v) => setAlbumForm({ ...albumForm, cover_photo_id: (v as string) || "" })}
-                >
-                  <Label>封面照片</Label>
-                  <Select.Trigger>
-                    <Select.Value />
-                    <Select.Indicator />
-                  </Select.Trigger>
-                  <Select.Popover>
-                    <ListBox>
-                      {albumModal?.album?.cover_photo_id &&
-                        !photos.some((p) => p.album_id === albumModal?.album?.id && p.id === albumModal?.album?.cover_photo_id) && (
-                          <ListBox.Item id={String(albumModal.album.cover_photo_id)} textValue="当前封面">
-                            #{albumModal.album.cover_photo_id} — 当前封面
-                            <ListBox.ItemIndicator />
-                          </ListBox.Item>
-                        )}
-                      {photos
-                        .filter((p) => albumModal?.album && p.album_id === albumModal.album.id)
-                        .map((p) => (
-                          <ListBox.Item key={p.id} id={String(p.id)} textValue={p.title || "无标题"}>
-                            #{p.id} — {p.title || p.original_filename || "无标题"}
-                            <ListBox.ItemIndicator />
-                          </ListBox.Item>
-                        ))}
-                    </ListBox>
-                  </Select.Popover>
-                </Select>
-                <p className="text-metadata-sm text-outline">留空时，将自动使用此相册中最新的一张照片。</p>
+                {(() => {
+                  const selectedCover = albumForm.cover_photo_id
+                    ? photos.find((p) => String(p.id) === albumForm.cover_photo_id)
+                    : undefined;
+                  return (
+                    <div className="space-y-2">
+                      <span className="block text-label-caps text-outline">封面照片</span>
+                      <div className="flex items-center gap-3 rounded-xl border border-border-subtle bg-surface-container-low p-2.5">
+                        <div className="h-14 w-20 shrink-0 overflow-hidden rounded-lg border border-border-subtle bg-surface">
+                          {selectedCover ? (
+                            <img
+                              src={adminPhotoThumb(selectedCover)}
+                              alt={selectedCover.title || ""}
+                              className="h-full w-full object-cover"
+                            />
+                          ) : albumForm.cover_photo_id ? (
+                            <img
+                              src={adminPhotoUrl(parseInt(albumForm.cover_photo_id, 10))}
+                              alt=""
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center text-outline/60">
+                              <span className="material-symbols-outlined text-[20px]">photo_album</span>
+                            </div>
+                          )}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate text-body-md text-primary">
+                            {selectedCover
+                              ? `#${selectedCover.id} · ${selectedCover.title || selectedCover.original_filename || "无标题"}`
+                              : albumForm.cover_photo_id
+                                ? `#${albumForm.cover_photo_id}`
+                                : "自动使用相册最新照片"}
+                          </div>
+                          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                            <Button size="sm" variant="secondary" onPress={() => setPickerMode("albumCover")}>
+                              <span className="material-symbols-outlined text-[15px]">photo_library</span>
+                              可视化选择封面
+                            </Button>
+                            {albumForm.cover_photo_id && (
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onPress={() => setAlbumForm({ ...albumForm, cover_photo_id: "" })}
+                              >
+                                恢复自动
+                              </Button>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
               </Modal.Body>
               <Modal.Footer>
                 <Button variant="secondary" onPress={() => setAlbumModal(null)}>
@@ -3591,7 +3733,7 @@ export default function AdminPage() {
       {articleModal && (
         <Modal.Backdrop isOpen={articleModalState.isOpen} onOpenChange={articleModalState.setOpen} variant="blur">
           <Modal.Container scroll="inside">
-            <Modal.Dialog className="sm:max-w-3xl">
+            <Modal.Dialog className={articleViewMode === "split" ? "sm:max-w-5xl" : "sm:max-w-3xl"}>
               <Modal.CloseTrigger />
               <Modal.Header>
                 <Modal.Heading>{articleModal.editing ? `编辑笔记：${articleModal.article?.slug}` : "新建笔记"}</Modal.Heading>
@@ -3607,18 +3749,122 @@ export default function AdminPage() {
                   onChange={(v) => setArticleForm({ ...articleForm, excerpt: v })}
                   placeholder="显示在笔记列表中的简短摘要"
                 />
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
                   <LabeledInput label="标签（逗号分隔）" value={articleForm.tags} onChange={(v) => setArticleForm({ ...articleForm, tags: v })} placeholder="旅行，悉尼，黑白" />
-                  <LabeledInput label="封面照片 ID（可选）" type="number" value={articleForm.cover_photo_id} onChange={(v) => setArticleForm({ ...articleForm, cover_photo_id: v })} placeholder="例如 20" />
+                  {(() => {
+                    const selectedCover = articleForm.cover_photo_id
+                      ? photos.find((p) => String(p.id) === articleForm.cover_photo_id)
+                      : undefined;
+                    return (
+                      <div className="space-y-1.5">
+                        <span className="block text-label-caps text-outline">封面照片（可选）</span>
+                        <div className="flex items-center gap-2.5 rounded-xl border border-border-subtle bg-surface-container-low p-2">
+                          <div className="h-11 w-16 shrink-0 overflow-hidden rounded-lg border border-border-subtle bg-surface">
+                            {selectedCover ? (
+                              <img src={adminPhotoThumb(selectedCover)} alt="" className="h-full w-full object-cover" />
+                            ) : articleForm.cover_photo_id ? (
+                              <img src={adminPhotoUrl(parseInt(articleForm.cover_photo_id, 10))} alt="" className="h-full w-full object-cover" />
+                            ) : (
+                              <div className="flex h-full w-full items-center justify-center text-outline/60">
+                                <span className="material-symbols-outlined text-[18px]">image</span>
+                              </div>
+                            )}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="truncate text-metadata-sm text-primary">
+                              {selectedCover
+                                ? `#${selectedCover.id} · ${selectedCover.title || "无标题"}`
+                                : articleForm.cover_photo_id
+                                  ? `#${articleForm.cover_photo_id}`
+                                  : "未设置封面"}
+                            </div>
+                            <div className="mt-1 flex items-center gap-1.5">
+                              <Button size="sm" variant="secondary" onPress={() => setPickerMode("articleCover")}>
+                                选封面图
+                              </Button>
+                              {articleForm.cover_photo_id && (
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onPress={() => setArticleForm({ ...articleForm, cover_photo_id: "" })}
+                                >
+                                  清除
+                                </Button>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </div>
-                <LabeledTextarea
-                  label="内容（Markdown）"
-                  value={articleForm.content_md}
-                  onChange={(v) => setArticleForm({ ...articleForm, content_md: v })}
-                  rows={14}
-                  mono
-                  placeholder={"# 标题\n\n使用 Markdown 撰写你的笔记...\n\n- 支持 **粗体**、图片、代码块"}
-                />
+
+                {/* Markdown 工具栏 + 实时分屏预览 */}
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-label-caps text-outline">内容（Markdown）</span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button size="sm" variant="secondary" onPress={() => setPickerMode("articleInsert")}>
+                        <span className="material-symbols-outlined text-[15px]">add_photo_alternate</span>
+                        插入图库照片
+                      </Button>
+                      <div className="inline-flex items-center rounded-full border border-border-subtle bg-surface p-0.5 text-xs">
+                        <button
+                          type="button"
+                          onClick={() => setArticleViewMode("edit")}
+                          className={`rounded-full px-3 py-1 transition-colors cursor-pointer ${
+                            articleViewMode === "edit" ? "bg-primary text-white" : "text-on-surface-variant hover:text-primary"
+                          }`}
+                        >
+                          编辑
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setArticleViewMode("split")}
+                          className={`rounded-full px-3 py-1 transition-colors cursor-pointer ${
+                            articleViewMode === "split" ? "bg-primary text-white" : "text-on-surface-variant hover:text-primary"
+                          }`}
+                        >
+                          分屏预览
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className={articleViewMode === "split" ? "grid grid-cols-1 lg:grid-cols-2 gap-4" : ""}>
+                    <TextField
+                      fullWidth
+                      value={articleForm.content_md}
+                      onChange={(v) => setArticleForm({ ...articleForm, content_md: v })}
+                    >
+                      <Label className="sr-only">内容（Markdown）</Label>
+                      <TextArea
+                        rows={16}
+                        placeholder={"# 标题\n\n使用 Markdown 撰写你的笔记...\n\n- 支持 **粗体**、图片、代码块"}
+                        className="font-mono text-xs leading-relaxed"
+                      />
+                    </TextField>
+
+                    {articleViewMode === "split" && (
+                      <div className="flex flex-col rounded-xl border border-border-subtle bg-surface overflow-hidden max-h-[420px]">
+                        <div className="flex items-center justify-between border-b border-border-subtle/70 bg-surface-container-low px-3.5 py-2 text-[11px] font-mono text-outline">
+                          <span>LIVE PREVIEW</span>
+                          <span>{articlePreviewLoading ? "渲染中..." : "后端实时同步"}</span>
+                        </div>
+                        <div className="flex-1 overflow-y-auto p-4">
+                          {articleForm.content_md.trim() ? (
+                            <article
+                              className="prose prose-sm prose-neutral max-w-none prose-img:rounded-xl"
+                              dangerouslySetInnerHTML={{ __html: articlePreviewHtml }}
+                            />
+                          ) : (
+                            <p className="text-metadata-sm text-outline">在左侧输入 Markdown 即可实时预览...</p>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
               </Modal.Body>
               <Modal.Footer>
                 <Button variant="secondary" onPress={() => setArticleModal(null)}>
@@ -3634,85 +3880,278 @@ export default function AdminPage() {
       )}
 
       {/* Photo Edit Modal */}
-      {editingPhoto && (
-        <Modal.Backdrop isOpen={photoModalState.isOpen} onOpenChange={photoModalState.setOpen} variant="blur">
-          <Modal.Container scroll="inside">
-            <Modal.Dialog className="sm:max-w-2xl">
-              <Modal.CloseTrigger />
-              <Modal.Header>
-                <div className="flex items-center gap-3">
-                  <img src={adminPhotoUrl(editingPhoto.id)} alt="" className="w-10 h-10 object-cover border border-border-subtle rounded-md" />
-                  <Modal.Heading>编辑照片 #{editingPhoto.id}</Modal.Heading>
-                </div>
-              </Modal.Header>
-              <Modal.Body className="space-y-4">
-                {[
-                  { key: "title", label: "标题", type: "text" },
-                  { key: "description", label: "描述", type: "textarea" },
-                  { key: "shoot_time", label: "拍摄时间", type: "datetime-local" },
-                  { key: "camera_model", label: "相机型号", type: "text" },
-                  { key: "lens_model", label: "镜头型号", type: "text" },
-                  { key: "focal_length", label: "焦距", type: "text" },
-                  { key: "aperture", label: "光圈", type: "text" },
-                  { key: "shutter_speed", label: "快门速度", type: "text" },
-                  { key: "iso", label: "ISO", type: "text" },
-                  { key: "latitude", label: "纬度", type: "text" },
-                  { key: "longitude", label: "经度", type: "text" },
-                  { key: "location_name", label: "地点名称", type: "text" },
-                ].map((field) =>
-                  field.type === "textarea" ? (
-                    <LabeledTextarea
-                      key={field.key}
-                      label={field.label}
-                      value={editForm[field.key] || ""}
-                      onChange={(v) => setEditForm({ ...editForm, [field.key]: v })}
-                      rows={3}
-                    />
-                  ) : (
+      {editingPhoto && (() => {
+        const editingIndex = filteredPhotos.findIndex((p) => p.id === editingPhoto.id);
+        const prevPhoto = editingIndex > 0 ? filteredPhotos[editingIndex - 1] : null;
+        const nextPhoto =
+          editingIndex >= 0 && editingIndex < filteredPhotos.length - 1
+            ? filteredPhotos[editingIndex + 1]
+            : null;
+        return (
+          <Modal.Backdrop isOpen={photoModalState.isOpen} onOpenChange={photoModalState.setOpen} variant="blur">
+            <Modal.Container scroll="inside">
+              <Modal.Dialog className="sm:max-w-2xl">
+                <Modal.CloseTrigger />
+                <Modal.Header>
+                  <div className="flex items-center justify-between gap-3 pr-8">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <img src={adminPhotoThumb(editingPhoto)} alt="" className="w-11 h-11 object-cover border border-border-subtle rounded-lg shrink-0" />
+                      <div className="min-w-0">
+                        <Modal.Heading className="truncate">编辑照片 #{editingPhoto.id}</Modal.Heading>
+                        {editingIndex >= 0 && (
+                          <div className="text-[11px] font-mono text-outline tabular-nums">
+                            {editingIndex + 1} / {filteredPhotos.length}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                    {editingIndex >= 0 && (
+                      <div className="flex items-center gap-1 shrink-0">
+                        <Button
+                          isIconOnly
+                          size="sm"
+                          variant="secondary"
+                          isDisabled={!prevPhoto || photoSaving}
+                          aria-label="上一张"
+                          onPress={() => prevPhoto && startEdit(prevPhoto)}
+                        >
+                          <span className="material-symbols-outlined text-[18px]">chevron_left</span>
+                        </Button>
+                        <Button
+                          isIconOnly
+                          size="sm"
+                          variant="secondary"
+                          isDisabled={!nextPhoto || photoSaving}
+                          aria-label="下一张"
+                          onPress={() => nextPhoto && startEdit(nextPhoto)}
+                        >
+                          <span className="material-symbols-outlined text-[18px]">chevron_right</span>
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                </Modal.Header>
+                <Modal.Body className="space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <LabeledInput
-                      key={field.key}
-                      label={field.label}
-                      type={field.type}
-                      value={editForm[field.key] || ""}
-                      onChange={(v) => setEditForm({ ...editForm, [field.key]: v })}
+                      label="标题"
+                      value={editForm.title || ""}
+                      onChange={(v) => setEditForm({ ...editForm, title: v })}
                     />
-                  )
-                )}
-                <Select
-                  fullWidth
-                  placeholder="不属于任何相册"
-                  value={editForm.album_id || null}
-                  onChange={(v) => setEditForm({ ...editForm, album_id: (v as string) || "" })}
-                >
-                  <Label>相册</Label>
-                  <Select.Trigger>
-                    <Select.Value />
-                    <Select.Indicator />
-                  </Select.Trigger>
-                  <Select.Popover>
-                    <ListBox>
-                      {albumOptions.map((a) => (
-                        <ListBox.Item key={a.id} id={a.id} textValue={a.label}>
-                          {a.label}
-                          <ListBox.ItemIndicator />
-                        </ListBox.Item>
-                      ))}
-                    </ListBox>
-                  </Select.Popover>
-                </Select>
-              </Modal.Body>
-              <Modal.Footer>
-                <Button variant="secondary" onPress={() => setEditingPhoto(null)}>
-                  取消
-                </Button>
-                <Button isPending={photoSaving} isDisabled={photoSaving} onPress={handleSavePhoto}>
-                  {photoSaving ? "保存中..." : "保存更改"}
-                </Button>
-              </Modal.Footer>
-            </Modal.Dialog>
-          </Modal.Container>
-        </Modal.Backdrop>
-      )}
+                    <Select
+                      fullWidth
+                      placeholder="不属于任何相册"
+                      value={editForm.album_id || null}
+                      onChange={(v) => setEditForm({ ...editForm, album_id: (v as string) || "" })}
+                    >
+                      <Label>相册</Label>
+                      <Select.Trigger>
+                        <Select.Value />
+                        <Select.Indicator />
+                      </Select.Trigger>
+                      <Select.Popover>
+                        <ListBox>
+                          <ListBox.Item id="" textValue="不属于任何相册">
+                            不属于任何相册
+                            <ListBox.ItemIndicator />
+                          </ListBox.Item>
+                          {albumOptions.map((a) => (
+                            <ListBox.Item key={a.id} id={a.id} textValue={a.label}>
+                              {a.label}
+                              <ListBox.ItemIndicator />
+                            </ListBox.Item>
+                          ))}
+                        </ListBox>
+                      </Select.Popover>
+                    </Select>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <LabeledInput
+                      label="拍摄时间"
+                      type="datetime-local"
+                      value={editForm.shoot_time || ""}
+                      onChange={(v) => setEditForm({ ...editForm, shoot_time: v })}
+                    />
+                    <LabeledInput
+                      label="地点名称"
+                      value={editForm.location_name || ""}
+                      onChange={(v) => setEditForm({ ...editForm, location_name: v })}
+                    />
+                  </div>
+
+                  <div className="rounded-xl border border-border-subtle bg-surface-container-low p-3 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-label-caps text-outline">地理坐标</span>
+                      <Button size="sm" variant="secondary" onPress={() => setEditLocationOpen(true)}>
+                        <span className="material-symbols-outlined text-[15px]">map</span>
+                        地图选点
+                      </Button>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <LabeledInput
+                        label="纬度"
+                        value={editForm.latitude || ""}
+                        onChange={(v) => setEditForm({ ...editForm, latitude: v })}
+                      />
+                      <LabeledInput
+                        label="经度"
+                        value={editForm.longitude || ""}
+                        onChange={(v) => setEditForm({ ...editForm, longitude: v })}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <LabeledInput
+                      label="相机型号"
+                      value={editForm.camera_model || ""}
+                      onChange={(v) => setEditForm({ ...editForm, camera_model: v })}
+                    />
+                    <LabeledInput
+                      label="镜头型号"
+                      value={editForm.lens_model || ""}
+                      onChange={(v) => setEditForm({ ...editForm, lens_model: v })}
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <LabeledInput
+                      label="焦距"
+                      value={editForm.focal_length || ""}
+                      onChange={(v) => setEditForm({ ...editForm, focal_length: v })}
+                    />
+                    <LabeledInput
+                      label="光圈"
+                      value={editForm.aperture || ""}
+                      onChange={(v) => setEditForm({ ...editForm, aperture: v })}
+                    />
+                    <LabeledInput
+                      label="快门速度"
+                      value={editForm.shutter_speed || ""}
+                      onChange={(v) => setEditForm({ ...editForm, shutter_speed: v })}
+                    />
+                    <LabeledInput
+                      label="ISO"
+                      value={editForm.iso || ""}
+                      onChange={(v) => setEditForm({ ...editForm, iso: v })}
+                    />
+                  </div>
+
+                  <LabeledTextarea
+                    label="描述"
+                    value={editForm.description || ""}
+                    onChange={(v) => setEditForm({ ...editForm, description: v })}
+                    rows={2}
+                  />
+                </Modal.Body>
+                <Modal.Footer className="flex flex-wrap items-center justify-between gap-2">
+                  <Button variant="secondary" onPress={() => setEditingPhoto(null)}>
+                    取消
+                  </Button>
+                  <div className="flex items-center gap-2">
+                    {nextPhoto && (
+                      <Button
+                        variant="secondary"
+                        isPending={photoSaving}
+                        isDisabled={photoSaving}
+                        onPress={() => handleSavePhoto(nextPhoto)}
+                      >
+                        保存并下一张
+                      </Button>
+                    )}
+                    <Button isPending={photoSaving} isDisabled={photoSaving} onPress={() => handleSavePhoto()}>
+                      {photoSaving ? "保存中..." : "保存更改"}
+                    </Button>
+                  </div>
+                </Modal.Footer>
+              </Modal.Dialog>
+            </Modal.Container>
+          </Modal.Backdrop>
+        );
+      })()}
+
+      {/* 批量地图设地点弹窗 */}
+      <BatchLocationModal
+        key={`batch-loc-${batchLocationOpen ? "open" : "closed"}`}
+        isOpen={batchLocationOpen}
+        title={`批量设置地点（已选 ${selected.size} 张）`}
+        allowClear
+        busy={batchBusy}
+        onClose={() => setBatchLocationOpen(false)}
+        onConfirm={handleBatchLocation}
+      />
+
+      {/* 单张照片编辑内联地图选点弹窗 */}
+      {(() => {
+        const latNum = Number.parseFloat(editForm.latitude || "");
+        const lngNum = Number.parseFloat(editForm.longitude || "");
+        const initialCoords: [number, number] | null =
+          Number.isFinite(latNum) && Number.isFinite(lngNum) ? [latNum, lngNum] : null;
+        return (
+          <BatchLocationModal
+            key={`edit-loc-${editingPhoto?.id ?? 0}-${editLocationOpen ? "open" : "closed"}`}
+            isOpen={editLocationOpen && !!editingPhoto}
+            title={`地图选点 · 照片 #${editingPhoto?.id ?? ""}`}
+            initialCoords={initialCoords}
+            initialLocationName={editForm.location_name || ""}
+            allowClear
+            onClose={() => setEditLocationOpen(false)}
+            onConfirm={({ latitude, longitude, location_name }) => {
+              setEditForm((prev) => ({
+                ...prev,
+                latitude: latitude != null ? String(latitude) : "",
+                longitude: longitude != null ? String(longitude) : "",
+                location_name: latitude == null ? "" : location_name || prev.location_name,
+              }));
+              setEditLocationOpen(false);
+            }}
+          />
+        );
+      })()}
+
+      {/* 可视化图库选图弹窗（相册封面 / 笔记封面 / 笔记插图） */}
+      <PhotoPickerModal
+        key={`picker-${pickerMode || "closed"}`}
+        isOpen={pickerMode !== null}
+        title={
+          pickerMode === "albumCover"
+            ? "选择相册封面"
+            : pickerMode === "articleCover"
+              ? "选择笔记封面"
+              : "插入图库照片到正文"
+        }
+        photos={photos}
+        preferredAlbumId={pickerMode === "albumCover" ? albumModal?.album?.id ?? null : null}
+        selectedId={
+          pickerMode === "albumCover"
+            ? albumForm.cover_photo_id
+              ? parseInt(albumForm.cover_photo_id, 10)
+              : null
+            : pickerMode === "articleCover"
+              ? articleForm.cover_photo_id
+                ? parseInt(articleForm.cover_photo_id, 10)
+                : null
+              : null
+        }
+        thumbUrl={adminPhotoThumb}
+        allowClear={pickerMode === "albumCover" || pickerMode === "articleCover"}
+        onClose={() => setPickerMode(null)}
+        onSelect={(photo) => {
+          if (pickerMode === "albumCover") {
+            setAlbumForm((f) => ({ ...f, cover_photo_id: photo ? String(photo.id) : "" }));
+          } else if (pickerMode === "articleCover") {
+            setArticleForm((f) => ({ ...f, cover_photo_id: photo ? String(photo.id) : "" }));
+          } else if (pickerMode === "articleInsert" && photo) {
+            const url = photo.is_published && photo.image_url ? photo.image_url : getPhotoImageUrl(photo.id, false);
+            const alt = (photo.title || photo.original_filename || `photo-${photo.id}`).replace(/[\[\]]/g, "");
+            const snippet = `\n\n![${alt}](${url})\n`;
+            setArticleForm((f) => ({ ...f, content_md: (f.content_md || "") + snippet }));
+            toast.success(`已插入照片 #${photo.id}`);
+          }
+          setPickerMode(null);
+        }}
+      />
     </div>
   );
 }

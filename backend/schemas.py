@@ -92,6 +92,13 @@ class BatchAlbum(BaseModel):
     album_id: Optional[int] = None
 
 
+class BatchLocation(BaseModel):
+    ids: list[int]
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+    location_name: Optional[str] = None
+
+
 class PhotoLocationUpdate(BaseModel):
     latitude: Optional[float] = None
     longitude: Optional[float] = None

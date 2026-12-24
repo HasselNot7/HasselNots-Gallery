@@ -117,7 +117,7 @@ def _brand_counts(db: Session, field) -> list[dict]:
     )
     counts: dict[str, int] = {}
     for name, cnt in rows:
-        key = bn.clean(name) or "未记录"
+        key = bn.normalize_brand(name) or "未记录"
         counts[key] = counts.get(key, 0) + cnt
     return sorted(({"name": k, "count": v} for k, v in counts.items()), key=lambda r: -r["count"])
 
@@ -183,7 +183,7 @@ def _gear_rows(db: Session, months: list[str], total: int) -> list[dict]:
             aperture = _opt_num(s.aperture)
             if aperture:
                 apertures.append(aperture)
-            make = bn.clean(s.camera_make if g.kind == "camera" else s.lens_make)
+            make = bn.normalize_brand(s.camera_make if g.kind == "camera" else s.lens_make)
             if make:
                 brands.append(make)
         # 焦段与最大光圈是镜头的属性，机身卡片上出现「F1.4」只会让人以为是快门参数。
@@ -197,7 +197,7 @@ def _gear_rows(db: Session, months: list[str], total: int) -> list[dict]:
             "id": g.id,
             "kind": g.kind,
             # 后台填的品牌优先，空了才退回照片里的 Make
-            "brand": bn.clean(g.brand) or (brands[0] if brands else ""),
+            "brand": bn.normalize_brand(g.brand) or (brands[0] if brands else ""),
             "model": g.model,
             "label": g.label,
             "note": g.note,

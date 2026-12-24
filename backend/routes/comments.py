@@ -27,6 +27,70 @@ def _client_ip(request: Request) -> str:
     return geoip.extract_client_ip(request) or "unknown"
 
 
+@router.get("/comments/admin")
+def list_all_comments_admin(
+    db: Session = Depends(get_db),
+    current_user=Depends(require_admin),
+):
+    """后台评论总览：按时间倒序返回全站评论并关联目标照片/文章标题与跳转链接。"""
+    rows = db.query(Comment).order_by(Comment.created_at.desc()).limit(300).all()
+    photo_ids = {c.photo_id for c in rows if c.photo_id is not None}
+    article_ids = {c.article_id for c in rows if c.article_id is not None}
+
+    photo_map = {}
+    if photo_ids:
+        import storage as r2
+        for p in db.query(Photo).filter(Photo.id.in_(photo_ids)).all():
+            thumb = ""
+            if p.thumbnail_path and r2.is_remote(p.thumbnail_path):
+                thumb = r2.public_url(p.thumbnail_path) or ""
+            elif p.file_path and r2.is_remote(p.file_path):
+                thumb = r2.public_url(p.file_path) or ""
+            if not thumb:
+                thumb = f"/api/photos/{p.id}/thumbnail"
+            photo_map[p.id] = {"title": p.title or p.original_filename or f"#{p.id}", "thumb_url": thumb}
+
+    article_map = {}
+    if article_ids:
+        for a in db.query(Article).filter(Article.id.in_(article_ids)).all():
+            article_map[a.id] = {"title": a.title or a.slug, "slug": a.slug}
+
+    out = []
+    for c in rows:
+        if c.photo_id is not None:
+            info = photo_map.get(c.photo_id, {"title": f"照片 #{c.photo_id}", "thumb_url": ""})
+            target_type = "photo"
+            target_title = info["title"]
+            target_url = f"/photo/{c.photo_id}"
+            thumb_url = info["thumb_url"]
+        elif c.article_id is not None:
+            info = article_map.get(c.article_id, {"title": f"笔记 #{c.article_id}", "slug": ""})
+            target_type = "article"
+            target_title = info["title"]
+            target_url = f"/blog/{info['slug']}" if info["slug"] else "/blog"
+            thumb_url = ""
+        else:
+            target_type = "other"
+            target_title = ""
+            target_url = "/"
+            thumb_url = ""
+        out.append(
+            {
+                "id": c.id,
+                "photo_id": c.photo_id,
+                "article_id": c.article_id,
+                "author": c.author,
+                "content": c.content,
+                "created_at": c.created_at.isoformat() + "Z" if c.created_at else "",
+                "target_type": target_type,
+                "target_title": target_title,
+                "target_url": target_url,
+                "thumb_url": thumb_url,
+            }
+        )
+    return out
+
+
 @router.get("/comments", response_model=list[CommentOut])
 def list_comments(
     photo_id: int | None = Query(None),

@@ -16,7 +16,7 @@ from PIL.ExifTags import TAGS, GPSTAGS
 from PIL import ImageOps
 from database import get_db
 from models import Album, Photo
-from schemas import PhotoOut, PhotoUpdate, BatchDelete, BatchStatus, BatchAlbum, PhotoLocationUpdate
+from schemas import PhotoOut, PhotoUpdate, BatchDelete, BatchStatus, BatchAlbum, BatchLocation, PhotoLocationUpdate
 from auth import get_current_user, require_admin, user_from_token
 import brand_norm as bn
 import storage
@@ -450,6 +450,37 @@ def batch_album_photos(
         photo.album_id = payload.album_id
     db.commit()
     return {"ok": True, "updated": len(photos)}
+
+
+@router.post("/batch-location")
+def batch_location_photos(
+    payload: BatchLocation,
+    db: Session = Depends(get_db),
+    current_user=Depends(require_admin),
+):
+    """批量设置或清空多张照片的拍摄坐标与地名；同一次请求只反查一次地理编码。"""
+    photos = db.query(Photo).filter(Photo.id.in_(payload.ids)).all()
+    if not photos:
+        return {"ok": True, "updated": 0, "location_name": ""}
+
+    if payload.latitude is None or payload.longitude is None:
+        for photo in photos:
+            photo.latitude = None
+            photo.longitude = None
+            photo.location_name = ""
+        db.commit()
+        return {"ok": True, "updated": len(photos), "location_name": ""}
+
+    loc_name = (payload.location_name or "").strip()
+    if not loc_name:
+        loc_name = _reverse_geocode(payload.latitude, payload.longitude)
+
+    for photo in photos:
+        photo.latitude = payload.latitude
+        photo.longitude = payload.longitude
+        photo.location_name = loc_name
+    db.commit()
+    return {"ok": True, "updated": len(photos), "location_name": loc_name}
 
 
 @router.get("/{photo_id}", response_model=PhotoOut)

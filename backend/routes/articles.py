@@ -1,6 +1,6 @@
 import datetime
 import re
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request
 from sqlalchemy.orm import Session
 from database import get_db
 from models import Article
@@ -59,6 +59,16 @@ def list_articles(
         raise HTTPException(status_code=403, detail="Admin access required")
     articles = query.order_by(Article.created_at.desc()).all()
     return [_to_out(a) for a in articles]
+
+
+@router.post("/render-preview")
+def render_markdown_preview(
+    payload: dict = Body(...),
+    current_user=Depends(require_admin),
+):
+    """使用与文章发布完全一致的 Markdown 渲染与 nh3 清洗器，供后台编辑器实时预览。"""
+    md = str(payload.get("content_md") or "")
+    return {"content_html": _render_markdown(md)}
 
 
 @router.get("/{slug}", response_model=ArticleOut)

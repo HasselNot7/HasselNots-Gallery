@@ -55,6 +55,11 @@ MAKE_ALIASES = {
     "oppo": "OPPO",
     "vivo": "vivo",
     "realme": "realme",
+    "lg": "LG",
+    "lg electronics": "LG",
+    "dzofilm": "DZOFILM",
+    "minolta": "Minolta",
+    "konica minolta": "Minolta",
 }
 
 # 型号特征规则：按顺序取第一个命中。只有 Make 缺失/为垃圾值时才走这里
@@ -134,6 +139,14 @@ def _match_rules(model: str, rules) -> str:
         if re.search(pat, up, flags=re.IGNORECASE):
             return brand
     return ""
+
+
+def normalize_brand(make) -> str:
+    """将大小写/公司全称混杂的品牌名（如 SONY / Sony、FUJIFILM / Fujifilm）统一为规范品牌名。"""
+    cleaned = clean(make)
+    if not cleaned:
+        return ""
+    return _alias(cleaned) or cleaned
 
 
 def camera_brand(make, model) -> str:
