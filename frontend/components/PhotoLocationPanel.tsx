@@ -126,6 +126,11 @@ export default function PhotoLocationPanel({
 
   const canReset = hasOriginal && !isPristine;
 
+  // 未登录且无拍摄地点时隐藏整块空占位，避免详情页底部出现大片留白
+  if (!hasLocation && !authed && !editing) {
+    return null;
+  }
+
   return (
     <div className="mt-14">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3 border-b border-border-subtle pb-4">

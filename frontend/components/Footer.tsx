@@ -43,7 +43,10 @@ export default function Footer() {
 
         {/* 移动端两组横排换行，避免把页脚拉得过长 */}
         <div className="col-span-1 flex flex-col gap-2.5 max-md:flex-row max-md:flex-wrap max-md:items-center max-md:gap-x-4 max-md:gap-y-1.5">
-          <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-outline md:mb-1">
+          <span
+            className="text-xs uppercase tracking-[0.18em] text-outline md:mb-1"
+            style={{ fontFamily: "var(--font-display)" }}
+          >
             Navigation
           </span>
           {NAV_LINKS.map((l) => (
@@ -59,7 +62,10 @@ export default function Footer() {
         </div>
 
         <div className="col-span-1 flex flex-col gap-2.5 max-md:flex-row max-md:flex-wrap max-md:items-center max-md:gap-x-4 max-md:gap-y-1.5">
-          <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-outline md:mb-1">
+          <span
+            className="text-xs uppercase tracking-[0.18em] text-outline md:mb-1"
+            style={{ fontFamily: "var(--font-display)" }}
+          >
             Manage
           </span>
           <Link

@@ -164,16 +164,16 @@ export default function HeroSection({
       )}
 
       <div className="relative z-10 mx-auto flex min-h-[100svh] max-w-7xl flex-col justify-between px-6 pt-[88px] pb-8 md:px-14 md:pt-[104px] md:pb-10">
-        {/* 顶栏：左刊物落款 + 右圆形印记（呼应 Sigma BOOKLIST 版式） */}
+        {/* 顶栏：左刊物落款 + 右圆形印记（统一 Sigma 字体，不混搭） */}
         <header className={`flex items-center justify-between gap-4 border-b pb-5 ${lineClass}`}>
-          <div className="flex items-baseline gap-4">
-            <span
-              className="text-xs tracking-[0.22em] uppercase"
-              style={{ fontFamily: "var(--font-display)" }}
-            >
+          <div
+            className="flex items-baseline gap-4 uppercase"
+            style={{ fontFamily: "var(--font-display)" }}
+          >
+            <span className="text-xs tracking-[0.22em]">
               {sideBrandText}
             </span>
-            <span className={`hidden sm:inline text-[10px] font-mono uppercase tracking-[0.2em] ${subtleText}`}>
+            <span className={`hidden sm:inline text-xs tracking-[0.22em] ${subtleText}`}>
               {sideLabelText}
             </span>
           </div>
@@ -183,7 +183,8 @@ export default function HeroSection({
               <Link
                 href={`/photo/${activePhoto?.id ?? spotlight?.latest?.id}`}
                 title={`当前画幅：${activeCaptionTitle || spotlight?.latest?.title}`}
-                className={`hidden md:flex items-center gap-3 text-[10px] font-mono tracking-[0.16em] transition-opacity hover:opacity-100 ${mutedText}`}
+                className={`hidden md:flex items-center gap-3 text-[11px] uppercase tracking-[0.18em] tabular-nums transition-opacity hover:opacity-100 ${mutedText}`}
+                style={{ fontFamily: "var(--font-display)" }}
               >
                 <span>{hudFocal}</span>
                 <span className="opacity-35">/</span>
@@ -295,14 +296,16 @@ export default function HeroSection({
                 {/* 图版下方极简印刷铭牌：画面上零遮挡 */}
                 <div className={`mt-4 flex items-start justify-between gap-4 border-t pt-3.5 ${lineClass}`}>
                   <div className="min-w-0">
-                    <div className="flex items-baseline gap-3">
-                      <span className={`shrink-0 text-[10px] font-mono tracking-[0.16em] ${subtleText}`}>
+                    <div
+                      className="flex items-baseline gap-3"
+                      style={{ fontFamily: "var(--font-display)" }}
+                    >
+                      <span className={`shrink-0 text-[11px] tracking-[0.16em] tabular-nums ${subtleText}`}>
                         {String(activeIdx + 1).padStart(2, "0")} / {String(deck.length).padStart(2, "0")}
                       </span>
                       <Link
                         href={`/photo/${activePhoto.id}`}
                         className="min-w-0 truncate text-[15px] hover:underline underline-offset-4"
-                        style={{ fontFamily: "var(--font-display)" }}
                       >
                         {activeCaptionTitle}
                       </Link>
@@ -354,7 +357,10 @@ export default function HeroSection({
         </div>
 
         {/* 底栏：极简档案计数 + 下滑指引 */}
-        <footer className={`flex flex-wrap items-center justify-between gap-4 border-t pt-5 text-[10px] font-mono uppercase tracking-[0.2em] ${lineClass} ${mutedText}`}>
+        <footer
+          className={`flex flex-wrap items-center justify-between gap-4 border-t pt-5 text-[11px] uppercase tracking-[0.2em] ${lineClass} ${mutedText}`}
+          style={{ fontFamily: "var(--font-display)" }}
+        >
           <div className="flex flex-wrap items-center gap-x-6 gap-y-1 tabular-nums">
             {stats && (
               <>

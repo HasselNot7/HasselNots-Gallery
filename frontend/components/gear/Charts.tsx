@@ -676,20 +676,20 @@ export function SectionTitle({
   aside?: React.ReactNode;
 }) {
   return (
-    <div className="mb-6 flex items-baseline justify-between gap-4 border-b border-border-subtle pb-3">
+    <div
+      className="mb-6 flex items-baseline justify-between gap-4 border-b border-border-subtle pb-3"
+      style={{ fontFamily: "var(--font-display)" }}
+    >
       <div className="flex items-baseline gap-3">
         {index && (
-          <span className="text-[11px] font-mono tracking-[0.18em] text-outline">{index}</span>
+          <span className="text-xs tracking-[0.18em] text-outline">{index}</span>
         )}
-        <h2
-          className="text-xl tracking-[0.02em] text-primary md:text-2xl"
-          style={{ fontFamily: "var(--font-display)", fontWeight: 400 }}
-        >
+        <h2 className="text-xl tracking-[0.02em] text-primary md:text-2xl font-normal">
           {children}
         </h2>
       </div>
       {aside ? (
-        <span className="shrink-0 text-[11px] font-mono tracking-[0.12em] text-outline">{aside}</span>
+        <span className="shrink-0 text-xs tracking-[0.12em] text-outline">{aside}</span>
       ) : null}
     </div>
   );

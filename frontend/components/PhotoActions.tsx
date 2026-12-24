@@ -58,7 +58,7 @@ export default function PhotoActions({
     setTimeout(() => setNote(""), 1800);
   };
   return (
-    <div className="flex shrink-0 flex-col items-end gap-1">
+    <div className="relative flex shrink-0 items-center">
       <div className="flex items-center gap-1.5">
         <Tip
           label="生成 EXIF 展框"
@@ -107,9 +107,14 @@ export default function PhotoActions({
           )}
         />
       </div>
-      <span aria-live="polite" className="h-4 text-[10px] text-outline">
-        {note}
-      </span>
+      {note && (
+        <span
+          aria-live="polite"
+          className="pointer-events-none absolute -bottom-5 right-0 whitespace-nowrap text-[10px] text-primary"
+        >
+          {note}
+        </span>
+      )}
       <PhotoFrameModal photo={photo} isOpen={frameOpen} onClose={() => setFrameOpen(false)} />
     </div>
   );

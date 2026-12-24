@@ -53,7 +53,10 @@ export default async function AlbumPage({ params }: { params: Promise<{ slug: st
               </p>
             )}
           </div>
-          <span className="shrink-0 text-[11px] font-mono uppercase tracking-[0.18em] text-outline">
+          <span
+            className="shrink-0 text-xs uppercase tracking-[0.18em] text-outline"
+            style={{ fontFamily: "var(--font-display)" }}
+          >
             {String(photos.length).padStart(2, "0")} FRAMES
           </span>
         </header>

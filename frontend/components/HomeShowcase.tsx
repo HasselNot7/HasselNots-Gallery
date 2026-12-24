@@ -43,20 +43,20 @@ export default function HomeShowcase({
       {/* 01 // 近期精选 — 适马画册式直角图版 */}
       {curated.length > 0 && (
         <section id="curated-works" className="mx-auto max-w-7xl px-6 py-20 md:px-14 md:py-28">
-          <div className="mb-12 flex flex-wrap items-baseline justify-between gap-4 border-b border-border-subtle pb-5 md:mb-16">
+          <div
+            className="mb-12 flex flex-wrap items-baseline justify-between gap-4 border-b border-border-subtle pb-5 md:mb-16"
+            style={{ fontFamily: "var(--font-display)" }}
+          >
             <div className="flex items-baseline gap-4">
-              <span className="text-[11px] font-mono tracking-[0.2em] text-outline">01</span>
-              <h2
-                className="text-2xl tracking-[0.04em] uppercase md:text-3xl"
-                style={{ fontFamily: "var(--font-display)", fontWeight: 400 }}
-              >
+              <span className="text-xs tracking-[0.2em] text-outline">01</span>
+              <h2 className="text-2xl tracking-[0.04em] uppercase md:text-3xl font-normal">
                 Selected Works
               </h2>
             </div>
 
             <Link
               href="/gallery"
-              className="group inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.16em] text-on-surface-variant transition-colors hover:text-primary"
+              className="group inline-flex items-center gap-2 text-xs uppercase tracking-[0.16em] text-on-surface-variant transition-colors hover:text-primary"
             >
               <span>Archive ({totalPhotos})</span>
               <span
@@ -132,12 +132,9 @@ export default function HomeShowcase({
       {/* 02 // 影像索引 — 极简圆角细线目录 */}
       <section className="border-t border-border-subtle bg-[#f8f7f3]">
         <div className="mx-auto max-w-7xl px-6 py-20 md:px-14 md:py-24">
-          <div className="mb-10 flex items-baseline gap-4">
-            <span className="text-[11px] font-mono tracking-[0.2em] text-outline">02</span>
-            <h2
-              className="text-2xl tracking-[0.04em] uppercase md:text-3xl"
-              style={{ fontFamily: "var(--font-display)", fontWeight: 400 }}
-            >
+          <div className="mb-10 flex items-baseline gap-4" style={{ fontFamily: "var(--font-display)" }}>
+            <span className="text-xs tracking-[0.2em] text-outline">02</span>
+            <h2 className="text-2xl tracking-[0.04em] uppercase md:text-3xl font-normal">
               Index
             </h2>
           </div>
@@ -149,7 +146,10 @@ export default function HomeShowcase({
               className="group flex flex-col justify-between rounded-2xl border border-border-subtle bg-surface p-7 transition-colors duration-300 hover:border-primary/40"
             >
               <div>
-                <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.2em] text-outline">
+                <div
+                  className="flex items-center justify-between text-xs uppercase tracking-[0.18em] text-outline"
+                  style={{ fontFamily: "var(--font-display)" }}
+                >
                   <span>Albums</span>
                   <span
                     aria-hidden="true"
@@ -199,7 +199,10 @@ export default function HomeShowcase({
               className="group flex flex-col justify-between rounded-2xl border border-border-subtle bg-surface p-7 transition-colors duration-300 hover:border-primary/40"
             >
               <div>
-                <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.2em] text-outline">
+                <div
+                  className="flex items-center justify-between text-xs uppercase tracking-[0.18em] text-outline"
+                  style={{ fontFamily: "var(--font-display)" }}
+                >
                   <span>Footprints</span>
                   <span
                     aria-hidden="true"
@@ -230,7 +233,10 @@ export default function HomeShowcase({
             >
               <ApertureIrisBlueprint className="pointer-events-none absolute -bottom-10 -right-10 h-44 w-44 text-primary/[0.065] transition-transform duration-700 group-hover:rotate-12" />
               <div className="relative z-10">
-                <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.2em] text-outline">
+                <div
+                  className="flex items-center justify-between text-xs uppercase tracking-[0.18em] text-outline"
+                  style={{ fontFamily: "var(--font-display)" }}
+                >
                   <span>Equipment</span>
                   <span
                     aria-hidden="true"

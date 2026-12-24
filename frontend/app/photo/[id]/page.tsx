@@ -51,28 +51,31 @@ function SpecIcon({ name }: { name: string }) {
   );
 }
 
-/* 参数瓷砖：整行一块，左侧只用图标标识、值靠右且强制一行，超长的（镜头全名）截断，
-   悬停看全称——完整文本一直在 DOM 里，只是被裁掉。ISO 例外，值前留 “ISO” 文字，
-   否则只剩一个数字读不出是什么 */
+/* 参数瓷砖：左侧图标标识、值靠右，可点击的机身/镜头带外链箭头；compact 模式下用于 2×2 / 4 列曝光网格 */
 function ExifTile({
   icon,
   label,
   prefix,
   value,
   href,
+  compact = false,
 }: {
   icon: string;
   label: string;
   prefix?: string;
   value: string;
   href?: string;
+  compact?: boolean;
 }) {
   const text = prefix ? `${prefix} ${value}` : value;
   const content = (
     <>
       <span className="sr-only">{label}</span>
       <SpecIcon name={icon} />
-      <span className="text-metadata-sm min-w-0 truncate text-[13px] text-on-surface" title={text}>
+      <span
+        className={`text-metadata-sm min-w-0 truncate text-on-surface tabular-nums ${compact ? "text-[12.5px]" : "text-[13px]"}`}
+        title={text}
+      >
         {text}
       </span>
     </>
@@ -82,7 +85,7 @@ function ExifTile({
       <Link
         href={href}
         title={`筛选 ${text} 拍摄的作品`}
-        className="group flex items-baseline justify-between gap-3 rounded-lg border border-border-subtle bg-surface px-3 py-2 transition-colors hover:border-primary/40 hover:bg-primary/[0.03]"
+        className="group flex items-baseline justify-between gap-3 rounded-xl border border-border-subtle bg-surface px-3.5 py-2.5 transition-colors hover:border-primary/40 hover:bg-primary/[0.03]"
       >
         <div className="flex min-w-0 flex-1 items-baseline justify-between gap-3">{content}</div>
         <span
@@ -96,7 +99,11 @@ function ExifTile({
     );
   }
   return (
-    <div className="flex items-baseline justify-between gap-3 rounded-lg border border-border-subtle bg-surface px-3 py-2">
+    <div
+      className={`flex items-baseline justify-between gap-2 rounded-xl border border-border-subtle bg-surface ${
+        compact ? "px-3 py-2" : "px-3.5 py-2.5"
+      }`}
+    >
       {content}
     </div>
   );
@@ -108,7 +115,7 @@ function SpecRow({ icon, label, v }: { icon: string; label: string; v: string })
     <div className="flex items-baseline justify-between gap-3 border-x border-transparent px-3">
       <span className="sr-only">{label}</span>
       <SpecIcon name={icon} />
-      <span className="text-metadata-sm min-w-0 text-on-surface">{v}</span>
+      <span className="text-metadata-sm min-w-0 tabular-nums text-on-surface">{v}</span>
     </div>
   );
 }
@@ -138,6 +145,15 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
       </div>
     );
   }
+
+  // 根据画幅比例切换三种排版：
+  // - wide (≥1.68，如 16:9 / 2.25:1 宽银幕 / 全景)：全宽影院图版 + 下方横向参数带
+  // - portrait (<1.15，如 2:3 / 4:5 / 1:1 竖幅与方幅)：紧凑居中双栏（收窄容器消除图卡间空白沟）
+  // - landscape (1.15~1.68，如 3:2 / 4:3)：标准双栏，图高与右侧卡高近似 1:1 居中对齐
+  const hasDims = photo.image_width > 0 && photo.image_height > 0;
+  const aspect = hasDims ? photo.image_width / photo.image_height : 1.5;
+  const layoutMode: "wide" | "portrait" | "landscape" =
+    aspect >= 1.68 ? "wide" : aspect < 1.15 ? "portrait" : "landscape";
 
   // label 只喂给「复制 EXIF」，瓷砖上靠图标认
   const tile = (icon: string, label: string, raw: string | null | undefined, prefix?: string, href?: string) =>
@@ -191,102 +207,228 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
       })
     : "";
 
+  const photoUrl = resolvePhotoUrl(photo, false);
+  const photoFrame = (
+    <PhotoLightbox src={photoUrl} alt={photo.title || "Untitled"}>
+      <img
+        src={photoUrl}
+        alt={photo.title}
+        className={`mx-auto block w-auto max-w-full rounded-2xl border border-border-subtle/80 shadow-[0_10px_28px_rgba(15,15,15,0.14),0_26px_64px_rgba(15,15,15,0.15)] ${
+          layoutMode === "wide"
+            ? "max-h-[78vh]"
+            : layoutMode === "portrait"
+              ? "max-h-[82vh]"
+              : "max-h-[76vh]"
+        }`}
+      />
+    </PhotoLightbox>
+  );
+
+  const metaBadges = (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-metadata-sm text-on-surface-variant">
+      {shootDate && (
+        <span className="flex items-center gap-1.5 whitespace-nowrap">
+          <span className="material-symbols-outlined text-outline" style={{ fontSize: 14 }}>
+            calendar_month
+          </span>
+          {shootDate}
+        </span>
+      )}
+      <ViewCounter kind="photo" slug={String(photo.id)} currentViews={photo.views} />
+      {context.album && (
+        <Link
+          href={`/album/${context.album.slug}`}
+          className="inline-flex w-fit items-center gap-1.5 rounded-full border border-border-subtle bg-surface-container-low px-2.5 py-0.5 text-[11px] text-primary transition-colors hover:border-primary/40 hover:bg-primary/[0.04]"
+        >
+          <span aria-hidden="true" className="material-symbols-outlined text-outline" style={{ fontSize: 13 }}>
+            photo_album
+          </span>
+          <span className="truncate max-w-[200px]">{context.album.title}</span>
+        </Link>
+      )}
+    </div>
+  );
+
+  const sideInfoCard = (
+    <Card className="gap-5 rounded-2xl border border-border-subtle bg-surface p-5 shadow-none md:p-6">
+      {/* 标题占满整行宽度，避免长文件名被右侧按钮挤成单字折行；操作钮落于元信息行右侧 */}
+      <div className="flex flex-col gap-3">
+        <h1
+          className="min-w-0 break-words text-[22px] leading-[1.24] tracking-[-0.01em] text-primary md:text-[26px]"
+          style={{ fontFamily: "var(--font-display)", fontWeight: 400 }}
+        >
+          {photo.title || "Untitled"}
+        </h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {metaBadges}
+          <PhotoActions exifText={exifText} href={photoUrl} photo={photo} />
+        </div>
+      </div>
+
+      {photo.description && (
+        <p className="text-body-md break-words text-on-surface-variant">{photo.description}</p>
+      )}
+
+      <section className="relative overflow-hidden flex flex-col gap-3 rounded-xl border border-border-subtle bg-[#f8f7f3]/80 p-3.5">
+        <ApertureIrisBlueprint className="pointer-events-none absolute -bottom-12 -right-12 h-36 w-36 text-primary/[0.055]" />
+        <header className="relative z-10 flex items-center justify-between gap-2 border-b border-border-subtle/80 pb-2.5">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="material-symbols-outlined text-on-surface-variant" style={{ fontSize: 15 }}>
+              tune
+            </span>
+            <h2
+              className="truncate text-[11px] uppercase tracking-[0.18em] text-primary"
+              style={{ fontFamily: "var(--font-display)" }}
+            >
+              EXIF &amp; TECHNICAL
+            </h2>
+          </div>
+        </header>
+
+        {deviceFields.length > 0 && (
+          <div className="relative z-10 flex flex-col gap-2">
+            {deviceFields.map((f) => (
+              <ExifTile key={f.label} icon={f.icon} label={f.label} prefix={f.prefix} value={f.value} href={f.href} />
+            ))}
+          </div>
+        )}
+
+        {exposureFields.length > 0 && (
+          <div className="relative z-10 grid grid-cols-2 gap-2">
+            {exposureFields.map((f) => (
+              <ExifTile
+                key={f.label}
+                icon={f.icon}
+                label={f.label}
+                prefix={f.prefix}
+                value={f.value}
+                compact
+              />
+            ))}
+          </div>
+        )}
+
+        <Separator />
+        <div className="relative z-10 flex flex-col gap-1.5">
+          <SpecRow icon="aspect_ratio" label="Dimensions" v={`${photo.image_width} × ${photo.image_height} px · ${megapixels} MP`} />
+          {photo.altitude != null && <SpecRow icon="altitude" label="Altitude" v={`${Number(photo.altitude).toFixed(1)} m`} />}
+          {coordText && <SpecRow icon="my_location" label="Coordinates" v={coordText} />}
+        </div>
+      </section>
+    </Card>
+  );
+
+  const wideInfoBand = (
+    <Card className="mt-6 gap-5 rounded-2xl border border-border-subtle bg-surface p-5 shadow-none md:p-7">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0 flex-1 space-y-2">
+          <h1
+            className="min-w-0 break-words text-2xl leading-[1.2] tracking-[-0.01em] text-primary md:text-[30px]"
+            style={{ fontFamily: "var(--font-display)", fontWeight: 400 }}
+          >
+            {photo.title || "Untitled"}
+          </h1>
+          {metaBadges}
+        </div>
+        <PhotoActions exifText={exifText} href={photoUrl} photo={photo} />
+      </div>
+
+      {photo.description && (
+        <p className="text-body-md max-w-3xl break-words text-on-surface-variant">{photo.description}</p>
+      )}
+
+      <section className="relative overflow-hidden flex flex-col gap-3 rounded-xl border border-border-subtle bg-[#f8f7f3]/80 p-4 md:p-5">
+        <ApertureIrisBlueprint className="pointer-events-none absolute -bottom-14 -right-10 h-44 w-44 text-primary/[0.05]" />
+        <header className="relative z-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-border-subtle/80 pb-3">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="material-symbols-outlined text-on-surface-variant" style={{ fontSize: 15 }}>
+              tune
+            </span>
+            <h2
+              className="truncate text-[11px] uppercase tracking-[0.18em] text-primary"
+              style={{ fontFamily: "var(--font-display)" }}
+            >
+              EXIF &amp; TECHNICAL
+            </h2>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-metadata-sm tabular-nums text-on-surface-variant">
+            <span className="inline-flex items-center gap-1.5">
+              <SpecIcon name="aspect_ratio" />
+              {photo.image_width} × {photo.image_height} px · {megapixels} MP
+            </span>
+            {photo.altitude != null && (
+              <span className="inline-flex items-center gap-1.5">
+                <SpecIcon name="altitude" />
+                {Number(photo.altitude).toFixed(1)} m
+              </span>
+            )}
+            {coordText && (
+              <span className="inline-flex items-center gap-1.5">
+                <SpecIcon name="my_location" />
+                {coordText}
+              </span>
+            )}
+          </div>
+        </header>
+
+        {deviceFields.length > 0 && (
+          <div className="relative z-10 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            {deviceFields.map((f) => (
+              <ExifTile key={f.label} icon={f.icon} label={f.label} prefix={f.prefix} value={f.value} href={f.href} />
+            ))}
+          </div>
+        )}
+
+        {exposureFields.length > 0 && (
+          <div className="relative z-10 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            {exposureFields.map((f) => (
+              <ExifTile
+                key={f.label}
+                icon={f.icon}
+                label={f.label}
+                prefix={f.prefix}
+                value={f.value}
+                compact
+              />
+            ))}
+          </div>
+        )}
+      </section>
+    </Card>
+  );
+
+  const containerWidth = layoutMode === "portrait" ? "max-w-5xl" : "max-w-7xl";
+
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar />
-      <main className="flex-1 mx-auto w-full max-w-7xl px-5 py-10 md:px-14 md:py-14">
-        <a
+      <main className={`flex-1 mx-auto w-full ${containerWidth} px-5 py-8 md:px-14 md:py-12`}>
+        <Link
           href="/gallery"
-          className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.16em] text-on-surface-variant hover:text-primary transition-colors mb-8"
+          className="mb-7 inline-flex items-center gap-2 text-xs uppercase tracking-[0.16em] text-on-surface-variant transition-colors hover:text-primary"
+          style={{ fontFamily: "var(--font-display)" }}
         >
           <span className="material-symbols-outlined text-[15px]">west</span>
           返回图库
-        </a>
+        </Link>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter">
-          <div className="lg:col-span-8">
-            <PhotoLightbox src={resolvePhotoUrl(photo, false)} alt={photo.title || "Untitled"}>
-              {/* img 自己收缩到实际成像尺寸：w-full 配 maxHeight 会让竖幅照片在框里左右留白，
-                  露出的是 img 的底色而不是页面背景 */}
-              <img
-                src={resolvePhotoUrl(photo, false)}
-                alt={photo.title}
-                className="mx-auto block max-h-[80vh] w-auto max-w-full rounded-2xl border border-border-subtle shadow-[0_12px_36px_rgba(20,20,20,0.09)]"
-              />
-            </PhotoLightbox>
+        {layoutMode === "wide" ? (
+          <div>
+            <div className="flex justify-center">{photoFrame}</div>
+            {wideInfoBand}
           </div>
-
-          <div className="lg:col-span-4">
-            <Card className="gap-5 rounded-2xl border border-border-subtle bg-surface p-5 shadow-none md:p-6">
-              {/* 图标钮只与标题同行：日期/浏览数占满整行宽，不会被挤成两行 */}
-              <div className="flex flex-col gap-1.5">
-                <div className="flex items-start justify-between gap-3">
-                  {/* 标题常是 MVIMG_20260817_224317 这类无空格长串：下划线不给折行机会，
-                      min-width 默认 auto 会让它撑破整行、把右侧图标顶出卡片，min-w-0 才轮得到 break-words */}
-                  <h1 className="text-headline-lg min-w-0 break-words text-primary">{photo.title || "Untitled"}</h1>
-                  <PhotoActions exifText={exifText} href={resolvePhotoUrl(photo, false)} photo={photo} />
-                </div>
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-metadata-sm text-on-surface-variant">
-                  {shootDate && (
-                    <span className="flex items-center gap-1.5 whitespace-nowrap">
-                      <span className="material-symbols-outlined text-outline" style={{ fontSize: 14 }}>
-                        calendar_month
-                      </span>
-                      {shootDate}
-                    </span>
-                  )}
-                  <ViewCounter kind="photo" slug={String(photo.id)} currentViews={photo.views} />
-                </div>
-                {context.album && (
-                  <Link
-                    href={`/album/${context.album.slug}`}
-                    className="mt-1 inline-flex w-fit items-center gap-1.5 rounded-full border border-border-subtle bg-surface-container-low px-3 py-1 text-metadata-sm text-primary transition-colors hover:border-primary/40 hover:bg-primary/[0.04]"
-                  >
-                    <span aria-hidden="true" className="material-symbols-outlined text-outline" style={{ fontSize: 14 }}>
-                      photo_album
-                    </span>
-                    <span className="truncate max-w-[220px]">{context.album.title}</span>
-                  </Link>
-                )}
-              </div>
-
-              {photo.description && (
-                <p className="text-body-md break-words text-on-surface-variant">{photo.description}</p>
-              )}
-
-              <section className="relative overflow-hidden flex flex-col gap-3 rounded-xl border border-border-subtle bg-surface-container-low p-3.5">
-                <ApertureIrisBlueprint className="pointer-events-none absolute -bottom-12 -right-12 h-36 w-36 text-primary/[0.055]" />
-                <header className="relative z-10 flex items-center justify-between gap-2 border-b border-border-subtle pb-3">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <span className="material-symbols-outlined text-on-surface-variant" style={{ fontSize: 16 }}>
-                      tune
-                    </span>
-                    <h2 className="truncate text-label-caps text-primary" style={{ fontFamily: "var(--font-display)" }}>
-                      EXIF &amp; TECHNICAL
-                    </h2>
-                  </div>
-                </header>
-
-                {/* 各占一整行：侧栏只有 ~330px，并排时最长值 1/10000s 会顶穿瓷砖边框 */}
-                {[...deviceFields, ...exposureFields].length > 0 && (
-                  <div className="flex flex-col gap-2">
-                    {[...deviceFields, ...exposureFields].map((f) => (
-                      <ExifTile key={f.label} icon={f.icon} label={f.label} prefix={f.prefix} value={f.value} href={f.href} />
-                    ))}
-                  </div>
-                )}
-
-                <Separator />
-                <div className="flex flex-col gap-1.5">
-                  <SpecRow icon="aspect_ratio" label="Dimensions" v={`${photo.image_width} × ${photo.image_height} px · ${megapixels} MP`} />
-                  {photo.altitude != null && <SpecRow icon="altitude" label="Altitude" v={`${Number(photo.altitude).toFixed(1)} m`} />}
-                  {coordText && <SpecRow icon="my_location" label="Coordinates" v={coordText} />}
-                </div>
-              </section>
-
-            </Card>
+        ) : layoutMode === "portrait" ? (
+          <div className="flex flex-col items-center justify-center gap-7 lg:flex-row lg:items-center lg:gap-10">
+            <div className="min-w-0 shrink">{photoFrame}</div>
+            <div className="w-full shrink-0 lg:w-[388px] xl:w-[404px]">{sideInfoCard}</div>
           </div>
-        </div>
+        ) : (
+          <div className="grid grid-cols-1 items-center gap-7 lg:grid-cols-[minmax(0,1fr)_380px] xl:grid-cols-[minmax(0,1fr)_400px] lg:gap-8">
+            <div className="min-w-0">{photoFrame}</div>
+            <div className="min-w-0">{sideInfoCard}</div>
+          </div>
+        )}
 
         <PhotoDetailNav prev={context.prev} next={context.next} />
 

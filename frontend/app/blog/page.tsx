@@ -23,14 +23,14 @@ export default async function BlogPage() {
     <div className="min-h-screen flex flex-col">
       <Navbar />
       <main className="flex-1 mx-auto w-full max-w-5xl px-5 py-12 md:px-14 md:py-16">
-        <header className="mb-12 flex flex-wrap items-baseline justify-between gap-4 border-b border-border-subtle pb-5">
-          <h1
-            className="text-2xl tracking-[0.04em] text-primary uppercase md:text-3xl"
-            style={{ fontFamily: "var(--font-display)", fontWeight: 400 }}
-          >
+        <header
+          className="mb-12 flex flex-wrap items-baseline justify-between gap-4 border-b border-border-subtle pb-5"
+          style={{ fontFamily: "var(--font-display)" }}
+        >
+          <h1 className="text-2xl tracking-[0.04em] text-primary uppercase md:text-3xl font-normal">
             Journal
           </h1>
-          <span className="text-[11px] font-mono uppercase tracking-[0.18em] text-outline">
+          <span className="text-xs uppercase tracking-[0.18em] text-outline">
             {String(articles.length).padStart(2, "0")} POST{articles.length === 1 ? "" : "S"}
           </span>
         </header>

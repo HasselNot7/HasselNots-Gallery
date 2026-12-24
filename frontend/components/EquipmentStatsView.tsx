@@ -8,8 +8,6 @@ import { AreaTrendChart, BarRows, ColumnChart, DonutChart, SectionTitle } from "
 import { CineLensBlueprint, OpticalSectionBlueprint } from "@/components/OpticalBlueprints";
 import { EquipmentStats, GearUsage } from "@/lib/api-server";
 
-const MONO = "'JetBrains Mono', 'Noto Serif SC', monospace";
-
 /** 后端区间图会把零值档也返回（保持横轴连续），全零的那张图不必占一屏 */
 function hasCounts(items: { count: number }[]) {
   return items.some((i) => i.count > 0);
@@ -19,7 +17,12 @@ function Metric({ value, label, sub, suffix = "" }: { value: number; label: stri
   return (
     <Card className="gap-1.5 rounded-2xl border border-border-subtle bg-surface/95 p-5 shadow-none backdrop-blur-sm">
       <div className="flex items-baseline justify-between gap-2">
-        <span className="text-[11px] font-mono uppercase tracking-[0.18em] text-outline">{sub}</span>
+        <span
+          className="text-xs uppercase tracking-[0.16em] text-outline"
+          style={{ fontFamily: "var(--font-display)" }}
+        >
+          {sub}
+        </span>
         <span className="text-[12px] text-on-surface-variant">{label}</span>
       </div>
       <span
@@ -27,7 +30,7 @@ function Metric({ value, label, sub, suffix = "" }: { value: number; label: stri
         style={{ fontFamily: "var(--font-display)", fontWeight: 400 }}
       >
         <CountUp to={value} duration={1.1} />
-        {suffix && <span className="ml-1 text-sm text-outline" style={{ fontFamily: MONO }}>{suffix}</span>}
+        {suffix && <span className="ml-1.5 text-sm tracking-[0.12em] text-outline">{suffix}</span>}
       </span>
     </Card>
   );
@@ -46,10 +49,15 @@ function ChartCard({
 }) {
   return (
     <Card className={`gap-4 rounded-2xl border border-border-subtle bg-surface/95 p-6 shadow-none backdrop-blur-sm ${className}`}>
-      <div className="flex items-baseline justify-between gap-3 border-b border-border-subtle/70 pb-3">
+      <div
+        className="flex items-baseline justify-between gap-3 border-b border-border-subtle/70 pb-3"
+        style={{ fontFamily: "var(--font-display)" }}
+      >
         <h3 className="text-[13px] font-medium tracking-[0.06em] text-primary">{title}</h3>
         {aside && (
-          <span className="shrink-0 text-[11px] font-mono tracking-wider text-outline">{aside}</span>
+          <span className="shrink-0 text-[11px] uppercase tracking-[0.14em] tabular-nums text-outline">
+            {aside}
+          </span>
         )}
       </div>
       {children}

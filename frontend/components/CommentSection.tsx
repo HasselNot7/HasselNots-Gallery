@@ -94,14 +94,17 @@ export default function CommentSection({
 
   return (
     <div className="mt-14 border-t border-border-subtle pt-10">
-      <div className="mb-6 flex items-baseline justify-between gap-4 border-b border-border-subtle pb-4">
+      <div
+        className="mb-6 flex items-baseline justify-between gap-4 border-b border-border-subtle pb-4"
+        style={{ fontFamily: "var(--font-display)" }}
+      >
         <h2
           className="text-xl text-primary md:text-2xl truncate"
-          style={{ fontFamily: "var(--font-display)", fontWeight: 400 }}
+          style={{ fontWeight: 400 }}
         >
           {title}
         </h2>
-        <span className="shrink-0 text-[11px] font-mono uppercase tracking-[0.16em] text-outline">
+        <span className="shrink-0 text-xs uppercase tracking-[0.16em] tabular-nums text-outline">
           {String(comments.length).padStart(2, "0")} 条评论
         </span>
       </div>

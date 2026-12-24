@@ -70,7 +70,10 @@ export default function OverviewPanel({
       {/* 顶栏 */}
       <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border-subtle pb-5">
         <div>
-          <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-outline">
+          <span
+            className="text-xs uppercase tracking-[0.18em] text-outline"
+            style={{ fontFamily: "var(--font-display)" }}
+          >
             Studio Overview
           </span>
           <h1
@@ -148,7 +151,7 @@ export default function OverviewPanel({
             </div>
             <div className="mt-1 text-3xl text-primary tabular-nums" style={{ fontFamily: "var(--font-display)" }}>
               {albums.length}
-              <span className="ml-2 text-base text-outline font-mono">/ {articles.length}</span>
+              <span className="ml-2 text-lg text-outline">/ {articles.length}</span>
             </div>
             <div className="text-[11px] font-mono text-outline">
               相册 · 笔记
