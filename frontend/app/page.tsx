@@ -13,6 +13,16 @@ import Footer from "@/components/Footer";
 import HeroSection from "@/components/HeroSection";
 import HomeShowcase from "@/components/HomeShowcase";
 
+function isDarkHex(hex?: string): boolean {
+  if (!hex) return true;
+  const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex.trim());
+  if (!m) return true;
+  const r = parseInt(m[1], 16) / 255;
+  const g = parseInt(m[2], 16) / 255;
+  const b = parseInt(m[3], 16) / 255;
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.45;
+}
+
 export default async function HomePage() {
   const [settings, spotlight, photoPage, albums, geotagged, equipment] = await Promise.all([
     fetchSettings().catch(() => null),
@@ -35,10 +45,12 @@ export default async function HomePage() {
     .sort((a, b) => b.count - a.count);
 
   const totalPhotos = spotlight?.total || photoPage.total;
+  const showShader = isOn(settings?.show_hero_shader);
+  const heroDark = showShader && isDarkHex(settings?.bg_base);
 
   return (
     <>
-      <Navbar />
+      <Navbar heroOverlay heroDark={heroDark} />
       <main>
         <HeroSection
           heroTitle={settings?.hero_title}
@@ -48,7 +60,7 @@ export default async function HomePage() {
           sideLabel={settings?.hero_side_label}
           sideBrand={settings?.hero_side_brand}
           showDecorations={hudDecorationsEnabled(settings)}
-          showShader={isOn(settings?.show_hero_shader)}
+          showShader={showShader}
           spotlight={spotlight}
           featuredPhotos={photoPage.items}
           stats={{

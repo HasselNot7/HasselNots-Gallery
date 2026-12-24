@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRouter } from "next/navigation";
-import { useEffect, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Button, Drawer } from "@heroui/react";
 import { useOverlayState } from "@heroui/react";
 import {
@@ -25,18 +25,37 @@ const links = [
 
 const navFontStyle = { fontFamily: "'Noto Serif SC', serif", fontWeight: 600 };
 
-export default function Navbar({ leadingSlot }: { leadingSlot?: ReactNode }) {
+export default function Navbar({
+  leadingSlot,
+  heroOverlay = false,
+  heroDark = false,
+}: {
+  leadingSlot?: ReactNode;
+  heroOverlay?: boolean;
+  heroDark?: boolean;
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const { site_name } = useSiteConfig();
   const authed = useSyncExternalStore(subscribeAuth, getAuthSnapshot, getAuthServerSnapshot);
   const drawerState = useOverlayState();
+  const [scrolledPastHero, setScrolledPastHero] = useState(false);
 
   // 路由变化时收起移动端抽屉
   useEffect(() => {
     drawerState.close();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
+
+  useEffect(() => {
+    if (!heroOverlay) return;
+    const onScroll = () => {
+      setScrolledPastHero(window.scrollY > window.innerHeight - 96);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [heroOverlay]);
 
   const handleLogout = () => {
     clearToken();
@@ -50,20 +69,35 @@ export default function Navbar({ leadingSlot }: { leadingSlot?: ReactNode }) {
     return pathname === href || pathname.startsWith(`${href}/`);
   };
 
+  const overHero = heroOverlay && !scrolledPastHero;
+  const lightOnDark = overHero && heroDark;
+
   return (
-    <nav className="sticky top-0 z-50 isolate border-b border-border-subtle w-full bg-white/82 backdrop-blur-xl">
+    <nav
+      className={`${
+        heroOverlay ? "fixed top-0 inset-x-0" : "sticky top-0"
+      } z-50 isolate w-full border-b transition-colors duration-300 ${
+        overHero
+          ? lightOnDark
+            ? "border-white/15 bg-transparent"
+            : "border-primary/12 bg-transparent"
+          : "border-border-subtle bg-white/85 backdrop-blur-xl"
+      }`}
+    >
       <div className="flex items-center justify-between h-[64px] md:h-[72px] pl-0 pr-4 md:pr-grid-margin">
         <div className="flex items-center self-stretch">
           {leadingSlot}
           <div className="w-28 md:w-36 flex items-center self-stretch">
             <Link
               href="/"
-              className="flex-1 flex items-center justify-center text-xl md:text-2xl tracking-[-0.01em] text-primary leading-none whitespace-nowrap"
+              className={`flex-1 flex items-center justify-center text-xl md:text-2xl tracking-[-0.01em] leading-none whitespace-nowrap transition-colors ${
+                lightOnDark ? "text-white" : "text-primary"
+              }`}
               style={{ fontFamily: "var(--font-sigma)" }}
             >
               {site_name}
             </Link>
-            <div className="w-px self-stretch bg-primary/20" />
+            <div className={`w-px self-stretch transition-colors ${lightOnDark ? "bg-white/20" : "bg-primary/20"}`} />
           </div>
         </div>
 
@@ -76,9 +110,13 @@ export default function Navbar({ leadingSlot }: { leadingSlot?: ReactNode }) {
                 href={link.href}
                 style={navFontStyle}
                 className={`text-label-caps text-[15px] pb-1 transition-colors ${
-                  active
-                    ? "text-primary border-b-[1.5px] border-primary"
-                    : "text-on-surface-variant hover:text-primary"
+                  lightOnDark
+                    ? active
+                      ? "text-white border-b-[1.5px] border-white"
+                      : "text-white/70 hover:text-white"
+                    : active
+                      ? "text-primary border-b-[1.5px] border-primary"
+                      : "text-on-surface-variant hover:text-primary"
                 }`}
               >
                 {link.label}
@@ -90,14 +128,26 @@ export default function Navbar({ leadingSlot }: { leadingSlot?: ReactNode }) {
             href="/search"
             aria-label="搜索"
             className={`flex items-center justify-center w-9 h-9 transition-colors ${
-              pathname === "/search" ? "text-primary" : "text-on-surface-variant hover:text-primary"
+              lightOnDark
+                ? pathname === "/search"
+                  ? "text-white"
+                  : "text-white/75 hover:text-white"
+                : pathname === "/search"
+                  ? "text-primary"
+                  : "text-on-surface-variant hover:text-primary"
             }`}
           >
             <span className="material-symbols-outlined text-[22px]">search</span>
           </Link>
 
           {authed && (
-            <Button variant="primary" size="sm" style={navFontStyle} onPress={handleLogout}>
+            <Button
+              variant={lightOnDark ? "outline" : "primary"}
+              size="sm"
+              style={navFontStyle}
+              className={lightOnDark ? "border-white/30 bg-white/10 text-white hover:bg-white/20" : undefined}
+              onPress={handleLogout}
+            >
               退出登录
             </Button>
           )}
@@ -105,7 +155,11 @@ export default function Navbar({ leadingSlot }: { leadingSlot?: ReactNode }) {
 
         <button
           onClick={drawerState.open}
-          className="md:hidden relative z-[60] w-10 h-10 flex items-center justify-center text-primary active:bg-primary/10 pointer-fine:hover:bg-primary/5 transition-colors rounded-md"
+          className={`md:hidden relative z-[60] w-10 h-10 flex items-center justify-center transition-colors rounded-md ${
+            lightOnDark
+              ? "text-white active:bg-white/15 pointer-fine:hover:bg-white/10"
+              : "text-primary active:bg-primary/10 pointer-fine:hover:bg-primary/5"
+          }`}
           aria-label="打开菜单"
         >
           <span className="material-symbols-outlined text-[24px]">menu</span>

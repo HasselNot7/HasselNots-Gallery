@@ -150,7 +150,7 @@ export default function HeroSection({
         <>
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-4 md:inset-6 z-[2] rounded-2xl border"
+            className="pointer-events-none absolute inset-x-4 bottom-4 top-[78px] md:inset-x-6 md:bottom-6 md:top-[88px] z-[2] rounded-2xl border"
             style={{
               borderColor: darkSurface ? "rgba(255,255,255,0.12)" : "rgba(20,20,20,0.10)",
             }}
@@ -163,7 +163,7 @@ export default function HeroSection({
         </>
       )}
 
-      <div className="relative z-10 mx-auto flex min-h-[calc(100svh-64px)] md:min-h-[calc(100svh-72px)] max-w-7xl flex-col justify-between px-6 py-8 md:px-14 md:py-10">
+      <div className="relative z-10 mx-auto flex min-h-[100svh] max-w-7xl flex-col justify-between px-6 pt-[88px] pb-8 md:px-14 md:pt-[104px] md:pb-10">
         {/* 顶栏：左刊物落款 + 右圆形印记（呼应 Sigma BOOKLIST 版式） */}
         <header className={`flex items-center justify-between gap-4 border-b pb-5 ${lineClass}`}>
           <div className="flex items-baseline gap-4">
