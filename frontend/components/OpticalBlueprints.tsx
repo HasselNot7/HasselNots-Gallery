@@ -4,44 +4,92 @@ const CAD_MONO = "'JetBrains Mono', ui-monospace, monospace";
 
 /**
  * 1. 电影镜头正视工程蓝图（CineLensBlueprint）
- * 参考真实电影定焦镜头（Ø80 / M77×0.75 / 0.8-mod 对焦与光圈齿轮 / 焦距窗 / T 档刻字 / 卡口阶梯尺寸链）。
- * 全部使用 currentColor，深浅背景自动切换，任意缩放保持 1px 级 CAD 锐度。
+ * 1:1 复刻真实电影定焦镜头（Ø80 / M77×0.75 局部剖视螺纹 / 竖排镂空铭文 / U 形凹槽对焦窗 /
+ * 双排 3D 倒角 0.8-mod 齿轮 / 竖排 T 档刻线 / 卡口法兰细节 / 三款后组卡口变体与完整 CAD 尺寸链）。
+ * 全部使用 currentColor，深浅背景自动适配，任意缩放保持 1px 级 CAD 锐度。
  */
 export function CineLensBlueprint({
-  focal = "35",
-  aperture = "T1.5",
-  label = "OPTICAL",
+  focal = "45",
+  aperture = "T2.1",
+  label = "DZOFILM",
   showDimensions = true,
+  variant = 1,
   className = "",
 }: {
   focal?: string;
   aperture?: string;
   label?: string;
   showDimensions?: boolean;
+  variant?: 0 | 1 | 2;
   className?: string;
 }) {
   const uid = useId();
   const arrowId = `cad-arr-${uid}`;
-  // 0.8-mod 齿轮齿条：按余弦投影模拟圆柱面两侧变密的真实透视齿距
-  const gearCount = 34;
-  const focusTeeth = Array.from({ length: gearCount }, (_, i) => {
-    const t = -1 + (2 * i) / (gearCount - 1);
-    const x = 160 + Math.sin(t * (Math.PI / 2)) * 96;
-    return Number(x.toFixed(1));
-  });
-  const irisTeeth = Array.from({ length: 30 }, (_, i) => {
-    const t = -1 + (2 * i) / 29;
-    const x = 160 + Math.sin(t * (Math.PI / 2)) * 87;
-    return Number(x.toFixed(1));
-  });
+  const hatchId = `cad-hatch-${uid}`;
+  const cx = 176;
 
-  const cleanFocal = focal.replace(/mm$/i, "").trim().slice(0, 7) || "35";
-  const cleanAperture = aperture.trim().slice(0, 6) || "T1.5";
-  const cleanLabel = label.trim().toUpperCase().slice(0, 12) || "OPTICAL";
+  // 3D 倒角 0.8-mod 齿轮齿条：按圆柱面 sin(θ) 投影生成成对齿顶/齿谷与上下倒角线
+  const buildGearTeeth = (count: number, radius: number, halfToothRad: number) =>
+    Array.from({ length: count }, (_, i) => {
+      const t = -1 + (2 * i) / (count - 1);
+      const theta = t * (Math.PI * 0.475);
+      const x1 = Number((cx + Math.sin(theta - halfToothRad) * radius).toFixed(1));
+      const x2 = Number((cx + Math.sin(theta + halfToothRad) * radius).toFixed(1));
+      const xm = Number((cx + Math.sin(theta) * radius).toFixed(1));
+      return { x1, x2, xm };
+    });
+
+  const focusTeeth = buildGearTeeth(35, 108.5, 0.021);
+  const irisTeeth = buildGearTeeth(33, 99.5, 0.022);
+
+  // 对焦窗真实对数刻度（随 variant 细微变化，还原 32 / 45 / 75 实拍刻距）
+  const focusMarks =
+    variant === 2
+      ? [
+          { x: 122, text: "15'" },
+          { x: 136, text: "20'" },
+          { x: 149, text: "30'" },
+          { x: 162, text: "60'" },
+          { x: 176, text: "INF" },
+        ]
+      : [
+          { x: 109, text: "9'" },
+          { x: 121, text: "12'" },
+          { x: 131, text: "15'" },
+          { x: 141, text: "20'" },
+          { x: 152, text: "30'" },
+          { x: 164, text: "60'" },
+          { x: 176, text: "INF" },
+        ];
+
+  // 光圈环真实对数 T 档刻线
+  const tStopLabels = [
+    { x: 96, text: "16" },
+    { x: 103, text: "11" },
+    { x: 111, text: "8" },
+    { x: 121, text: "5.6" },
+    { x: 134, text: "4" },
+    { x: 152, text: "2.8" },
+    { x: 174, text: "2.1" },
+    { x: 194, text: "T" },
+  ];
+  const tStopTicks = [96, 101, 106, 111, 116, 121, 127, 134, 142, 152, 163, 174];
+
+  const cleanFocal = focal.replace(/mm$/i, "").trim().slice(0, 6) || "45";
+  const cleanAperture = aperture.trim().toUpperCase().slice(0, 6) || "T2.1";
+  const cleanLabel = label.trim().toUpperCase().slice(0, 10) || "DZOFILM";
+  const focalFontSize = cleanFocal.length >= 5 ? 15 : cleanFocal.length >= 3 ? 20 : 26;
+  const labelFontSize = cleanLabel.length >= 8 ? 8 : 9.4;
+
+  const showLeftDim = variant === 0 || variant === 2;
+  const hasRearBoss = variant !== 2;
+  const rearEndY = variant === 0 ? 339 : variant === 1 ? 336.5 : 330;
+  const rearDimLabel = variant === 0 ? "21.215" : "20.281";
+  const midDimLabel = variant === 1 ? "12.58" : "12.6";
 
   return (
     <svg
-      viewBox="0 0 340 390"
+      viewBox={showDimensions ? "0 0 368 426" : "54 64 244 286"}
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
@@ -50,33 +98,36 @@ export function CineLensBlueprint({
       <defs>
         <marker
           id={arrowId}
-          viewBox="0 0 6 6"
-          refX="5"
+          viewBox="0 0 8 6"
+          refX="7"
           refY="3"
-          markerWidth="4.5"
-          markerHeight="4.5"
+          markerWidth="5.5"
+          markerHeight="4.2"
           orient="auto-start-reverse"
         >
-          <path d="M 0 1 L 6 3 L 0 5" fill="none" stroke="currentColor" strokeWidth="0.9" />
+          <path d="M 0.5 1 L 7 3 L 0.5 5" fill="none" stroke="currentColor" strokeWidth="0.95" />
         </marker>
+        <pattern id={hatchId} width="3.4" height="3.4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <line x1="0" y1="0" x2="0" y2="3.4" stroke="currentColor" strokeWidth="0.55" />
+        </pattern>
       </defs>
 
-      {/* 顶部横向尺寸标注：Ø80 与 M77×0.75 */}
+      {/* ================= 顶部横向 CAD 尺寸：ø80 与 M77*0.75 ================= */}
       {showDimensions && (
-        <g stroke="currentColor" strokeWidth="0.6" opacity="0.72">
-          {/* Ø80 */}
-          <line x1="68" y1="22" x2="68" y2="74" />
-          <line x1="252" y1="22" x2="252" y2="74" />
+        <g stroke="currentColor" strokeWidth="0.6" opacity="0.78">
+          {/* ø80 */}
+          <line x1="72" y1="22" x2="72" y2="76" />
+          <line x1="280" y1="22" x2="280" y2="76" />
           <line
-            x1="70"
+            x1="73.5"
             y1="28"
-            x2="250"
+            x2="278.5"
             y2="28"
             markerStart={`url(#${arrowId})`}
             markerEnd={`url(#${arrowId})`}
           />
           <text
-            x="160"
+            x={cx}
             y="23"
             textAnchor="middle"
             fill="currentColor"
@@ -84,202 +135,412 @@ export function CineLensBlueprint({
             fontSize="8.5"
             fontFamily={CAD_MONO}
           >
-            Ø80.0
+            ø80
           </text>
 
-          {/* M77*0.75 */}
-          <line x1="246" y1="45" x2="246" y2="74" />
-          <line x1="158" y1="50" x2="244" y2="50" markerEnd={`url(#${arrowId})`} />
+          {/* M77*0.75 引线指向右上角局部剖视螺纹 */}
+          <line x1="276" y1="49" x2="276" y2="76" />
+          <line x1="194" y1="54" x2="274.5" y2="54" markerEnd={`url(#${arrowId})`} />
           <text
-            x="202"
-            y="45"
+            x="217"
+            y="50"
             textAnchor="middle"
             fill="currentColor"
             stroke="none"
-            fontSize="7.5"
+            fontSize="7.8"
             fontFamily={CAD_MONO}
           >
-            M77×0.75
+            M77*0.75
           </text>
         </g>
       )}
 
-      {/* 右侧纵向分段尺寸链：46.1 / 6.5 / 12.6 / 4.5 / 80.0 */}
+      {/* ================= 左右纵向 CAD 尺寸链 ================= */}
       {showDimensions && (
-        <g stroke="currentColor" strokeWidth="0.55" opacity="0.68">
-          <line x1="252" y1="74" x2="314" y2="74" />
-          <line x1="258" y1="186" x2="286" y2="186" />
-          <line x1="258" y1="204" x2="286" y2="204" />
-          <line x1="248" y1="238" x2="286" y2="238" />
-          <line x1="248" y1="252" x2="286" y2="252" />
-          <line x1="230" y1="282" x2="314" y2="282" />
-          <line x1="212" y1="316" x2="294" y2="316" />
+        <g stroke="currentColor" strokeWidth="0.58" opacity="0.75">
+          {/* 左侧 68（定焦 32 / 75 款，自定位孔中心至卡口法兰面） */}
+          {showLeftDim && (
+            <>
+              <line x1="34" y1="108" x2="72" y2="108" />
+              <line x1="34" y1="284" x2="96" y2="284" />
+              <line
+                x1="40"
+                y1="109.5"
+                x2="40"
+                y2="282.5"
+                markerStart={`url(#${arrowId})`}
+                markerEnd={`url(#${arrowId})`}
+              />
+              <text
+                x="44.5"
+                y="196"
+                transform="rotate(90 44.5 196)"
+                textAnchor="middle"
+                fill="currentColor"
+                stroke="none"
+                fontSize="7.8"
+                fontFamily={CAD_MONO}
+              >
+                68
+              </text>
+            </>
+          )}
 
-          {/* 分段线 */}
-          <line x1="278" y1="76" x2="278" y2="184" markerStart={`url(#${arrowId})`} markerEnd={`url(#${arrowId})`} />
-          <line x1="278" y1="188" x2="278" y2="202" />
-          <line x1="278" y1="206" x2="278" y2="236" markerStart={`url(#${arrowId})`} markerEnd={`url(#${arrowId})`} />
-          <line x1="278" y1="240" x2="278" y2="250" />
-          <line x1="278" y1="254" x2="278" y2="280" markerStart={`url(#${arrowId})`} markerEnd={`url(#${arrowId})`} />
-          {/* 总高 80 */}
-          <line x1="306" y1="76" x2="306" y2="280" markerStart={`url(#${arrowId})`} markerEnd={`url(#${arrowId})`} />
-          {/* 后组伸出 17.7 */}
-          <line x1="288" y1="284" x2="288" y2="314" markerStart={`url(#${arrowId})`} markerEnd={`url(#${arrowId})`} />
+          {/* 右侧延伸基准线 */}
+          <line x1="280" y1="76" x2="344" y2="76" />
+          <line x1="285" y1="196" x2="314" y2="196" />
+          <line x1="285" y1="213" x2="314" y2="213" />
+          <line x1="276" y1="246" x2="314" y2="246" />
+          <line x1="276" y1="258" x2="314" y2="258" />
+          <line x1="257" y1="284" x2="344" y2="284" />
+          <line x1="246" y1="311" x2="306" y2="311" />
+          <line x1="229" y1="330" x2="322" y2="330" />
+          {hasRearBoss && <line x1="224" y1={rearEndY} x2="338" y2={rearEndY} />}
 
-          <g fill="currentColor" stroke="none" fontSize="7" fontFamily={CAD_MONO}>
-            <text x="283" y="133" transform="rotate(90 283 133)" textAnchor="middle">46.1</text>
-            <text x="283" y="196" transform="rotate(90 283 196)" textAnchor="middle">6.5</text>
-            <text x="283" y="222" transform="rotate(90 283 222)" textAnchor="middle">12.6</text>
-            <text x="283" y="267" transform="rotate(90 283 267)" textAnchor="middle">10.4</text>
-            <text x="311" y="180" transform="rotate(90 311 180)" textAnchor="middle">80.0</text>
-            <text x="293" y="300" transform="rotate(90 293 300)" textAnchor="middle">17.7</text>
+          {/* 右侧分段尺寸线：46.1 / 6.5 / 12.6 / 4.5 */}
+          <line x1="306" y1="77.5" x2="306" y2="194.5" markerStart={`url(#${arrowId})`} markerEnd={`url(#${arrowId})`} />
+          <line x1="306" y1="196" x2="306" y2="213" />
+          <line x1="306" y1="214.5" x2="306" y2="244.5" markerStart={`url(#${arrowId})`} markerEnd={`url(#${arrowId})`} />
+          <line x1="306" y1="246" x2="306" y2="258" />
+
+          {/* 外侧总高 80 */}
+          <line x1="336" y1="77.5" x2="336" y2="282.5" markerStart={`url(#${arrowId})`} markerEnd={`url(#${arrowId})`} />
+
+          {/* 后组伸出链：10.4 / 17.7 / 20.281 or 21.215 */}
+          <line x1="298" y1="285.5" x2="298" y2="309.5" markerStart={`url(#${arrowId})`} markerEnd={`url(#${arrowId})`} />
+          <line x1="314" y1="285.5" x2="314" y2="328.5" markerStart={`url(#${arrowId})`} markerEnd={`url(#${arrowId})`} />
+          {hasRearBoss && (
+            <line
+              x1="330"
+              y1="285.5"
+              x2="330"
+              y2={rearEndY - 1.5}
+              markerStart={`url(#${arrowId})`}
+              markerEnd={`url(#${arrowId})`}
+            />
+          )}
+
+          {/* 纵向旋转工程标号 */}
+          <g fill="currentColor" stroke="none" fontSize="7.4" fontFamily={CAD_MONO}>
+            <text x="311" y="136" transform="rotate(90 311 136)" textAnchor="middle">46.1</text>
+            <text x="311" y="204.5" transform="rotate(90 311 204.5)" textAnchor="middle" fontSize="6.6">6.5</text>
+            <text x="311" y="229.5" transform="rotate(90 311 229.5)" textAnchor="middle" fontSize="7">{midDimLabel}</text>
+            <text x="311" y="252" transform="rotate(90 311 252)" textAnchor="middle" fontSize="6.4">4.5</text>
+            <text x="341.5" y="180" transform="rotate(90 341.5 180)" textAnchor="middle" fontSize="7.8">80</text>
+            <text x="302.5" y="297.5" transform="rotate(90 302.5 297.5)" textAnchor="middle" fontSize="6.6">10.4</text>
+            <text x="318.5" y="307" transform="rotate(90 318.5 307)" textAnchor="middle" fontSize="6.8">17.7</text>
+            {hasRearBoss && (
+              <text x="334.5" y="311" transform="rotate(90 334.5 311)" textAnchor="middle" fontSize="6.6">
+                {rearDimLabel}
+              </text>
+            )}
           </g>
-
-          {/* 左侧 68.0 标尺 */}
-          <line x1="36" y1="102" x2="68" y2="102" />
-          <line x1="36" y1="282" x2="90" y2="282" />
-          <line x1="42" y1="104" x2="42" y2="280" markerStart={`url(#${arrowId})`} markerEnd={`url(#${arrowId})`} />
-          <text x="37" y="192" transform="rotate(-90 37 192)" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7" fontFamily={CAD_MONO}>
-            68.0
-          </text>
         </g>
       )}
 
-      {/* 镜头本体外轮廓与结构线 */}
+      {/* ================= 镜头本体精密工程线稿 ================= */}
       <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-        {/* 前镜筒主体 */}
-        <path d="M 68 74 H 252 V 184 L 258 188 V 202 L 252 206 V 214 L 246 218 V 236 L 249 239 V 251 L 245 255 V 264 L 236 271 H 84 L 75 264 V 255 L 71 251 V 239 L 74 236 V 218 L 68 214 V 206 L 62 202 V 188 L 68 184 Z" strokeWidth="1.25" />
+        {/* 1. 前镜筒主体外轮廓（Ø80） */}
+        <path d="M 72 76 H 280 V 196 H 72 Z" strokeWidth="1.45" />
+        {/* 前口滤镜台肩双线 */}
+        <line x1="72" y1="88" x2="280" y2="88" strokeWidth="0.9" />
+        <line x1="72" y1="92" x2="275" y2="92" strokeWidth="0.55" opacity="0.72" />
 
-        {/* 前镜口倒角与滤镜槽线 */}
-        <line x1="68" y1="84" x2="252" y2="84" strokeWidth="0.7" />
-        <line x1="68" y1="90" x2="252" y2="90" strokeWidth="0.5" opacity="0.65" />
-        <path d="M 240 74 L 252 84" strokeWidth="0.6" opacity="0.6" />
+        {/* 2. 右上角 M77×0.75 内螺纹局部剖视图（含 45° 金属剖面影线与细牙螺纹） */}
+        <path
+          d="M 262 76 C 264 81, 267 86, 273 89 L 279 93 V 76 Z"
+          fill={`url(#${hatchId})`}
+          strokeWidth="0.75"
+        />
+        <line x1="275.5" y1="76" x2="275.5" y2="90.5" strokeWidth="0.65" />
+        <path
+          d="M 275.5 78 L 277.2 79.2 L 275.5 80.4 L 277.2 81.6 L 275.5 82.8 L 277.2 84 L 275.5 85.2 L 277.2 86.4 L 275.5 87.6"
+          strokeWidth="0.55"
+        />
 
-        {/* 镜筒雕刻铭文区 */}
-        <text
-          x="160"
-          y="112"
-          textAnchor="middle"
-          fill="currentColor"
-          stroke="none"
-          fontSize="7"
-          letterSpacing="0.24em"
-          fontFamily={CAD_MONO}
-          opacity="0.72"
-        >
-          {cleanLabel}
-        </text>
-        <text
-          x="160"
-          y="134"
-          textAnchor="middle"
-          fill="currentColor"
-          stroke="none"
-          fontSize="20"
-          fontWeight="500"
-          letterSpacing="0.06em"
-          fontFamily={CAD_MONO}
-        >
-          {cleanFocal}
-        </text>
-        <text
-          x="160"
-          y="146"
-          textAnchor="middle"
-          fill="currentColor"
-          stroke="none"
-          fontSize="7.5"
-          letterSpacing="0.16em"
-          fontFamily={CAD_MONO}
-          opacity="0.75"
-        >
-          {cleanAperture}
-        </text>
+        {/* 3. 左侧柱面定位螺孔透视椭圆 */}
+        <ellipse cx="74.8" cy="108" rx="2.4" ry="8.5" strokeWidth="0.9" />
+        <ellipse cx="74.6" cy="108" rx="1.15" ry="4.4" strokeWidth="0.65" />
 
-        {/* 梯形对焦刻度凹窗 */}
-        <path d="M 104 154 H 216 L 226 172 H 94 Z" strokeWidth="0.8" />
-        {/* 窗内距离刻线与基准三角 */}
-        <g strokeWidth="0.6" opacity="0.82">
-          {[112, 126, 140, 154, 168, 182, 196, 208].map((x, idx) => (
-            <line key={x} x1={x} y1={172} x2={x} y2={idx % 2 === 0 ? 165 : 168} />
-          ))}
-          <polygon points="160,157 157,162 163,162" fill="currentColor" stroke="none" />
-          <g fill="currentColor" stroke="none" fontSize="6" fontFamily={CAD_MONO} textAnchor="middle">
-            <text x="112" y="163">0.5</text>
-            <text x="140" y="163">1.0</text>
-            <text x="168" y="163">3.0</text>
-            <text x="196" y="163">∞</text>
-          </g>
+        {/* 4. 右侧柱面弧形微标 */}
+        <g strokeWidth="0.72" opacity="0.88">
+          <path d="M 275.5 113 L 280 111.8 V 124.2 L 275.5 123" />
+          <path d="M 276.8 116 L 280 118 L 276.8 120" />
+          <line x1="276" y1="127" x2="280" y2="126.2" />
+          <line x1="276" y1="130.6" x2="280" y2="131.4" />
+          <path d="M 276.4 127.5 L 279.2 128.8 L 276.4 130.1" />
         </g>
 
-        {/* 0.8-mod 对焦齿轮环 */}
-        <line x1="62" y1="188" x2="258" y2="188" strokeWidth="0.9" />
-        <line x1="62" y1="202" x2="258" y2="202" strokeWidth="0.9" />
+        {/* 5. 镜筒竖排镂空雕刻铭文（顺时针 90° 还原电影镜头横向装机视向） */}
+        <g transform="rotate(90 176 121)">
+          <text
+            x="176"
+            y="105.5"
+            textAnchor="middle"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="0.72"
+            fontSize={labelFontSize}
+            letterSpacing="0.12em"
+            fontFamily={CAD_MONO}
+          >
+            {cleanLabel}
+          </text>
+          <text
+            x="176"
+            y="130"
+            textAnchor="middle"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.05"
+            fontSize={focalFontSize}
+            fontWeight="600"
+            letterSpacing="0.06em"
+            fontFamily={CAD_MONO}
+          >
+            {cleanFocal}
+          </text>
+          <text
+            x="176"
+            y="143.5"
+            textAnchor="middle"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="0.68"
+            fontSize="8.5"
+            letterSpacing="0.1em"
+            fontFamily={CAD_MONO}
+          >
+            {cleanAperture}
+          </text>
+        </g>
+
+        {/* 6. 弧形倒角对焦刻度窗 + 底部居中 U 形基准凹槽 */}
+        <path
+          d="M 116 150 H 236 C 242 150, 246 154, 250 161 L 254 168 C 256 172, 254 176, 249 176 H 103 C 98 176, 96 172, 98 168 L 102 161 C 106 154, 110 150, 116 150 Z"
+          strokeWidth="0.95"
+        />
+        {/* 凹窗内沿斜面倒角高光线 */}
+        <path
+          d="M 118 151.8 C 112 152.5, 108 156, 104 163 L 101 169 C 100 171.5, 101.5 173.8, 104 174.2"
+          strokeWidth="0.45"
+          opacity="0.6"
+        />
+        <path
+          d="M 234 151.8 C 240 152.5, 244 156, 248 163 L 251 169 C 252 171.5, 250.5 173.8, 248 174.2"
+          strokeWidth="0.45"
+          opacity="0.6"
+        />
+        {/* 底部 U 形基准槽与 < 指向箭头 */}
+        <path
+          d="M 161 176 V 179.5 C 161 187, 167.5 190.5, 176 190.5 C 184.5 190.5, 191 187, 191 179.5 V 176"
+          strokeWidth="0.85"
+        />
+        <path
+          d="M 163.5 176 V 179 C 163.5 185, 168.5 188, 176 188 C 183.5 188, 188.5 185, 188.5 179 V 176"
+          strokeWidth="0.45"
+          opacity="0.55"
+        />
+        <path d="M 178.8 179.2 L 173.5 182.2 L 178.8 185.2" strokeWidth="0.9" />
+
+        {/* 窗内竖排对焦英尺刻度与镂空胶囊刻线 */}
+        <g fill="currentColor" stroke="none" fontFamily={CAD_MONO}>
+          {focusMarks.map((m) => (
+            <g key={m.text}>
+              <text
+                x={m.x}
+                y="162"
+                transform={`rotate(90 ${m.x} 162)`}
+                textAnchor="middle"
+                dominantBaseline="central"
+                fontSize={m.text === "INF" ? "7.4" : "7.2"}
+                fontWeight="500"
+              >
+                {m.text}
+              </text>
+              <rect
+                x={m.x - 1.1}
+                y="170.5"
+                width="2.2"
+                height="4.2"
+                rx="0.7"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="0.6"
+              />
+            </g>
+          ))}
+          <text
+            x="197"
+            y="163"
+            transform="rotate(90 197 163)"
+            textAnchor="middle"
+            dominantBaseline="central"
+            fontSize="7.4"
+          >
+            ft
+          </text>
+        </g>
+
+        {/* 7. 3D 倒角 0.8-mod 对焦齿轮环（Ø84.5，外凸于镜筒，带顶部/底部斜倒角与圆柱透视齿距） */}
+        <path
+          d="M 68 196 H 284 L 287.5 199 V 210 L 284 213 H 68 L 64.5 210 V 199 Z"
+          strokeWidth="1.4"
+        />
+        <line x1="65" y1="199" x2="287" y2="199" strokeWidth="0.65" opacity="0.78" />
+        <line x1="65" y1="210" x2="287" y2="210" strokeWidth="0.65" opacity="0.78" />
+        <g strokeWidth="0.68" opacity="0.9">
+          {focusTeeth.map((t, idx) => (
+            <g key={`fg-${idx}`}>
+              <line x1={t.x1} y1="199" x2={t.x1} y2="210" />
+              <line x1={t.x2} y1="199" x2={t.x2} y2="210" />
+              <line x1={t.xm} y1="196.2" x2={t.x1} y2="199" strokeWidth="0.48" opacity="0.72" />
+              <line x1={t.xm} y1="212.8" x2={t.x1} y2="210" strokeWidth="0.48" opacity="0.72" />
+            </g>
+          ))}
+        </g>
+
+        {/* 8. 对焦齿轮下方收窄锥面（连接光圈环） */}
+        <path d="M 73 213 L 80 223 H 272 L 279 213" strokeWidth="1.35" />
+        <line x1="76" y1="218" x2="276" y2="218" strokeWidth="0.45" opacity="0.5" />
+        {/* 居中基准红/白刻度线（对齐 T2.1） */}
+        <line x1="174" y1="213" x2="174" y2="223" strokeWidth="0.7" opacity="0.85" />
+        <line x1="176" y1="213" x2="176" y2="223" strokeWidth="0.45" opacity="0.55" />
+
+        {/* 9. 光圈 T 档刻度环 */}
+        <path d="M 80 223 H 272 V 246 H 80 Z" strokeWidth="1.35" />
+        {/* 光圈对数细刻线 */}
         <g strokeWidth="0.65" opacity="0.85">
-          {focusTeeth.map((x, idx) => (
-            <line key={`f-${idx}`} x1={x} y1="188.5" x2={x} y2="201.5" />
+          {tStopTicks.map((x, idx) => (
+            <rect
+              key={`tt-${idx}`}
+              x={x - 0.85}
+              y="224.2"
+              width="1.7"
+              height={idx % 2 === 0 ? 3.8 : 2.6}
+              rx="0.4"
+              fill="none"
+            />
+          ))}
+        </g>
+        {/* 竖排 T 档刻度数字 */}
+        <g fill="currentColor" stroke="none" fontFamily={CAD_MONO}>
+          {tStopLabels.map((s) => (
+            <text
+              key={s.text}
+              x={s.x}
+              y="236.5"
+              transform={`rotate(90 ${s.x} 236.5)`}
+              textAnchor="middle"
+              dominantBaseline="central"
+              fontSize={s.text.length >= 3 ? "6.6" : "7.2"}
+              fontWeight="500"
+            >
+              {s.text}
+            </text>
           ))}
         </g>
 
-        {/* 光圈 T 档刻度带 */}
-        <line x1="74" y1="218" x2="246" y2="218" strokeWidth="0.7" />
-        <line x1="74" y1="236" x2="246" y2="236" strokeWidth="0.7" />
-        <g fill="currentColor" stroke="none" fontSize="6.5" fontFamily={CAD_MONO} textAnchor="middle" opacity="0.82">
-          <text x="92" y="230">16</text>
-          <text x="111" y="230">8</text>
-          <text x="130" y="230">5.6</text>
-          <text x="150" y="230">4</text>
-          <text x="172" y="230">2.8</text>
-          <text x="196" y="230">2</text>
-          <text x="220" y="230">T</text>
-        </g>
-        <g strokeWidth="0.6" opacity="0.75">
-          {[92, 111, 130, 150, 172, 196].map((x) => (
-            <line key={`t-${x}`} x1={x} y1="218" x2={x} y2="222" />
+        {/* 10. 3D 倒角 0.8-mod 光圈齿轮环 */}
+        <path
+          d="M 77 246 H 275 L 278.5 248.4 V 255.6 L 275 258 H 77 L 73.5 255.6 V 248.4 Z"
+          strokeWidth="1.35"
+        />
+        <line x1="74" y1="248.4" x2="278" y2="248.4" strokeWidth="0.6" opacity="0.75" />
+        <line x1="74" y1="255.6" x2="278" y2="255.6" strokeWidth="0.6" opacity="0.75" />
+        <g strokeWidth="0.64" opacity="0.88">
+          {irisTeeth.map((t, idx) => (
+            <g key={`ig-${idx}`}>
+              <line x1={t.x1} y1="248.4" x2={t.x1} y2="255.6" />
+              <line x1={t.x2} y1="248.4" x2={t.x2} y2="255.6" />
+              <line x1={t.xm} y1="246.2" x2={t.x1} y2="248.4" strokeWidth="0.45" opacity="0.68" />
+              <line x1={t.xm} y1="257.8" x2={t.x1} y2="255.6" strokeWidth="0.45" opacity="0.68" />
+            </g>
           ))}
         </g>
 
-        {/* 0.8-mod 光圈齿轮环 */}
-        <line x1="71" y1="239" x2="249" y2="239" strokeWidth="0.85" />
-        <line x1="71" y1="251" x2="249" y2="251" strokeWidth="0.85" />
-        <g strokeWidth="0.6" opacity="0.85">
-          {irisTeeth.map((x, idx) => (
-            <line key={`i-${idx}`} x1={x} y1="239.5" x2={x} y2="250.5" />
-          ))}
+        {/* 11. 镜尾收窄台阶（Ø72.9）与 PL/EF 卡口法兰精密结构 */}
+        <path d="M 81.2 258 L 87.5 270 H 264.5 L 270.8 258" strokeWidth="1.35" />
+        <line x1="84" y1="264" x2="268" y2="264" strokeWidth="0.55" opacity="0.62" />
+        {/* 法兰颈部 */}
+        <rect x="97.5" y="270" width="157" height="9" strokeWidth="1.25" />
+        {/* 卡口凸缘法兰盘 + 锁耳螺钉工程细节 */}
+        <path d="M 94 279 H 258 L 259.5 281.5 L 257.5 284 H 94.5 L 92.5 281.5 Z" strokeWidth="1.35" />
+        {/* 左右卡口定位凸耳与微虚线结构 */}
+        <g strokeWidth="0.6" opacity="0.72">
+          <path d="M 103 279 V 276.2 H 136 V 279" />
+          <path d="M 216 279 V 276.2 H 249 V 279" />
+          <rect x="115" y="274" width="3.5" height="2.2" />
+          <rect x="233.5" y="274" width="3.5" height="2.2" />
+          <line x1="98" y1="281.6" x2="254" y2="281.6" strokeDasharray="3 2.5" />
         </g>
 
-        {/* 镜尾台阶与卡口法兰 */}
-        <line x1="75" y1="264" x2="245" y2="264" strokeWidth="0.7" />
-        <rect x="90" y="271" width="140" height="11" strokeWidth="1.0" />
-        <rect x="98" y="282" width="124" height="22" strokeWidth="1.05" />
-        {/* 卡口锁定钉细节 */}
-        <line x1="118" y1="271" x2="118" y2="282" strokeWidth="0.6" opacity="0.65" />
-        <line x1="202" y1="271" x2="202" y2="282" strokeWidth="0.6" opacity="0.65" />
-        {/* 后镜组收窄护罩 */}
-        <path d="M 98 304 L 116 318 H 204 L 222 304" strokeWidth="1.05" />
-        <rect x="122" y="318" width="76" height="8" strokeWidth="0.95" />
+        {/* 12. 后镜组护筒（Ø54）与斜锥收口 */}
+        <rect x="105.8" y="284" width="140.4" height="27" strokeWidth="1.4" />
+        <path d="M 105.8 311 L 122.8 330 H 229.2 L 246.2 311" strokeWidth="1.4" />
+
+        {/* 后组突出镜框（Ø37.5，variant 0 为倒角款 21.215，variant 1 为平底款 20.281，variant 2 无突出） */}
+        {variant === 0 && (
+          <>
+            <path d="M 127.2 330 V 335.5 L 130.5 339 H 221.5 L 224.8 335.5 V 330" strokeWidth="1.35" />
+            <line x1="127.5" y1="335.5" x2="224.5" y2="335.5" strokeWidth="0.6" opacity="0.72" />
+          </>
+        )}
+        {variant === 1 && (
+          <rect x="127.2" y="330" width="97.6" height="6.5" strokeWidth="1.35" />
+        )}
       </g>
 
-      {/* 底部横向直径尺寸链：Ø37.5 / Ø54.0 / Ø72.9 */}
+      {/* ================= 底部横向直径尺寸链：ø37.5 / ø54 / ø72.9 ================= */}
       {showDimensions && (
-        <g stroke="currentColor" strokeWidth="0.55" opacity="0.68">
-          <line x1="122" y1="326" x2="122" y2="344" />
-          <line x1="198" y1="326" x2="198" y2="344" />
-          <line x1="124" y1="339" x2="196" y2="339" markerStart={`url(#${arrowId})`} markerEnd={`url(#${arrowId})`} />
+        <g stroke="currentColor" strokeWidth="0.58" opacity="0.75">
+          {hasRearBoss && (
+            <>
+              <line x1="127.2" y1={rearEndY} x2="127.2" y2="365" />
+              <line x1="224.8" y1={rearEndY} x2="224.8" y2="365" />
+              <line
+                x1="128.7"
+                y1="360"
+                x2="223.3"
+                y2="360"
+                markerStart={`url(#${arrowId})`}
+                markerEnd={`url(#${arrowId})`}
+              />
+              <text x={cx} y="356" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.6" fontFamily={CAD_MONO}>
+                ø37.5
+              </text>
+            </>
+          )}
 
-          <line x1="98" y1="304" x2="98" y2="360" />
-          <line x1="222" y1="304" x2="222" y2="360" />
-          <line x1="100" y1="355" x2="220" y2="355" markerStart={`url(#${arrowId})`} markerEnd={`url(#${arrowId})`} />
+          {/* ø54 */}
+          <line x1="105.8" y1="311" x2="105.8" y2="387" />
+          <line x1="246.2" y1="311" x2="246.2" y2="387" />
+          <line
+            x1="107.3"
+            y1="382"
+            x2="244.7"
+            y2="382"
+            markerStart={`url(#${arrowId})`}
+            markerEnd={`url(#${arrowId})`}
+          />
+          <text x={cx} y="378" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.8" fontFamily={CAD_MONO}>
+            ø54
+          </text>
 
-          <line x1="75" y1="264" x2="75" y2="376" />
-          <line x1="245" y1="264" x2="245" y2="376" />
-          <line x1="77" y1="371" x2="243" y2="371" markerStart={`url(#${arrowId})`} markerEnd={`url(#${arrowId})`} />
-
-          <g fill="currentColor" stroke="none" fontSize="7" fontFamily={CAD_MONO} textAnchor="middle">
-            <text x="160" y="336">Ø37.5</text>
-            <text x="160" y="352">Ø54.0</text>
-            <text x="160" y="368">Ø72.9</text>
-          </g>
+          {/* ø72.9 */}
+          <line x1="81.2" y1="258" x2="81.2" y2="411" />
+          <line x1="270.8" y1="258" x2="270.8" y2="411" />
+          <line
+            x1="82.7"
+            y1="406"
+            x2="269.3"
+            y2="406"
+            markerStart={`url(#${arrowId})`}
+            markerEnd={`url(#${arrowId})`}
+          />
+          <text x={cx} y="402" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.8" fontFamily={CAD_MONO}>
+            ø72.9
+          </text>
         </g>
       )}
     </svg>

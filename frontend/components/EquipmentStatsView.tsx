@@ -130,17 +130,18 @@ export default function EquipmentStatsView({ stats }: { stats: EquipmentStats })
 
         {/* 轻盈无黑底的纸面墨线光学蓝图带：融入留白，悬停加深并可点镜头直达作品 */}
         <div className="mt-6 grid grid-cols-1 items-center gap-6 rounded-2xl border border-border-subtle/80 bg-[#f8f7f3]/75 px-5 py-6 backdrop-blur-sm md:px-8 lg:grid-cols-12">
-          <div className="lg:col-span-5 flex items-center justify-center">
-            <OpticalSectionBlueprint className="w-full max-w-[420px] text-primary/35" />
+          <div className="lg:col-span-4 flex items-center justify-center">
+            <OpticalSectionBlueprint className="w-full max-w-[380px] text-primary/40" />
           </div>
-          <div className="lg:col-span-7 grid grid-cols-3 gap-2 sm:gap-4 items-center">
+          <div className="lg:col-span-8 grid grid-cols-3 gap-2 sm:gap-5 items-center">
             {blueprintSpecs.map((spec, idx) => {
               const svg = (
                 <CineLensBlueprint
                   focal={spec.focal}
                   aperture={spec.aperture}
                   label={spec.label}
-                  className="mx-auto w-full max-w-[180px] text-primary/40 transition-colors duration-300 group-hover:text-primary/85"
+                  variant={(idx % 3) as 0 | 1 | 2}
+                  className="mx-auto w-full max-w-[225px] text-primary/48 transition-colors duration-300 group-hover:text-primary/90"
                 />
               );
               return spec.href ? (
