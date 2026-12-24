@@ -379,10 +379,10 @@ export default function PhotoFrameModal({
     <Modal.Backdrop isOpen={state.isOpen} onOpenChange={state.setOpen} variant="blur">
       <Modal.Container size="lg">
         <Modal.Dialog
-          className="max-w-4xl border border-border-subtle bg-surface p-0 overflow-hidden"
+          className="flex max-h-[92dvh] max-w-4xl flex-col overflow-hidden border border-border-subtle bg-surface p-0"
           onClick={(e) => e.stopPropagation()}
         >
-          <Modal.Header className="flex items-center justify-between border-b border-border-subtle px-5 py-4">
+          <Modal.Header className="flex shrink-0 items-center justify-between border-b border-border-subtle px-4 py-3.5 md:px-5 md:py-4">
             <div className="flex items-center gap-2 min-w-0">
               <span aria-hidden="true" className="material-symbols-outlined text-[18px] text-primary">
                 filter_frames
@@ -394,9 +394,9 @@ export default function PhotoFrameModal({
             <Modal.CloseTrigger />
           </Modal.Header>
 
-          <Modal.Body className="grid grid-cols-1 gap-5 p-5 md:grid-cols-12">
+          <Modal.Body className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto overscroll-contain p-4 md:grid-cols-12 md:gap-5 md:p-5">
             {/* 左侧实时预览画布 */}
-            <div className="md:col-span-8 flex min-h-[300px] items-center justify-center rounded-xl border border-border-subtle bg-surface-container-low p-4">
+            <div className="md:col-span-8 flex min-h-[200px] items-center justify-center rounded-xl border border-border-subtle bg-surface-container-low p-3 md:min-h-[300px] md:p-4">
               {loading && (
                 <div className="flex flex-col items-center gap-3 text-outline">
                   <Spinner size="md" />
@@ -410,15 +410,15 @@ export default function PhotoFrameModal({
               )}
               <canvas
                 ref={canvasRef}
-                className={`max-h-[56vh] w-auto max-w-full rounded shadow-[0_12px_36px_rgba(0,0,0,0.20)] ${
+                className={`max-h-[34vh] md:max-h-[56vh] w-auto max-w-full rounded shadow-[0_12px_36px_rgba(0,0,0,0.20)] ${
                   loading || error || !imageReady ? "hidden" : "block"
                 }`}
               />
             </div>
 
             {/* 右侧版式与开关控制 */}
-            <div className="md:col-span-4 flex flex-col justify-between gap-5">
-              <div className="flex flex-col gap-5">
+            <div className="md:col-span-4 flex flex-col justify-between gap-4 md:gap-5">
+              <div className="flex flex-col gap-4 md:gap-5">
                 <div>
                   <span className="mb-2 block text-[10px] font-mono uppercase tracking-widest text-outline">
                     展框风格
@@ -468,8 +468,8 @@ export default function PhotoFrameModal({
                   </div>
                 </div>
 
-                <div className="flex flex-col gap-3 rounded-xl border border-border-subtle bg-surface-container-low p-3.5">
-                  <span className="text-[10px] font-mono uppercase tracking-widest text-outline">
+                <div className="grid grid-cols-2 gap-3 rounded-xl border border-border-subtle bg-surface-container-low p-3.5 md:grid-cols-1">
+                  <span className="col-span-2 md:col-span-1 text-[10px] font-mono uppercase tracking-widest text-outline">
                     显示信息
                   </span>
                   <Switch isSelected={showTitle} onChange={setShowTitle} size="sm">
@@ -507,7 +507,7 @@ export default function PhotoFrameModal({
                 </div>
               </div>
 
-              <div>
+              <div className="sticky bottom-0 -mx-4 border-t border-border-subtle/70 bg-surface/95 px-4 pt-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-sm md:static md:m-0 md:border-0 md:bg-transparent md:p-0">
                 <Button
                   variant="primary"
                   fullWidth

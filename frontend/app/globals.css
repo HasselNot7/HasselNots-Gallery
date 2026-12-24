@@ -134,6 +134,11 @@
 }
 
 @layer base {
+  html, body {
+    overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
+  }
+
   body {
     color: var(--color-on-surface);
     font-family: var(--font-body);

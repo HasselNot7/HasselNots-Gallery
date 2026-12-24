@@ -403,10 +403,10 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar />
-      <main className={`flex-1 mx-auto w-full ${containerWidth} px-5 py-8 md:px-14 md:py-12`}>
+      <main className={`flex-1 mx-auto w-full ${containerWidth} px-4 py-6 sm:px-5 sm:py-8 md:px-14 md:py-12`}>
         <Link
           href="/gallery"
-          className="mb-7 inline-flex items-center gap-2 text-xs uppercase tracking-[0.16em] text-on-surface-variant transition-colors hover:text-primary"
+          className="mb-5 inline-flex items-center gap-2 text-xs uppercase tracking-[0.16em] text-on-surface-variant transition-colors hover:text-primary md:mb-7"
           style={{ fontFamily: "var(--font-display)" }}
         >
           <span className="material-symbols-outlined text-[15px]">west</span>

@@ -175,16 +175,16 @@ export default function Navbar({
                 导航菜单
               </Drawer.Heading>
             </Drawer.Header>
-            <Drawer.Body className="flex flex-col gap-1 pt-2">
+            <Drawer.Body className="flex flex-col gap-1 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
                 {links.map((link) => (
                   <Link
                     key={link.href}
                     href={link.href}
                     style={navFontStyle}
-                    className={`px-3 py-3 text-[16px] rounded-lg transition-colors ${
-                      pathname === link.href
-                        ? "text-primary bg-primary/5 font-bold"
-                        : "text-on-surface-variant hover:bg-black/5"
+                    className={`flex min-h-11 items-center px-3 py-2.5 text-[16px] rounded-xl transition-colors ${
+                      isActiveLink(link.href)
+                        ? "text-primary bg-primary/[0.06] font-bold"
+                        : "text-on-surface-variant active:bg-black/5 hover:bg-black/5"
                     }`}
                   >
                     {link.label}
@@ -193,14 +193,32 @@ export default function Navbar({
                 <Link
                   href="/search"
                   style={navFontStyle}
-                  className="flex items-center gap-2 px-3 py-3 text-[16px] rounded-lg text-on-surface-variant hover:bg-black/5 transition-colors"
+                  className={`flex min-h-11 items-center gap-2 px-3 py-2.5 text-[16px] rounded-xl transition-colors ${
+                    pathname === "/search"
+                      ? "text-primary bg-primary/[0.06] font-bold"
+                      : "text-on-surface-variant active:bg-black/5 hover:bg-black/5"
+                  }`}
                 >
                   <span className="material-symbols-outlined text-[20px]">search</span>
                   搜索
                 </Link>
+                {authed && (
+                  <Link
+                    href="/admin"
+                    style={navFontStyle}
+                    className={`flex min-h-11 items-center gap-2 px-3 py-2.5 text-[16px] rounded-xl transition-colors ${
+                      pathname === "/admin"
+                        ? "text-primary bg-primary/[0.06] font-bold"
+                        : "text-on-surface-variant active:bg-black/5 hover:bg-black/5"
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-[20px]">dashboard</span>
+                    管理后台
+                  </Link>
+                )}
               </Drawer.Body>
               {authed && (
-                <Drawer.Footer>
+                <Drawer.Footer className="pb-[max(1rem,env(safe-area-inset-bottom))]">
                   <Button fullWidth style={navFontStyle} onPress={handleLogout}>
                     退出登录
                   </Button>

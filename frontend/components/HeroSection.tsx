@@ -163,9 +163,9 @@ export default function HeroSection({
         </>
       )}
 
-      <div className="relative z-10 mx-auto flex min-h-[100svh] max-w-7xl flex-col justify-between px-6 pt-[88px] pb-8 md:px-14 md:pt-[104px] md:pb-10">
+      <div className="relative z-10 mx-auto flex min-h-[100svh] max-w-7xl flex-col justify-between px-5 pt-[78px] pb-6 md:px-14 md:pt-[104px] md:pb-10">
         {/* 顶栏：左刊物落款 + 右圆形印记（统一 Sigma 字体，不混搭） */}
-        <header className={`flex items-center justify-between gap-4 border-b pb-5 ${lineClass}`}>
+        <header className={`flex items-center justify-between gap-4 border-b pb-4 md:pb-5 ${lineClass}`}>
           <div
             className="flex items-baseline gap-4 uppercase"
             style={{ fontFamily: "var(--font-display)" }}
@@ -218,11 +218,11 @@ export default function HeroSection({
         </header>
 
         {/* 中央主版面：1px 细竖线分隔左右，极致留白与克制 */}
-        <div className="my-auto grid grid-cols-1 items-center gap-10 py-10 lg:grid-cols-12 lg:gap-0 lg:py-12">
+        <div className="my-auto grid grid-cols-1 items-center gap-7 py-6 lg:grid-cols-12 lg:gap-0 lg:py-12">
           {/* 左区：纯文字排版 + 简洁方框动作 */}
           <div className={`lg:col-span-6 lg:pr-12 lg:border-r ${lineClass}`}>
             <h1
-              className="text-[34px] leading-[1.12] tracking-[0.01em] sm:text-5xl lg:text-[54px] uppercase"
+              className="text-[32px] leading-[1.12] tracking-[0.01em] sm:text-5xl lg:text-[54px] uppercase"
               style={{ fontFamily: "var(--font-display)", fontWeight: 400 }}
             >
               {titleLines.map((line, i) => (
@@ -233,13 +233,13 @@ export default function HeroSection({
             </h1>
 
             {heroDescription.trim() !== "" && (
-              <p className={`mt-7 max-w-md text-[14px] leading-[1.85] ${mutedText}`}>
+              <p className={`mt-4 max-w-md text-[13.5px] leading-[1.8] sm:mt-7 sm:text-[14px] sm:leading-[1.85] ${mutedText}`}>
                 {heroDescription}
               </p>
             )}
 
             {/* 极简圆角细框按钮 + 素雅文字链接 */}
-            <div className="mt-10 flex flex-wrap items-center gap-6">
+            <div className="mt-6 flex flex-wrap items-center gap-5 sm:mt-10 sm:gap-6">
               <Link
                 href="/gallery"
                 className={`inline-flex items-center gap-3 rounded-full border px-6 py-3 text-[11px] font-mono uppercase tracking-[0.18em] transition-colors duration-300 ${
@@ -319,18 +319,18 @@ export default function HeroSection({
                   </div>
 
                   {deck.length > 1 && (
-                    <div className="flex shrink-0 items-center gap-1.5">
+                    <div className="flex shrink-0 items-center gap-2">
                       <button
                         type="button"
                         onClick={prevSlide}
                         aria-label="上一张作品"
-                        className={`inline-flex h-7 w-7 items-center justify-center rounded-full border transition-colors cursor-pointer ${
+                        className={`inline-flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-full border transition-colors cursor-pointer ${
                           darkSurface
                             ? "border-white/18 text-white/70 hover:border-white/50 hover:text-white"
                             : "border-primary/15 text-primary/65 hover:border-primary/45 hover:text-primary"
                         }`}
                       >
-                        <span aria-hidden="true" className="material-symbols-outlined text-[15px]">
+                        <span aria-hidden="true" className="material-symbols-outlined text-[16px]">
                           west
                         </span>
                       </button>
@@ -338,13 +338,13 @@ export default function HeroSection({
                         type="button"
                         onClick={nextSlide}
                         aria-label="下一张作品"
-                        className={`inline-flex h-7 w-7 items-center justify-center rounded-full border transition-colors cursor-pointer ${
+                        className={`inline-flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-full border transition-colors cursor-pointer ${
                           darkSurface
                             ? "border-white/18 text-white/70 hover:border-white/50 hover:text-white"
                             : "border-primary/15 text-primary/65 hover:border-primary/45 hover:text-primary"
                         }`}
                       >
-                        <span aria-hidden="true" className="material-symbols-outlined text-[15px]">
+                        <span aria-hidden="true" className="material-symbols-outlined text-[16px]">
                           east
                         </span>
                       </button>

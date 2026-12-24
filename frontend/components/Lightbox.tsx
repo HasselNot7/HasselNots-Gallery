@@ -65,9 +65,13 @@ export default function Lightbox({
         e.stopPropagation();
         if (dx < 0) next();
         else prev();
+      } else if (dy > 90 && Math.abs(dy) > Math.abs(dx) * 1.5) {
+        // 移动端下滑关闭灯箱
+        e.stopPropagation();
+        onClose();
       }
     },
-    [next, prev]
+    [next, prev, onClose]
   );
 
   useEffect(() => {
@@ -147,10 +151,9 @@ export default function Lightbox({
               </span>
             )}
 
-            {/* 包裹层负责定位与阻止冒泡，HeroUI Button 只承担动作，
-                避免在同一元素上混用 onClick 与 onPress。 */}
+            {/* 移动端用左右滑动切图，隐藏叠在图片上的箭头按钮让画面无遮挡 */}
             <div
-              className="absolute left-2 md:left-6 top-1/2 -translate-y-1/2 w-11 h-11"
+              className="hidden md:block absolute left-6 top-1/2 -translate-y-1/2 w-11 h-11"
               onClick={(e) => e.stopPropagation()}
             >
               <Button
@@ -164,7 +167,7 @@ export default function Lightbox({
               </Button>
             </div>
             <div
-              className="absolute right-2 md:right-6 top-1/2 -translate-y-1/2 w-11 h-11"
+              className="hidden md:block absolute right-6 top-1/2 -translate-y-1/2 w-11 h-11"
               onClick={(e) => e.stopPropagation()}
             >
               <Button
@@ -180,14 +183,14 @@ export default function Lightbox({
           </Modal.Body>
 
           {/* 查看详情与展框导出入口 */}
-          <Modal.Footer className="justify-center gap-3 pb-6">
+          <Modal.Footer className="justify-center gap-3 px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
             <button
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
                 setFrameOpen(true);
               }}
-              className="inline-flex items-center gap-2 text-label-caps px-5 py-3 bg-white/85 text-primary border border-primary/20 rounded-md hover:bg-white transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 text-label-caps px-5 py-2.5 bg-white/88 text-primary border border-primary/20 rounded-full hover:bg-white transition-colors cursor-pointer"
             >
               <span className="material-symbols-outlined text-[16px]">filter_frames</span>
               生成展框
@@ -195,10 +198,10 @@ export default function Lightbox({
             <a
               href={`/photo/${photo.id}`}
               onClick={(e) => e.stopPropagation()}
-              className="inline-flex items-center gap-2 text-label-caps px-6 py-3 bg-primary text-white rounded-md hover:bg-primary-container transition-colors"
+              className="inline-flex items-center gap-2 text-label-caps px-6 py-2.5 bg-primary text-white rounded-full hover:bg-primary-container transition-colors"
             >
               <span className="material-symbols-outlined text-[16px]">open_in_new</span>
-              View Details
+              查看详情
             </a>
           </Modal.Footer>
         </Modal.Dialog>

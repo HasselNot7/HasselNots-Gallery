@@ -230,23 +230,23 @@ export default function MapExplorer({
           opacity: 0.2,
         }} />
 
-        <div className="relative z-10 flex flex-nowrap items-center justify-between gap-x-3 lg:flex-wrap lg:gap-x-6 lg:gap-y-3">
-          <div className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2">
-            <h1 className="text-xl text-primary uppercase md:text-2xl" style={{ fontFamily: "var(--font-display)" }}>
+        <div className="relative z-10 flex flex-col gap-2.5 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between lg:gap-x-6 lg:gap-y-3">
+          <div className="flex w-full items-center justify-between gap-x-3 gap-y-2 lg:w-auto lg:justify-start lg:gap-x-5">
+            <h1 className="shrink-0 text-lg text-primary uppercase md:text-2xl" style={{ fontFamily: "var(--font-display)" }}>
               {viewMode === "visitors" ? "全球访客" : "影像足迹"}
             </h1>
 
             <div
               role="tablist"
               aria-label="地图视图切换"
-              className="inline-flex items-center rounded-full border border-border-subtle bg-surface/90 p-0.5"
+              className="inline-flex shrink-0 items-center rounded-full border border-border-subtle bg-surface/90 p-0.5"
             >
               <button
                 type="button"
                 role="tab"
                 aria-selected={viewMode === "photos"}
                 onClick={() => switchView("photos")}
-                className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs transition-colors cursor-pointer ${
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] sm:px-3 sm:text-xs transition-colors cursor-pointer ${
                   viewMode === "photos"
                     ? "bg-primary text-white"
                     : "text-on-surface-variant hover:text-primary"
@@ -260,7 +260,7 @@ export default function MapExplorer({
                 role="tab"
                 aria-selected={viewMode === "visitors"}
                 onClick={() => switchView("visitors")}
-                className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs transition-colors cursor-pointer ${
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] sm:px-3 sm:text-xs transition-colors cursor-pointer ${
                   viewMode === "visitors"
                     ? "bg-primary text-white"
                     : "text-on-surface-variant hover:text-primary"
@@ -287,11 +287,10 @@ export default function MapExplorer({
 
           {viewMode === "photos" && allYears.length > 0 && (
             /*
-              窄屏放不下时让年份芯片横向滑动而不是换行：头部每多占一行，下面 52vh 的
-              地图与列表就被往下挤一行。渐隐只在真的滑得动时出现（ScrollShadow 内置判断），
-              lg 以上用 contents 把这一层盒子摘掉，恢复原来的 flex-wrap 单行/多行换行。
+              窄屏独立占第二行横向滑动，避免与「拍摄足迹/全球访客」切换钮互相挤压。
+              lg 以上用 contents 把这一层盒子摘掉，恢复桌面端单行排布。
             */
-            <ScrollShadow orientation="horizontal" hideScrollBar className="min-w-0 lg:contents">
+            <ScrollShadow orientation="horizontal" hideScrollBar className="w-full min-w-0 lg:contents">
               <div
                 role="group"
                 aria-label="按年份筛选"

@@ -16,7 +16,7 @@ function hasCounts(items: { count: number }[]) {
 
 function Metric({ value, label, sub, suffix = "" }: { value: number; label: string; sub: string; suffix?: string }) {
   return (
-    <Card className="gap-1.5 rounded-2xl border border-border-subtle bg-surface/95 p-5 shadow-none backdrop-blur-sm">
+    <Card className="gap-1.5 rounded-2xl border border-border-subtle bg-surface/95 p-4 sm:p-5 shadow-none backdrop-blur-sm">
       <div className="flex items-baseline justify-between gap-2">
         <span
           className="text-xs uppercase tracking-[0.16em] text-outline"
@@ -49,7 +49,7 @@ function ChartCard({
   className?: string;
 }) {
   return (
-    <Card className={`gap-4 rounded-2xl border border-border-subtle bg-surface/95 p-6 shadow-none backdrop-blur-sm ${className}`}>
+    <Card className={`gap-4 rounded-2xl border border-border-subtle bg-surface/95 p-4 sm:p-6 shadow-none backdrop-blur-sm ${className}`}>
       <div
         className="flex items-baseline justify-between gap-3 border-b border-border-subtle/70 pb-3"
         style={{ fontFamily: "var(--font-display)" }}
@@ -130,12 +130,15 @@ export default function EquipmentStatsView({ stats }: { stats: EquipmentStats })
           <Metric value={span} sub="Span" label="跨度" suffix="YRS" />
         </div>
 
-        {/* 轻盈无黑底的纸面墨线光学蓝图带：融入留白，悬停加深并可点镜头直达作品 */}
-        <div className="mt-6 grid grid-cols-1 items-center gap-6 rounded-2xl border border-border-subtle/80 bg-[#f8f7f3]/75 px-5 py-6 backdrop-blur-sm md:px-8 lg:grid-cols-12">
+        {/* 轻盈无黑底的纸面墨线光学蓝图带：桌面三联并排，移动端平滑横向吸附滑动保持 CAD 细节清晰 */}
+        <div className="mt-6 grid grid-cols-1 items-center gap-5 rounded-2xl border border-border-subtle/80 bg-[#f8f7f3]/75 px-4 py-5 backdrop-blur-sm md:gap-6 md:px-8 md:py-6 lg:grid-cols-12">
           <div className="lg:col-span-4 flex items-center justify-center">
-            <OpticalSectionBlueprint className="w-full max-w-[380px] text-primary/40" />
+            <OpticalSectionBlueprint className="w-full max-w-[340px] sm:max-w-[380px] text-primary/40" />
           </div>
-          <div className="lg:col-span-8 grid grid-cols-3 gap-2 sm:gap-5 items-center">
+          <div
+            className="lg:col-span-8 flex overflow-x-auto snap-x snap-mandatory gap-4 pb-1 sm:grid sm:grid-cols-3 sm:gap-5 sm:overflow-visible sm:pb-0 items-center"
+            style={{ scrollbarWidth: "none" }}
+          >
             {blueprintSpecs.map((spec, idx) => {
               const svg = (
                 <LensBlueprint
@@ -145,7 +148,7 @@ export default function EquipmentStatsView({ stats }: { stats: EquipmentStats })
                   aperture={spec.aperture}
                   showDimensions
                   variant={(idx % 3) as 0 | 1 | 2}
-                  className="mx-auto h-[210px] w-full max-w-[230px] text-primary/48 transition-colors duration-300 group-hover:text-primary/90 sm:h-[240px]"
+                  className="mx-auto h-[200px] w-full max-w-[230px] text-primary/48 transition-colors duration-300 group-hover:text-primary/90 sm:h-[240px]"
                 />
               );
               return spec.href ? (
@@ -153,12 +156,12 @@ export default function EquipmentStatsView({ stats }: { stats: EquipmentStats })
                   key={`${spec.model || spec.focal}-${idx}`}
                   href={spec.href}
                   title={`查看 ${spec.brand} ${spec.model || spec.focal} 作品`}
-                  className="group block rounded-xl py-1 transition-transform duration-300 hover:-translate-y-0.5"
+                  className="group block min-w-[180px] shrink-0 snap-center rounded-xl py-1 transition-transform duration-300 hover:-translate-y-0.5 sm:min-w-0"
                 >
                   {svg}
                 </Link>
               ) : (
-                <div key={`${spec.model || spec.focal}-${idx}`} className="py-1">
+                <div key={`${spec.model || spec.focal}-${idx}`} className="min-w-[180px] shrink-0 snap-center py-1 sm:min-w-0">
                   {svg}
                 </div>
               );

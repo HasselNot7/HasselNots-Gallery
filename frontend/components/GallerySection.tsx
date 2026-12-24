@@ -462,7 +462,7 @@ export default function GallerySection({
               style={{ fontFamily: "'JetBrains Mono', 'Noto Serif SC', monospace" }}
             >
               <span className="text-[10px] uppercase tracking-wider text-outline">{f.label}</span>
-              <span className="truncate max-w-[260px] font-medium">{f.value}</span>
+              <span className="truncate max-w-[180px] sm:max-w-[260px] font-medium">{f.value}</span>
               <span className="text-[10px] text-outline">· {total} 张</span>
             </span>
           ))}
@@ -563,9 +563,9 @@ export default function GallerySection({
             </>
           )}
 
-          {/* 移动端：底部浮动月份条，滚到页脚时随列尾自然释放，不遮挡 footer */}
+          {/* 移动端：底部浮动毛玻璃月份条，滚到页脚时随列尾自然释放，不遮挡 footer */}
           {years.length > 0 && (
-            <div className="md:hidden sticky bottom-0 z-30 -mx-4 mt-6 border-t border-primary/10 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_20px_rgba(20,20,20,0.06)]">
+            <div className="md:hidden sticky bottom-0 z-30 -mx-4 mt-6 border-t border-primary/10 bg-white/90 backdrop-blur-md pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_20px_rgba(20,20,20,0.06)]">
               <div ref={monthBarRef} className="flex items-center gap-0.5 overflow-x-auto px-2" style={{ scrollbarWidth: "none" }}>
                 {years.map((y, i) => {
                   const isActive = activeYear === y;

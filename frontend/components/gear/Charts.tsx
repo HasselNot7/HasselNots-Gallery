@@ -139,6 +139,7 @@ export function DonutChart({ data, unit = "张" }: { data: EquipmentStat[]; unit
                   style={{ transitionProperty: "stroke-dasharray, stroke-width, opacity, stroke" }}
                   onMouseEnter={() => setActiveIdx(s.index)}
                   onMouseLeave={() => setActiveIdx(null)}
+                  onClick={() => setActiveIdx((cur) => (cur === s.index ? null : s.index))}
                 />
               );
             })}
@@ -180,7 +181,8 @@ export function DonutChart({ data, unit = "张" }: { data: EquipmentStat[]; unit
               key={s.key}
               onMouseEnter={() => setActiveIdx(s.index)}
               onMouseLeave={() => setActiveIdx(null)}
-              className={`group cursor-default rounded-lg px-2 py-1 transition-all duration-200 ${
+              onClick={() => setActiveIdx((cur) => (cur === s.index ? null : s.index))}
+              className={`group cursor-pointer rounded-lg px-2 py-1.5 sm:py-1 transition-all duration-200 ${
                 isFocused ? "bg-primary/[0.04]" : ""
               } ${dimmed ? "opacity-45" : "opacity-100"}`}
             >
@@ -263,88 +265,94 @@ export function ColumnChart({
         </span>
       </div>
 
-      {/* 柱状绘图区 + 水平参考虚线 */}
-      <div className="relative" style={{ height }}>
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 flex flex-col justify-between">
-          {[0, 1, 2, 3].map((line) => (
-            <div
-              key={line}
-              className={line === 3 ? "border-b border-primary/15" : "border-b border-dashed border-primary/[0.08]"}
-            />
-          ))}
-        </div>
-
-        <div className="relative z-10 flex h-full items-end gap-1.5 md:gap-2.5">
-          {data.map((d, i) => {
-            const ratio = d.count / max;
-            const isPeak = i === peakIdx && d.count > 0;
-            const isHovered = hoveredIdx === i;
-            const dimmed = hoveredIdx !== null && !isHovered;
-            const pctHeight = d.count > 0 ? Math.max(ratio * 100, 3) : 0;
-
-            return (
-              <div
-                key={d.name}
-                onMouseEnter={() => setHoveredIdx(i)}
-                onMouseLeave={() => setHoveredIdx(null)}
-                className="group relative flex h-full min-w-0 flex-1 flex-col items-center justify-end cursor-default"
-              >
-                <span
-                  className={`mb-1 text-[10px] tabular-nums transition-all duration-200 ${
-                    isHovered || isPeak
-                      ? "font-semibold text-primary opacity-100"
-                      : "text-outline opacity-75 group-hover:opacity-100"
-                  }`}
-                  style={{ fontFamily: MONO, minHeight: 14 }}
-                >
-                  {d.count > 0 ? d.count : ""}
-                </span>
-
+      {/* 柱状绘图区 + 横轴标签：窄屏 9 档柱图支持平滑横滑，避免刻度挤成单字竖排 */}
+      <div className="-mx-1 overflow-x-auto px-1 pb-1 sm:mx-0 sm:overflow-visible sm:px-0 sm:pb-0" style={{ scrollbarWidth: "none" }}>
+        <div className={data.length >= 7 ? "min-w-[410px] sm:min-w-0" : ""}>
+          <div className="relative" style={{ height }}>
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 flex flex-col justify-between">
+              {[0, 1, 2, 3].map((line) => (
                 <div
-                  className="relative w-full max-w-[34px] overflow-hidden rounded-t-[5px] transition-all duration-500 ease-out"
-                  style={{
-                    height: mounted ? `${pctHeight}%` : "0%",
-                    opacity: dimmed ? 0.25 : 1,
-                    background: isHovered
-                      ? "linear-gradient(180deg, #141414 0%, #3d3d3d 100%)"
-                      : isPeak
-                        ? "linear-gradient(180deg, #141414 0%, #444444 100%)"
-                        : `linear-gradient(180deg, rgba(20,20,20,${(0.32 + 0.52 * ratio).toFixed(2)}) 0%, rgba(20,20,20,${(0.14 + 0.26 * ratio).toFixed(2)}) 100%)`,
-                  }}
-                >
-                  {(isPeak || isHovered) && d.count > 0 && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute inset-x-0 top-0 h-[2.5px]"
-                      style={{ background: EMBER }}
-                    />
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
+                  key={line}
+                  className={line === 3 ? "border-b border-primary/15" : "border-b border-dashed border-primary/[0.08]"}
+                />
+              ))}
+            </div>
 
-      {/* 横轴刻度标签 */}
-      <div className="mt-2 flex gap-1.5 md:gap-2.5">
-        {data.map((d, i) => {
-          const isHighlighted = hoveredIdx === i || (hoveredIdx === null && i === peakIdx && d.count > 0);
-          return (
-            <span
-              key={d.name}
-              onMouseEnter={() => setHoveredIdx(i)}
-              onMouseLeave={() => setHoveredIdx(null)}
-              className={`min-w-0 flex-1 break-words text-center text-[9px] leading-tight transition-colors md:text-[10px] ${
-                isHighlighted ? "font-semibold text-primary" : "text-outline"
-              }`}
-              style={{ fontFamily: MONO }}
-              title={d.name}
-            >
-              {d.name}
-            </span>
-          );
-        })}
+            <div className="relative z-10 flex h-full items-end gap-1.5 md:gap-2.5">
+              {data.map((d, i) => {
+                const ratio = d.count / max;
+                const isPeak = i === peakIdx && d.count > 0;
+                const isHovered = hoveredIdx === i;
+                const dimmed = hoveredIdx !== null && !isHovered;
+                const pctHeight = d.count > 0 ? Math.max(ratio * 100, 3) : 0;
+
+                return (
+                  <div
+                    key={d.name}
+                    onMouseEnter={() => setHoveredIdx(i)}
+                    onMouseLeave={() => setHoveredIdx(null)}
+                    onClick={() => setHoveredIdx((cur) => (cur === i ? null : i))}
+                    className="group relative flex h-full min-w-0 flex-1 flex-col items-center justify-end cursor-pointer"
+                  >
+                    <span
+                      className={`mb-1 text-[10px] tabular-nums transition-all duration-200 ${
+                        isHovered || isPeak
+                          ? "font-semibold text-primary opacity-100"
+                          : "text-outline opacity-75 group-hover:opacity-100"
+                      }`}
+                      style={{ fontFamily: MONO, minHeight: 14 }}
+                    >
+                      {d.count > 0 ? d.count : ""}
+                    </span>
+
+                    <div
+                      className="relative w-full max-w-[34px] overflow-hidden rounded-t-[5px] transition-all duration-500 ease-out"
+                      style={{
+                        height: mounted ? `${pctHeight}%` : "0%",
+                        opacity: dimmed ? 0.25 : 1,
+                        background: isHovered
+                          ? "linear-gradient(180deg, #141414 0%, #3d3d3d 100%)"
+                          : isPeak
+                            ? "linear-gradient(180deg, #141414 0%, #444444 100%)"
+                            : `linear-gradient(180deg, rgba(20,20,20,${(0.32 + 0.52 * ratio).toFixed(2)}) 0%, rgba(20,20,20,${(0.14 + 0.26 * ratio).toFixed(2)}) 100%)`,
+                      }}
+                    >
+                      {(isPeak || isHovered) && d.count > 0 && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute inset-x-0 top-0 h-[2.5px]"
+                          style={{ background: EMBER }}
+                        />
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* 横轴刻度标签 */}
+          <div className="mt-2 flex gap-1.5 md:gap-2.5">
+            {data.map((d, i) => {
+              const isHighlighted = hoveredIdx === i || (hoveredIdx === null && i === peakIdx && d.count > 0);
+              return (
+                <span
+                  key={d.name}
+                  onMouseEnter={() => setHoveredIdx(i)}
+                  onMouseLeave={() => setHoveredIdx(null)}
+                  onClick={() => setHoveredIdx((cur) => (cur === i ? null : i))}
+                  className={`min-w-0 flex-1 break-words text-center text-[9.5px] leading-tight transition-colors cursor-pointer md:text-[10px] ${
+                    isHighlighted ? "font-semibold text-primary" : "text-outline"
+                  }`}
+                  style={{ fontFamily: MONO }}
+                  title={d.name}
+                >
+                  {d.name}
+                </span>
+              );
+            })}
+          </div>
+        </div>
       </div>
     </div>
   );

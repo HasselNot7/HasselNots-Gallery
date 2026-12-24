@@ -459,8 +459,8 @@ export default function VisitorWorldMap({
         <div
           className={
             isEmbedded
-              ? "relative h-[380px] overflow-hidden rounded-xl border border-border-subtle lg:col-span-8 lg:h-[440px]"
-              : "relative h-[60svh] min-h-[340px] lg:h-full lg:min-h-0 lg:flex-1"
+              ? "relative h-[320px] sm:h-[380px] overflow-hidden rounded-xl border border-border-subtle lg:col-span-8 lg:h-[440px]"
+              : "relative h-[52svh] min-h-[300px] lg:h-full lg:min-h-0 lg:flex-1"
           }
         >
           <div ref={containerRef} className="h-full w-full bg-[#f3f2ee]" />
@@ -529,7 +529,10 @@ export default function VisitorWorldMap({
             </span>
           </div>
 
-          <ScrollShadow className="min-h-0 flex-1" orientation="vertical">
+          <ScrollShadow
+            className={isEmbedded ? "min-h-0 flex-1" : "min-h-0 flex-1 max-lg:contents"}
+            orientation="vertical"
+          >
             <div className="p-3">
               {!loading && (!data || data.points.length === 0) ? (
                 <div className="flex flex-col items-center justify-center py-12 text-center text-outline">
