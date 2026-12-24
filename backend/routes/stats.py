@@ -1,6 +1,7 @@
 import datetime
 import re
-from fastapi import APIRouter, Depends
+import threading
+from fastapi import APIRouter, Depends, Response
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 from database import get_db
@@ -8,6 +9,8 @@ import brand_norm as bn
 from models import Gear, Photo
 
 router = APIRouter(prefix="/api/stats", tags=["stats"])
+_equip_cache_lock = threading.Lock()
+_equip_cache: tuple[tuple, dict] | None = None
 
 
 def _num(text: str) -> float:
@@ -269,7 +272,18 @@ def _shutter_num(text) -> float | None:
 
 
 @router.get("/equipment")
-def equipment_stats(db: Session = Depends(get_db)):
+def equipment_stats(response: Response, db: Session = Depends(get_db)):
+    global _equip_cache
+    response.headers["Cache-Control"] = "public, max-age=30, stale-while-revalidate=120"
+
+    # 轻量指纹：只要照片/器材表没有增删改，直接命中内存缓存（<1ms）
+    p_fp = db.query(func.count(Photo.id), func.max(Photo.updated_at)).one()
+    g_fp = db.query(func.count(Gear.id), func.max(Gear.updated_at)).one()
+    fp = (p_fp[0], str(p_fp[1] or ""), g_fp[0], str(g_fp[1] or ""))
+    with _equip_cache_lock:
+        if _equip_cache and _equip_cache[0] == fp:
+            return _equip_cache[1]
+
     def group(field, exclude=""):
         q = db.query(field, func.count(Photo.id).label("cnt")).filter(
             Photo.is_published == True, field != "", field.isnot(None)
@@ -288,7 +302,7 @@ def equipment_stats(db: Session = Depends(get_db)):
     )
     months = _recent_months(last_shot or datetime.datetime.now())
 
-    return {
+    result = {
         "total_photos": total,
         "cameras": sorted(group(Photo.camera_model), key=lambda r: -r["count"]),
         "lenses": sorted(group(Photo.lens_model, exclude="----"), key=lambda r: -r["count"]),
@@ -302,3 +316,6 @@ def equipment_stats(db: Session = Depends(get_db)):
         "months": months,
         "gear": _gear_rows(db, months, total),
     }
+    with _equip_cache_lock:
+        _equip_cache = (fp, result)
+    return result

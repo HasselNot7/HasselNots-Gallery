@@ -52,14 +52,17 @@ export default function WaterRippleBackground({ settings: s }: { settings: Rippl
       autoDropIntensity: 1.0,
     };
 
-    // 波纹网格以 16:9 为基准：网格高固定 512，宽随屏幕比例缩放，
-    // 使任何屏幕比例下波纹形状都与 16:9 屏幕一致（横向椭圆）
-    const BASE_GRID = 512;
+    // 移动端使用更轻量的 320 网格 + 30fps 上限，降低 ~60% CPU 模拟开销与发热
+    const isMobile = window.matchMedia("(max-width: 767px)").matches;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const BASE_GRID = isMobile ? 320 : 512;
     const REF_ASPECT = 16 / 9;
     // 最外圈软吸收层宽度（网格单元）：让传到屏幕边缘的波纹自然衰减，避免硬反射和边缘抖动
-    const EDGE_SPONGE = 14;
-    let gridW = 512;
-    let gridH = 512;
+    const EDGE_SPONGE = isMobile ? 10 : 14;
+    let gridW = BASE_GRID;
+    let gridH = BASE_GRID;
+    const frameInterval = isMobile ? 1000 / 30 : 0;
+    let lastFrameTs = 0;
 
     function computeGrid(w: number, h: number) {
       let gw = Math.round((BASE_GRID * (w / Math.max(h, 1))) / REF_ASPECT);
@@ -181,18 +184,23 @@ export default function WaterRippleBackground({ settings: s }: { settings: Rippl
       uploadWaterTexture();
     }
 
-    function tick() {
+    function tick(now = 0) {
       if (disposed) return;
-      if (!document.hidden && renderer && scene && camera && clock) {
-        updateWaterSimulation();
-        if (backgroundMaterial) {
-          backgroundMaterial.uniforms.time.value += Math.min(clock.getDelta(), 0.1);
+      if (!document.hidden && !reducedMotion && renderer && scene && camera && clock) {
+        if (frameInterval === 0 || now - lastFrameTs >= frameInterval) {
+          lastFrameTs = now;
+          updateWaterSimulation();
+          if (backgroundMaterial) {
+            backgroundMaterial.uniforms.time.value += Math.min(clock.getDelta(), 0.1);
+          }
+          renderer.render(scene, camera);
         }
-        renderer.render(scene, camera);
       } else if (clock) {
         clock.getDelta();
       }
-      rafId = requestAnimationFrame(tick);
+      if (!reducedMotion) {
+        rafId = requestAnimationFrame(tick);
+      }
     }
 
     const width = container.clientWidth || window.innerWidth || 1;
@@ -205,10 +213,10 @@ export default function WaterRippleBackground({ settings: s }: { settings: Rippl
     // 四边 1px 透明抗锯齿缝隙导致的边缘闪烁。
     renderer = new THREE.WebGLRenderer({
       antialias: false,
-      powerPreference: "high-performance",
+      powerPreference: "default",
       alpha: false,
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.25 : 2));
     renderer.setSize(width, height, false);
     const canvas = renderer.domElement;
     canvas.style.position = "absolute";
@@ -357,7 +365,7 @@ export default function WaterRippleBackground({ settings: s }: { settings: Rippl
       if (!renderer || !container) return;
       const w = container.clientWidth || window.innerWidth || 1;
       const h = container.clientHeight || window.innerHeight || 1;
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.25 : 2));
       renderer.setSize(w, h, false);
       if (backgroundMaterial) backgroundMaterial.uniforms.resolution.value.set(w, h);
       const nextGrid = computeGrid(w, h);
@@ -396,7 +404,9 @@ export default function WaterRippleBackground({ settings: s }: { settings: Rippl
       }, settings.autoDropInterval);
     }
 
-    rafId = requestAnimationFrame(tick);
+    if (!reducedMotion) {
+      rafId = requestAnimationFrame(tick);
+    }
 
     return () => {
       disposed = true;

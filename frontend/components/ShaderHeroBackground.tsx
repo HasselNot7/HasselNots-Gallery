@@ -68,6 +68,14 @@ export default function ShaderHeroBackground({ colors }: { colors?: Partial<Shad
     let material: any = null;
     let lastTouch: { x: number; y: number } | null = null;
     let resizeObserver: ResizeObserver | null = null;
+    let intersectionObserver: IntersectionObserver | null = null;
+    let onMouseMoveRef: ((e: MouseEvent) => void) | null = null;
+    let onTouchMoveRef: ((e: TouchEvent) => void) | null = null;
+    let inView = true;
+    const isMobile = window.matchMedia("(max-width: 767px)").matches;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const frameInterval = isMobile ? 1000 / 30 : 0;
+    let lastRenderTs = 0;
 
     const FRAG = `
       uniform float uTime;
@@ -242,9 +250,9 @@ export default function ShaderHeroBackground({ colors }: { colors?: Partial<Shad
         const width = container.clientWidth || 1;
         const height = container.clientHeight || 1;
 
-        renderer = new THREE_LIB.WebGLRenderer({ antialias: true, alpha: false });
+        renderer = new THREE_LIB.WebGLRenderer({ antialias: false, alpha: false, powerPreference: "default" });
         renderer.setSize(width, height);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.25 : 2));
         renderer.domElement.style.position = "absolute";
       renderer.domElement.style.inset = "0";
       renderer.domElement.style.width = "100%";
@@ -340,16 +348,37 @@ export default function ShaderHeroBackground({ colors }: { colors?: Partial<Shad
       scene.add(mesh);
 
       clock = new THREE_LIB.Clock();
+      // 同步绘制首帧，系统偏好减少动效时保留静态画面不再空转 GPU
+      renderer.render(scene, camera);
 
-      const tick = () => {
+      const tick = (now = 0) => {
         if (disposed) return;
-        const delta = Math.min(clock.getDelta(), 0.1);
-        material.uniforms.uTime.value += delta;
-        updateTrail();
-        renderer.render(scene, camera);
-        raf = requestAnimationFrame(tick);
+        if (!document.hidden && inView && !reducedMotion) {
+          if (frameInterval === 0 || now - lastRenderTs >= frameInterval) {
+            lastRenderTs = now;
+            const delta = Math.min(clock.getDelta(), 0.1);
+            material.uniforms.uTime.value += delta;
+            updateTrail();
+            renderer.render(scene, camera);
+          }
+        } else {
+          clock.getDelta();
+        }
+        if (!reducedMotion) {
+          raf = requestAnimationFrame(tick);
+        }
       };
-      tick();
+      if (!reducedMotion) {
+        raf = requestAnimationFrame(tick);
+      }
+
+      intersectionObserver = new IntersectionObserver(
+        (entries) => {
+          inView = entries[0]?.isIntersecting ?? true;
+        },
+        { threshold: 0 },
+      );
+      intersectionObserver.observe(container);
 
       const onMove = (clientX: number, clientY: number) => {
         const rect = container.getBoundingClientRect();
@@ -370,13 +399,13 @@ export default function ShaderHeroBackground({ colors }: { colors?: Partial<Shad
         if (force > 0) trail.push({ x, y, age: 0, force, vx, vy });
       };
 
-      const onMouseMove = (e: MouseEvent) => onMove(e.clientX, e.clientY);
-      const onTouchMove = (e: TouchEvent) => {
+      onMouseMoveRef = (e: MouseEvent) => onMove(e.clientX, e.clientY);
+      onTouchMoveRef = (e: TouchEvent) => {
         const t = e.touches[0];
         if (t) onMove(t.clientX, t.clientY);
       };
-      container.addEventListener("mousemove", onMouseMove);
-      container.addEventListener("touchmove", onTouchMove, { passive: true });
+      container.addEventListener("mousemove", onMouseMoveRef);
+      container.addEventListener("touchmove", onTouchMoveRef, { passive: true });
 
       resizeObserver = new ResizeObserver(() => {
         if (!renderer || !material) return;
@@ -384,6 +413,7 @@ export default function ShaderHeroBackground({ colors }: { colors?: Partial<Shad
         const h = container.clientHeight || 1;
         renderer.setSize(w, h);
         material.uniforms.uResolution.value.set(w, h);
+        if (reducedMotion) renderer.render(scene, camera);
       });
       resizeObserver.observe(container);
       })
@@ -396,9 +426,9 @@ export default function ShaderHeroBackground({ colors }: { colors?: Partial<Shad
       disposed = true;
       cancelAnimationFrame(raf);
       if (resizeObserver) resizeObserver.disconnect();
-      if (container) {
-        // listeners removed implicitly with container; but remove renderer canvas
-      }
+      if (intersectionObserver) intersectionObserver.disconnect();
+      if (container && onMouseMoveRef) container.removeEventListener("mousemove", onMouseMoveRef);
+      if (container && onTouchMoveRef) container.removeEventListener("touchmove", onTouchMoveRef);
       if (renderer) {
         renderer.dispose();
         if (renderer.domElement && renderer.domElement.parentNode === container) {
@@ -426,15 +456,15 @@ export default function ShaderHeroBackground({ colors }: { colors?: Partial<Shad
   }, [colors]);
 
   return (
-    <div ref={containerRef} className="absolute inset-0 overflow-hidden" aria-hidden="true">
-      {failed && (
-        <div
-          className="absolute inset-0"
-          style={{
-            background: `radial-gradient(circle at 30% 30%, ${resolvedColors.color1}, transparent 60%), radial-gradient(circle at 70% 70%, ${resolvedColors.color3}, transparent 60%), ${resolvedColors.base}`,
-          }}
-        />
-      )}
+    <div
+      ref={containerRef}
+      className="absolute inset-0 overflow-hidden"
+      aria-hidden="true"
+      style={{
+        background: `radial-gradient(circle at 30% 30%, ${resolvedColors.color1}, transparent 60%), radial-gradient(circle at 70% 70%, ${resolvedColors.color3}, transparent 60%), ${resolvedColors.base}`,
+      }}
+    >
+      {failed && <div className="absolute inset-0" />}
     </div>
   );
 }

@@ -42,9 +42,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="en" className={`h-full antialiased ${sigmaSerif.variable}`} suppressHydrationWarning>
       <head>
+        <link rel="preconnect" href="https://cdn.hasselnot.site" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://cdn.hasselnot.site" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@500;600&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+        <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
       </head>
       <body className="min-h-full flex flex-col relative">
         <PageBackground ripple={ripple} enabled={isOn(settings?.show_water_ripple)} />

@@ -4,6 +4,7 @@ import { useEffect, useCallback, useRef, useState } from "react";
 import { Button, Modal, useOverlayState } from "@heroui/react";
 import { resolvePhotoUrl } from "@/lib/api-server";
 import PhotoFrameModal from "@/components/PhotoFrameModal";
+import ProgressivePhoto from "@/components/ProgressivePhoto";
 
 export interface LightboxPhoto {
   id: number;
@@ -18,6 +19,7 @@ export interface LightboxPhoto {
   iso?: string;
   location_name?: string;
   image_url?: string;
+  thumb_url?: string;
 }
 
 export default function Lightbox({
@@ -138,9 +140,10 @@ export default function Lightbox({
             onTouchStart={onTouchStart}
             onTouchEnd={onTouchEnd}
           >
-            <img
+            <ProgressivePhoto
               key={photo.id}
-              src={resolvePhotoUrl(photo, false)}
+              thumbSrc={resolvePhotoUrl(photo, true)}
+              fullSrc={resolvePhotoUrl(photo, false)}
               alt={photo.title}
               className="max-w-full max-h-full object-contain ring-1 ring-black/10 shadow-sm"
               onClick={(e) => e.stopPropagation()}

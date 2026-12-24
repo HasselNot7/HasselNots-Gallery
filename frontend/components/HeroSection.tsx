@@ -288,6 +288,8 @@ export default function HeroSection({
                       key={activePhoto.id}
                       src={resolvePhotoUrl(activePhoto, true)}
                       alt={activePhoto.title || "Featured photograph"}
+                      fetchPriority={activeIdx === 0 ? "high" : undefined}
+                      decoding="async"
                       className="h-full w-full object-cover transition-transform duration-1000 ease-out group-hover:scale-[1.025]"
                     />
                   </div>

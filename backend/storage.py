@@ -12,6 +12,7 @@ Config via environment variables (or backend/.env):
 When R2 is not configured the app falls back to local storage.
 DB paths use the scheme "r2://<key>" for remote objects.
 """
+import mimetypes
 import os
 import envfile
 
@@ -45,12 +46,16 @@ def get_client():
 
 
 def upload_file(local_path: str, key: str) -> str | None:
-    """Upload a local file to R2. Returns the r2:// key or None on failure."""
+    """Upload a local file to R2 with immutable cache headers. Returns the r2:// key or None on failure."""
     client = get_client()
     if not client:
         return None
     try:
-        client.upload_file(local_path, BUCKET, key)
+        ctype, _ = mimetypes.guess_type(local_path)
+        extra = {"CacheControl": "public, max-age=31536000, immutable"}
+        if ctype:
+            extra["ContentType"] = ctype
+        client.upload_file(local_path, BUCKET, key, ExtraArgs=extra)
         return f"{R2_PREFIX}{key}"
     except Exception:
         return None

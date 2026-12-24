@@ -1,6 +1,8 @@
 import datetime
 import hashlib
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request
+import threading
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, Response
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 from database import get_db
 from models import Comment, Photo, Article, VisitLog
@@ -10,6 +12,8 @@ import geoip
 import ratelimit
 
 router = APIRouter(prefix="/api", tags=["comments"])
+_vmap_cache_lock = threading.Lock()
+_vmap_cache: dict[int, tuple[tuple, dict]] = {}
 
 # 评论限速：每 IP 每小时 20 条
 _COMMENT_MAX = 20
@@ -151,101 +155,131 @@ def record_visit(
 @router.get("/visitors/map")
 def visitors_map(
     request: Request,
+    response: Response,
     days: int = Query(0, ge=0, le=3650),
     db: Session = Depends(get_db),
 ):
     """公开的匿名化全球访客位置聚合接口（仅返回城市级统计，不含任何 IP 或路径隐私）。"""
-    q = db.query(
-        VisitLog.ip_hash,
-        VisitLog.country,
-        VisitLog.country_code,
-        VisitLog.region,
-        VisitLog.city,
-        VisitLog.latitude,
-        VisitLog.longitude,
-        VisitLog.created_at,
-    ).filter(VisitLog.latitude.isnot(None), VisitLog.longitude.isnot(None))
+    response.headers["Cache-Control"] = "private, max-age=15"
 
-    if days > 0:
-        since = datetime.datetime.utcnow() - datetime.timedelta(days=days)
-        q = q.filter(VisitLog.created_at >= since)
-
-    rows = q.all()
-
-    city_buckets: dict[tuple[str, str, str], dict] = {}
-    country_buckets: dict[tuple[str, str], dict] = {}
-    all_visitors: set[str] = set()
-
-    for ip_hash, country, cc, region, city, lat, lon, created_at in rows:
-        country_s = (country or "Unknown").strip()
-        cc_s = (cc or "").strip().upper()
-        region_s = (region or "").strip()
-        city_s = (city or region_s or country_s).strip()
-        if ip_hash:
-            all_visitors.add(ip_hash)
-
-        ckey = (cc_s, country_s, city_s)
-        cb = city_buckets.get(ckey)
-        if cb is None:
-            cb = {
-                "country": country_s,
-                "country_code": cc_s,
-                "region": region_s,
-                "city": city_s,
-                "lat_sum": 0.0,
-                "lon_sum": 0.0,
-                "visits": 0,
-                "ips": set(),
-                "last_visit": created_at,
-            }
-            city_buckets[ckey] = cb
-        cb["lat_sum"] += float(lat)
-        cb["lon_sum"] += float(lon)
-        cb["visits"] += 1
-        if ip_hash:
-            cb["ips"].add(ip_hash)
-        if created_at and (cb["last_visit"] is None or created_at > cb["last_visit"]):
-            cb["last_visit"] = created_at
-
-        nkey = (cc_s, country_s)
-        nb = country_buckets.get(nkey)
-        if nb is None:
-            nb = {"country": country_s, "country_code": cc_s, "visits": 0, "ips": set()}
-            country_buckets[nkey] = nb
-        nb["visits"] += 1
-        if ip_hash:
-            nb["ips"].add(ip_hash)
-
-    points = sorted(
-        (
-            {
-                "country": b["country"],
-                "country_code": b["country_code"],
-                "region": b["region"],
-                "city": b["city"],
-                "latitude": round(b["lat_sum"] / b["visits"], 4),
-                "longitude": round(b["lon_sum"] / b["visits"], 4),
-                "visits": b["visits"],
-                "visitors": len(b["ips"]),
-                "last_visit": b["last_visit"].isoformat() + "Z" if b["last_visit"] else "",
-            }
-            for b in city_buckets.values()
-        ),
-        key=lambda p: (-p["visitors"], -p["visits"], p["city"]),
+    # 指纹缓存：有新地理访客写入或跨小时时自动重算
+    fp_row = (
+        db.query(func.count(VisitLog.id), func.max(VisitLog.id))
+        .filter(VisitLog.latitude.isnot(None))
+        .one()
     )
+    fp = (fp_row[0], fp_row[1] or 0, datetime.datetime.utcnow().strftime("%Y-%m-%d-%H"))
+    cached_agg = None
+    with _vmap_cache_lock:
+        hit = _vmap_cache.get(days)
+        if hit and hit[0] == fp:
+            cached_agg = hit[1]
 
-    countries = sorted(
-        (
-            {
-                "country": b["country"],
-                "country_code": b["country_code"],
-                "visits": b["visits"],
-                "visitors": len(b["ips"]),
-            }
-            for b in country_buckets.values()
-        ),
-        key=lambda c: (-c["visitors"], -c["visits"], c["country"]),
-    )
+    if cached_agg is None:
+        q = db.query(
+            VisitLog.ip_hash,
+            VisitLog.country,
+            VisitLog.country_code,
+            VisitLog.region,
+            VisitLog.city,
+            VisitLog.latitude,
+            VisitLog.longitude,
+            VisitLog.created_at,
+        ).filter(VisitLog.latitude.isnot(None), VisitLog.longitude.isnot(None))
+
+        if days > 0:
+            since = datetime.datetime.utcnow() - datetime.timedelta(days=days)
+            q = q.filter(VisitLog.created_at >= since)
+
+        rows = q.all()
+
+        city_buckets: dict[tuple[str, str, str], dict] = {}
+        country_buckets: dict[tuple[str, str], dict] = {}
+        all_visitors: set[str] = set()
+
+        for ip_hash, country, cc, region, city, lat, lon, created_at in rows:
+            country_s = (country or "Unknown").strip()
+            cc_s = (cc or "").strip().upper()
+            region_s = (region or "").strip()
+            city_s = (city or region_s or country_s).strip()
+            if ip_hash:
+                all_visitors.add(ip_hash)
+
+            ckey = (cc_s, country_s, city_s)
+            cb = city_buckets.get(ckey)
+            if cb is None:
+                cb = {
+                    "country": country_s,
+                    "country_code": cc_s,
+                    "region": region_s,
+                    "city": city_s,
+                    "lat_sum": 0.0,
+                    "lon_sum": 0.0,
+                    "visits": 0,
+                    "ips": set(),
+                    "last_visit": created_at,
+                }
+                city_buckets[ckey] = cb
+            cb["lat_sum"] += float(lat)
+            cb["lon_sum"] += float(lon)
+            cb["visits"] += 1
+            if ip_hash:
+                cb["ips"].add(ip_hash)
+            if created_at and (cb["last_visit"] is None or created_at > cb["last_visit"]):
+                cb["last_visit"] = created_at
+
+            nkey = (cc_s, country_s)
+            nb = country_buckets.get(nkey)
+            if nb is None:
+                nb = {"country": country_s, "country_code": cc_s, "visits": 0, "ips": set()}
+                country_buckets[nkey] = nb
+            nb["visits"] += 1
+            if ip_hash:
+                nb["ips"].add(ip_hash)
+
+        points = sorted(
+            (
+                {
+                    "country": b["country"],
+                    "country_code": b["country_code"],
+                    "region": b["region"],
+                    "city": b["city"],
+                    "latitude": round(b["lat_sum"] / b["visits"], 4),
+                    "longitude": round(b["lon_sum"] / b["visits"], 4),
+                    "visits": b["visits"],
+                    "visitors": len(b["ips"]),
+                    "last_visit": b["last_visit"].isoformat() + "Z" if b["last_visit"] else "",
+                }
+                for b in city_buckets.values()
+            ),
+            key=lambda p: (-p["visitors"], -p["visits"], p["city"]),
+        )
+
+        countries = sorted(
+            (
+                {
+                    "country": b["country"],
+                    "country_code": b["country_code"],
+                    "visits": b["visits"],
+                    "visitors": len(b["ips"]),
+                }
+                for b in country_buckets.values()
+            ),
+            key=lambda c: (-c["visitors"], -c["visits"], c["country"]),
+        )
+
+        cached_agg = {
+            "summary": {
+                "total_visits": len(rows),
+                "unique_visitors": len(all_visitors),
+                "countries": len(countries),
+                "cities": len(points),
+            },
+            "points": points,
+            "countries": countries,
+        }
+        with _vmap_cache_lock:
+            _vmap_cache[days] = (fp, cached_agg)
 
     # 识别当前访客自己所在的城市（仅用于高亮「你的位置」，不回传 IP）
     cur_ip = _client_ip(request)
@@ -267,17 +301,7 @@ def visitors_map(
                 "longitude": me.longitude,
             }
 
-    return {
-        "summary": {
-            "total_visits": len(rows),
-            "unique_visitors": len(all_visitors),
-            "countries": len(countries),
-            "cities": len(points),
-        },
-        "points": points,
-        "countries": countries,
-        "current": current_city,
-    }
+    return {**cached_agg, "current": current_city}
 
 
 @router.get("/analytics")

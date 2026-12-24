@@ -9,6 +9,7 @@ import ViewCounter from "@/components/ViewCounter";
 import PhotoActions from "@/components/PhotoActions";
 import CommentSection from "@/components/CommentSection";
 import PhotoLightbox from "@/components/PhotoLightbox";
+import ProgressivePhoto from "@/components/ProgressivePhoto";
 import { ApertureIrisBlueprint } from "@/components/OpticalBlueprints";
 import type { Metadata } from "next";
 
@@ -208,10 +209,12 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
     : "";
 
   const photoUrl = resolvePhotoUrl(photo, false);
+  const photoThumbUrl = resolvePhotoUrl(photo, true);
   const photoFrame = (
     <PhotoLightbox src={photoUrl} alt={photo.title || "Untitled"}>
-      <img
-        src={photoUrl}
+      <ProgressivePhoto
+        thumbSrc={photoThumbUrl}
+        fullSrc={photoUrl}
         alt={photo.title}
         className={`mx-auto block w-auto max-w-full rounded-2xl border border-border-subtle/80 shadow-[0_10px_28px_rgba(15,15,15,0.14),0_26px_64px_rgba(15,15,15,0.15)] ${
           layoutMode === "wide"

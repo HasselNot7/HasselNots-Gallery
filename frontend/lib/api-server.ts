@@ -13,7 +13,7 @@ export async function fetchYears(filters?: PhotoFilters): Promise<string[]> {
     if (filters?.lens) params.set("lens", filters.lens);
     if (filters?.location) params.set("location", filters.location);
     const qs = params.toString();
-    const res = await fetch(`${API_BASE}/api/photos/years${qs ? `?${qs}` : ""}`, { cache: "no-store" });
+    const res = await fetch(`${API_BASE}/api/photos/years${qs ? `?${qs}` : ""}`, { next: { revalidate: 30 } });
     if (!res.ok) return [];
     const data = await res.json();
     return data.months || data.years || [];
@@ -197,7 +197,7 @@ const _empty_stats: EquipmentStats = {
 
 export async function fetchEquipmentStats(): Promise<EquipmentStats> {
   try {
-    const res = await fetch(`${API_BASE}/api/stats/equipment`, { cache: "no-store" });
+    const res = await fetch(`${API_BASE}/api/stats/equipment`, { next: { revalidate: 60 } });
     if (!res.ok) return _empty_stats;
     const data = (await res.json()) as Partial<EquipmentStats>;
     // 后端没起来的字段一律补空数组：老缓存或半新半旧的响应不该让页面炸
@@ -222,7 +222,7 @@ export async function fetchPhotos(
   if (filters?.lens) params.set("lens", filters.lens);
   if (filters?.location) params.set("location", filters.location);
   const res = await fetch(`${API_BASE}/api/photos?${params.toString()}`, {
-    cache: "no-store",
+    next: { revalidate: 30 },
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
@@ -230,7 +230,7 @@ export async function fetchPhotos(
 
 export async function fetchPhotoContext(id: number): Promise<PhotoContext> {
   try {
-    const res = await fetch(`${API_BASE}/api/photos/${id}/context`, { cache: "no-store" });
+    const res = await fetch(`${API_BASE}/api/photos/${id}/context`, { next: { revalidate: 30 } });
     if (!res.ok) return { prev: null, next: null, album: null };
     return res.json();
   } catch {
@@ -240,7 +240,7 @@ export async function fetchPhotoContext(id: number): Promise<PhotoContext> {
 
 export async function fetchSpotlight(): Promise<SpotlightData> {
   try {
-    const res = await fetch(`${API_BASE}/api/photos/spotlight`, { cache: "no-store" });
+    const res = await fetch(`${API_BASE}/api/photos/spotlight`, { next: { revalidate: 30 } });
     if (!res.ok) return { total: 0, latest: null, random_id: null };
     return res.json();
   } catch {
@@ -250,7 +250,7 @@ export async function fetchSpotlight(): Promise<SpotlightData> {
 
 export async function fetchGeotaggedPhotos(): Promise<Photo[]> {
   const res = await fetch(`${API_BASE}/api/photos/geotagged`, {
-    cache: "no-store",
+    next: { revalidate: 60 },
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
@@ -258,7 +258,7 @@ export async function fetchGeotaggedPhotos(): Promise<Photo[]> {
 
 export async function fetchPhoto(id: number): Promise<Photo> {
   const res = await fetch(`${API_BASE}/api/photos/${id}`, {
-    cache: "no-store",
+    next: { revalidate: 15 },
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
@@ -266,7 +266,7 @@ export async function fetchPhoto(id: number): Promise<Photo> {
 
 export async function fetchArticles(): Promise<Article[]> {
   const res = await fetch(`${API_BASE}/api/articles?published_only=true`, {
-    cache: "no-store",
+    next: { revalidate: 30 },
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
@@ -274,7 +274,7 @@ export async function fetchArticles(): Promise<Article[]> {
 
 export async function fetchArticle(slug: string): Promise<Article> {
   const res = await fetch(`${API_BASE}/api/articles/${slug}`, {
-    cache: "no-store",
+    next: { revalidate: 30 },
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
@@ -282,7 +282,7 @@ export async function fetchArticle(slug: string): Promise<Article> {
 
 export async function fetchAlbums(): Promise<Album[]> {
   const res = await fetch(`${API_BASE}/api/albums?published_only=true`, {
-    cache: "no-store",
+    next: { revalidate: 30 },
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
@@ -291,7 +291,7 @@ export async function fetchAlbums(): Promise<Album[]> {
 export async function fetchAlbumPhotos(albumId: number): Promise<Photo[]> {
   const res = await fetch(
     `${API_BASE}/api/photos?published_only=true&album_id=${albumId}&skip=0&limit=100`,
-    { cache: "no-store" }
+    { next: { revalidate: 30 } }
   );
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return (await res.json()).items;
@@ -377,7 +377,7 @@ export function hudDecorationsEnabled(s?: SiteSettings | null): boolean {
 
 export async function fetchSettings(): Promise<SiteSettings> {
   try {
-    const res = await fetch(`${API_BASE}/api/settings`, { cache: "no-store" });
+    const res = await fetch(`${API_BASE}/api/settings`, { next: { revalidate: 30 } });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return res.json();
   } catch {

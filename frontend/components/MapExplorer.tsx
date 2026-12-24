@@ -35,6 +35,7 @@ const toLightboxPhotos = (photos: MapMarker[]): LightboxPhoto[] =>
     iso: p.iso,
     location_name: p.location,
     image_url: p.image_url,
+    thumb_url: p.thumbnail,
   }));
 
 const rowButtonClass = (active: boolean) =>

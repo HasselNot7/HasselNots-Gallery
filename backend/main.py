@@ -11,7 +11,7 @@ Base.metadata.create_all(bind=engine)
 
 
 def _ensure_visit_geo_columns() -> None:
-    """为既有 SQLite 的 visit_logs 幂等补齐访客地理字段，避免旧库升级报错。"""
+    """幂等补齐 visit_logs 地理列与高频查询索引，旧库平滑升级零停机。"""
     wanted = {
         "country": "TEXT DEFAULT ''",
         "country_code": "TEXT DEFAULT ''",
@@ -20,12 +20,24 @@ def _ensure_visit_geo_columns() -> None:
         "latitude": "REAL",
         "longitude": "REAL",
     }
+    indexes = [
+        "CREATE INDEX IF NOT EXISTS ix_visit_logs_ip_hash ON visit_logs (ip_hash)",
+        "CREATE INDEX IF NOT EXISTS ix_visit_logs_created ON visit_logs (created_at)",
+        "CREATE INDEX IF NOT EXISTS ix_photos_pub_shoot ON photos (is_published, shoot_time DESC, id DESC)",
+        "CREATE INDEX IF NOT EXISTS ix_photos_album_pub ON photos (album_id, is_published)",
+        "CREATE INDEX IF NOT EXISTS ix_photos_camera ON photos (camera_model)",
+        "CREATE INDEX IF NOT EXISTS ix_photos_lens ON photos (lens_model)",
+        "CREATE INDEX IF NOT EXISTS ix_photos_geo ON photos (is_published, latitude, longitude)",
+        "CREATE INDEX IF NOT EXISTS ix_comments_photo ON comments (photo_id)",
+        "CREATE INDEX IF NOT EXISTS ix_comments_article ON comments (article_id)",
+    ]
     with engine.begin() as conn:
         cols = {row[1] for row in conn.execute(text("PRAGMA table_info(visit_logs)")).fetchall()}
         for col, ddl in wanted.items():
             if col not in cols:
                 conn.execute(text(f"ALTER TABLE visit_logs ADD COLUMN {col} {ddl}"))
-        conn.execute(text("CREATE INDEX IF NOT EXISTS ix_visit_logs_ip_hash ON visit_logs (ip_hash)"))
+        for ddl in indexes:
+            conn.execute(text(ddl))
 
 
 _ensure_visit_geo_columns()
