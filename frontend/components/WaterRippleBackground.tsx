@@ -210,12 +210,16 @@ export default function WaterRippleBackground({ settings: s }: { settings: Rippl
     gridH = initialGrid.gh;
 
     // 全屏不透明着色器关闭 alpha 与 MSAA：消除高分屏（125%/150% DPR）或奇数尺寸下
-    // 四边 1px 透明抗锯齿缝隙导致的边缘闪烁。
-    renderer = new THREE.WebGLRenderer({
-      antialias: false,
-      powerPreference: "default",
-      alpha: false,
-    });
+    // 四边 1px 透明抗锯齿缝隙导致的边缘闪烁；WebGL 不可用时静默回退静态底色，绝不崩溃整页。
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: false,
+        powerPreference: "default",
+        alpha: false,
+      });
+    } catch {
+      return;
+    }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.25 : 2));
     renderer.setSize(width, height, false);
     const canvas = renderer.domElement;
@@ -430,7 +434,7 @@ export default function WaterRippleBackground({ settings: s }: { settings: Rippl
       ref={containerRef}
       className="fixed inset-0 overflow-hidden pointer-events-none"
       aria-hidden="true"
-      style={{ zIndex: 0, background: "#ffffff" }}
+      style={{ zIndex: 0, background: "linear-gradient(to bottom, #ffffff 35%, #f3f2ee 100%)" }}
     />
   );
 }
