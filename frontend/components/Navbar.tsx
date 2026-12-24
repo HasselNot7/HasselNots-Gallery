@@ -79,8 +79,8 @@ export default function Navbar({
       } z-50 isolate w-full border-b transition-colors duration-300 ${
         overHero
           ? lightOnDark
-            ? "border-white/15 bg-transparent"
-            : "border-primary/12 bg-transparent"
+            ? "border-white/12 bg-black/22 backdrop-blur-md"
+            : "border-primary/10 bg-white/28 backdrop-blur-md"
           : "border-border-subtle bg-white/85 backdrop-blur-xl"
       }`}
     >
