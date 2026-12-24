@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Card, Chip, SearchField, Spinner } from "@heroui/react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import { getPhotoImageUrl } from "@/lib/api-server";
+import { resolvePhotoUrl } from "@/lib/api-server";
 
 const MONO = "'JetBrains Mono', 'Noto Serif SC', monospace";
 
@@ -15,6 +16,8 @@ interface SearchPhoto {
   shoot_time: string | null;
   camera_model: string;
   location_name: string;
+  thumb_url?: string;
+  image_url?: string;
 }
 
 interface SearchArticle {
@@ -26,8 +29,11 @@ interface SearchArticle {
   created_at: string;
 }
 
-export default function SearchPage() {
-  const [q, setQ] = useState("");
+function SearchContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const initialQ = searchParams.get("q") || "";
+  const [q, setQ] = useState(initialQ);
   const [result, setResult] = useState<{
     query: string;
     photos: SearchPhoto[];
@@ -44,6 +50,10 @@ export default function SearchPage() {
   const articles = current?.articles ?? [];
 
   useEffect(() => {
+    const urlQ = (searchParams.get("q") || "").trim();
+    if (query !== urlQ) {
+      router.replace(query ? `/search?q=${encodeURIComponent(query)}` : "/search", { scroll: false });
+    }
     if (!query) return;
     const timer = setTimeout(async () => {
       try {
@@ -56,38 +66,40 @@ export default function SearchPage() {
       }
     }, 350);
     return () => clearTimeout(timer);
-  }, [query]);
+  }, [query, router, searchParams]);
 
   const total = photos.length + articles.length;
 
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar />
-      <main className="flex-1 px-4 md:px-grid-margin py-12 max-md:py-8 max-w-5xl mx-auto w-full">
-        <div className="mb-10 max-md:mb-6">
-          <h1
-            className="text-2xl md:text-3xl text-primary mb-6 uppercase"
-            style={{ fontFamily: "var(--font-sigma), 'Noto Serif SC', serif" }}
-          >
-            搜索
-          </h1>
+      <main className="flex-1 mx-auto w-full max-w-5xl px-5 py-12 md:px-14 md:py-16">
+        <header className="mb-10">
+          <div className="mb-6 border-b border-border-subtle pb-5">
+            <h1
+              className="text-2xl tracking-[0.04em] text-primary uppercase md:text-3xl"
+              style={{ fontFamily: "var(--font-display)", fontWeight: 400 }}
+            >
+              Search
+            </h1>
+          </div>
           <SearchField
             value={q}
             onChange={setQ}
-            className="w-full [&_.searchfield__group]:border-0 [&_.searchfield__group]:border-b-2 [&_.searchfield__group]:border-primary/20 [&_.searchfield__group]:bg-transparent [&_.searchfield__group]:rounded-none [&_.searchfield__group]:shadow-none [&_.searchfield__group]:px-0"
+            className="w-full [&_.searchfield__group]:rounded-xl [&_.searchfield__group]:border [&_.searchfield__group]:border-border-subtle [&_.searchfield__group]:bg-surface [&_.searchfield__group]:px-3 [&_.searchfield__group]:py-1 [&_.searchfield__group]:shadow-none focus-within:[&_.searchfield__group]:border-primary/50"
           >
             <SearchField.Group>
               <SearchField.SearchIcon />
               <SearchField.Input
-                placeholder="搜索照片、笔记、地点、相机…"
-                className="text-base md:text-lg py-2 placeholder:text-on-surface-variant/50"
-                style={{ fontFamily: "var(--font-sigma), 'Noto Serif SC', serif" }}
+                placeholder="搜索照片、笔记、地点、相机、镜头…"
+                className="text-base py-2 placeholder:text-on-surface-variant/50"
+                style={{ fontFamily: "var(--font-display)" }}
                 autoFocus
               />
               <SearchField.ClearButton />
             </SearchField.Group>
           </SearchField>
-        </div>
+        </header>
 
         {loading && (
           <div className="flex items-center gap-3 text-on-surface-variant py-8">
@@ -109,20 +121,20 @@ export default function SearchPage() {
                 <h2 className="text-label-caps text-secondary tracking-widest border-b border-primary/15 pb-2 mb-5 uppercase">
                   照片 · {photos.length}
                 </h2>
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
                   {photos.map((p) => (
                     <Link
                       key={p.id}
                       href={`/photo/${p.id}`}
-                      className="group relative aspect-square overflow-hidden border border-border-subtle bg-surface hover:border-primary/40 transition-colors rounded-lg"
+                      className="group relative aspect-square overflow-hidden rounded-xl border border-border-subtle bg-surface transition-all duration-300 hover:border-primary/40 hover:shadow-[0_10px_26px_rgba(20,20,20,0.10)]"
                     >
                       <img
-                        src={getPhotoImageUrl(p.id, true)}
+                        src={resolvePhotoUrl(p, true)}
                         alt={p.title}
                         loading="lazy"
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
                       />
-                      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent px-2 py-1.5">
+                      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent px-2.5 py-2">
                         <p className="text-metadata-sm text-white truncate">{p.title}</p>
                       </div>
                     </Link>
@@ -139,7 +151,7 @@ export default function SearchPage() {
                 <div className="space-y-3">
                   {articles.map((a) => (
                     <Link key={a.id} href={`/blog/${a.slug}`} className="block">
-                      <Card className="p-5 md:p-6 hover:border-primary/40 transition-colors">
+                      <Card className="rounded-2xl border border-border-subtle bg-surface p-5 md:p-6 shadow-none transition-colors hover:border-primary/40">
                         <h3
                           className="text-body-lg text-primary mb-1"
                           style={{ fontFamily: "var(--font-sigma), 'Noto Serif SC', serif" }}
@@ -168,13 +180,10 @@ export default function SearchPage() {
 
             {total === 0 && (
               <div className="flex flex-col items-center justify-center py-20 text-center">
-                <span className="material-symbols-outlined text-[48px] text-on-surface-variant mb-4">
+                <span className="material-symbols-outlined text-[40px] text-outline mb-3">
                   search_off
                 </span>
-                <p className="text-headline-mobile text-on-surface-variant mb-1">没有找到相关内容</p>
-                <p className="text-body-md text-on-surface-variant/70">
-                  换个关键词试试 — 地点、相机、镜头或笔记标签
-                </p>
+                <p className="text-body-md text-on-surface-variant">无匹配结果</p>
               </div>
             )}
           </>
@@ -182,13 +191,10 @@ export default function SearchPage() {
 
         {!loading && !searched && (
           <div className="flex flex-col items-center justify-center py-20 text-center">
-            <span className="material-symbols-outlined text-[48px] text-on-surface-variant mb-4">
+            <span className="material-symbols-outlined text-[40px] text-outline/70 mb-3">
               search
             </span>
-            <p className="text-body-md text-on-surface-variant">
-              输入关键词即可搜索照片与笔记
-            </p>
-            <p className="text-metadata-sm text-outline mt-2" style={{ fontFamily: MONO }}>
+            <p className="text-metadata-sm text-outline" style={{ fontFamily: MONO }}>
               标题 · 地点 · 相机 · 镜头 · 标签
             </p>
           </div>
@@ -196,5 +202,23 @@ export default function SearchPage() {
       </main>
       <Footer />
     </div>
+  );
+}
+
+export default function SearchPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex flex-col">
+          <Navbar />
+          <main className="flex-1 flex items-center justify-center">
+            <Spinner size="sm" />
+          </main>
+          <Footer />
+        </div>
+      }
+    >
+      <SearchContent />
+    </Suspense>
   );
 }

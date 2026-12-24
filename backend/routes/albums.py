@@ -6,6 +6,7 @@ from database import get_db
 from models import Album, Photo
 from schemas import AlbumOut, AlbumCreate, AlbumUpdate
 from auth import get_current_user, require_admin
+from routes.photos import photo_media_urls
 
 router = APIRouter(prefix="/api/albums", tags=["albums"])
 
@@ -25,8 +26,11 @@ def _to_out(album: Album, db: Session) -> AlbumOut:
     out = AlbumOut.model_validate(album)
     out.photo_count = len(photos)
     # 封面自动回退：cover_photo_id 为空或不属于本专辑时，用专辑内最新照片
-    if not out.cover_photo_id or not any(p.id == out.cover_photo_id for p in photos):
-        out.cover_photo_id = photos[0].id if photos else None
+    cover = next((p for p in photos if p.id == out.cover_photo_id), None)
+    if cover is None:
+        cover = photos[0] if photos else None
+        out.cover_photo_id = cover.id if cover else None
+    out.cover_thumb_url = photo_media_urls(cover)[1] if cover else ""
     return out
 
 

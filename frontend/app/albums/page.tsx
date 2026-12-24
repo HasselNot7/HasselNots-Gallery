@@ -1,6 +1,8 @@
+import Link from "next/link";
 import { fetchAlbums, getPhotoImageUrl } from "@/lib/api-server";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import Reveal from "@/components/reactbits/Reveal";
 
 export default async function AlbumsPage() {
   let albums: Awaited<ReturnType<typeof fetchAlbums>> = [];
@@ -13,52 +15,70 @@ export default async function AlbumsPage() {
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar />
-      <main className="flex-1 px-4 md:px-grid-margin py-12 max-md:py-8 max-w-7xl mx-auto w-full">
-        <div className="mb-10 max-md:mb-6">
-          <h1 className="text-headline-lg md:text-display-lg text-primary mb-2 uppercase" style={{ fontFamily: "var(--font-sigma), 'Noto Serif SC', sans-serif" }}>
+      <main className="flex-1 mx-auto w-full max-w-7xl px-5 py-12 md:px-14 md:py-16">
+        <header className="mb-12 flex flex-wrap items-baseline justify-between gap-4 border-b border-border-subtle pb-5">
+          <h1
+            className="text-2xl tracking-[0.04em] text-primary uppercase md:text-3xl"
+            style={{ fontFamily: "var(--font-display)", fontWeight: 400 }}
+          >
             Albums
           </h1>
-          <span className="text-metadata-sm text-outline" style={{ fontFamily: "'JetBrains Mono', 'Noto Serif SC', monospace" }}>
-            {albums.length} COLLECTION{albums.length === 1 ? "" : "S"}
+          <span className="text-[11px] font-mono uppercase tracking-[0.18em] text-outline">
+            {String(albums.length).padStart(2, "0")} COLLECTION{albums.length === 1 ? "" : "S"}
           </span>
-        </div>
+        </header>
 
         {albums.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-32 text-on-surface-variant">
-            <span className="material-symbols-outlined text-6xl mb-4">photo_album</span>
-            <p className="text-headline-mobile text-on-surface-variant">No albums yet</p>
+            <span className="material-symbols-outlined text-5xl mb-4 text-outline">photo_album</span>
+            <p className="text-body-md text-on-surface-variant">暂无专题相册</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {albums.map((album) => (
-              <a
-                key={album.id}
-                href={`/album/${album.slug}`}
-                className="group relative overflow-hidden border border-border-subtle bg-surface aspect-[4/3] block hover:border-primary/40 transition-all duration-500 rounded-lg shadow-[0_6px_14px_rgba(0,0,0,0.30),0_22px_52px_rgba(0,0,0,0.38)] hover:-translate-y-2 hover:shadow-[0_14px_32px_rgba(0,0,0,0.44),0_44px_88px_rgba(0,0,0,0.50)]"
-              >
-                {album.cover_photo_id ? (
-                  <img
-                    src={getPhotoImageUrl(album.cover_photo_id, true)}
-                    alt={album.title}
-                    className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                  />
-                ) : (
-                  <div className="w-full h-full bg-surface-container flex items-center justify-center">
-                    <span className="material-symbols-outlined text-5xl text-outline">photo_album</span>
+          <div className="grid grid-cols-1 gap-x-7 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+            {albums.map((album, idx) => (
+              <Reveal key={album.id} delay={(idx % 3) * 70}>
+                <Link href={`/album/${album.slug}`} className="group block">
+                  <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-border-subtle bg-surface-container-low shadow-[0_6px_14px_rgba(0,0,0,0.30),0_22px_52px_rgba(0,0,0,0.38)] transition-all duration-500 group-hover:-translate-y-2 group-hover:border-primary/35 group-hover:shadow-[0_14px_32px_rgba(0,0,0,0.44),0_44px_88px_rgba(0,0,0,0.50)]">
+                    {album.cover_photo_id ? (
+                      <img
+                        src={album.cover_thumb_url || getPhotoImageUrl(album.cover_photo_id, true)}
+                        alt={album.title}
+                        loading="lazy"
+                        className="h-full w-full object-cover transition-transform duration-1000 ease-out group-hover:scale-[1.03]"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center">
+                        <span className="material-symbols-outlined text-4xl text-outline">photo_album</span>
+                      </div>
+                    )}
                   </div>
-                )}
-                <div className="absolute inset-0 bg-gradient-to-t from-primary/90 via-primary/30 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 flex flex-col justify-end p-5">
-                  <h2 className="text-headline-lg text-white" style={{ fontFamily: "var(--font-sigma), 'Noto Serif SC', sans-serif" }}>
-                    {album.title}
-                  </h2>
-                  {album.description && (
-                    <p className="text-body-md text-mint-accent mt-1 line-clamp-2">{album.description}</p>
-                  )}
-                  <span className="text-metadata-sm text-white/70 mt-2" style={{ fontFamily: "'JetBrains Mono', 'Noto Serif SC', monospace" }}>
-                    {album.photo_count} PHOTOS
-                  </span>
-                </div>
-              </a>
+
+                  {/* 画册式底栏图注：不遮挡封面，移动端同样清晰可读 */}
+                  <div className="mt-4 flex items-baseline justify-between gap-4 border-t border-border-subtle/80 pt-3">
+                    <div className="min-w-0">
+                      <div className="flex items-baseline gap-2.5">
+                        <span className="shrink-0 text-[10px] font-mono tracking-[0.14em] text-outline">
+                          {String(idx + 1).padStart(2, "0")}
+                        </span>
+                        <h2
+                          className="truncate text-[18px] text-primary transition-opacity group-hover:opacity-70"
+                          style={{ fontFamily: "var(--font-display)" }}
+                        >
+                          {album.title}
+                        </h2>
+                      </div>
+                      {album.description && (
+                        <p className="mt-1 line-clamp-2 text-[13px] leading-6 text-on-surface-variant">
+                          {album.description}
+                        </p>
+                      )}
+                    </div>
+                    <span className="shrink-0 text-[11px] font-mono tracking-wider text-outline">
+                      {album.photo_count} 张
+                    </span>
+                  </div>
+                </Link>
+              </Reveal>
             ))}
           </div>
         )}

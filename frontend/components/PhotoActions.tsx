@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { ComponentProps, ReactElement } from "react";
 import { Button, Tooltip } from "@heroui/react";
+import PhotoFrameModal, { type FramePhoto } from "@/components/PhotoFrameModal";
 
 function Glyph({ name }: { name: string }) {
   return (
@@ -35,8 +36,17 @@ function Tip({
   );
 }
 
-export default function PhotoActions({ exifText, href }: { exifText: string; href: string }) {
+export default function PhotoActions({
+  exifText,
+  href,
+  photo,
+}: {
+  exifText: string;
+  href: string;
+  photo: FramePhoto;
+}) {
   const [note, setNote] = useState("");
+  const [frameOpen, setFrameOpen] = useState(false);
   const copyExif = async () => {
     let ok = true;
     try {
@@ -50,6 +60,21 @@ export default function PhotoActions({ exifText, href }: { exifText: string; hre
   return (
     <div className="flex shrink-0 flex-col items-end gap-1">
       <div className="flex items-center gap-1.5">
+        <Tip
+          label="生成 EXIF 展框"
+          render={(props) => (
+            <Button
+              {...(props as unknown as ComponentProps<typeof Button>)}
+              aria-label="生成 EXIF 展框"
+              isIconOnly
+              onPress={() => setFrameOpen(true)}
+              size="sm"
+              variant="outline"
+            >
+              <Glyph name="filter_frames" />
+            </Button>
+          )}
+        />
         <Tip
           label="查看原图"
           render={(props) => (
@@ -85,6 +110,7 @@ export default function PhotoActions({ exifText, href }: { exifText: string; hre
       <span aria-live="polite" className="h-4 text-[10px] text-outline">
         {note}
       </span>
+      <PhotoFrameModal photo={photo} isOpen={frameOpen} onClose={() => setFrameOpen(false)} />
     </div>
   );
 }

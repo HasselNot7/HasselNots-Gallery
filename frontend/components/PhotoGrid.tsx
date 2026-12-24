@@ -1,6 +1,6 @@
 "use client";
 
-import { Photo, getPhotoImageUrl } from "@/lib/api-server";
+import { Photo, resolvePhotoUrl } from "@/lib/api-server";
 import Reveal from "@/components/reactbits/Reveal";
 import GlareHover from "@/components/reactbits/GlareHover";
 
@@ -53,7 +53,7 @@ export default function PhotoGrid({ photos }: { photos: Photo[] }) {
           >
             <div className={`${getAspect(idx)} w-full bg-surface-dim relative overflow-hidden`}>
               <img
-                src={getPhotoImageUrl(photo.id, true)}
+                src={resolvePhotoUrl(photo, true)}
                 alt={photo.title}
                 className="w-full h-full object-cover group-hover:scale-105 transition-all duration-700 ease-out"
                 loading="lazy"

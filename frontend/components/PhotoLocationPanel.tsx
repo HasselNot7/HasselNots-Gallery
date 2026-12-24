@@ -127,16 +127,23 @@ export default function PhotoLocationPanel({
   const canReset = hasOriginal && !isPristine;
 
   return (
-    <div className="mt-16">
-      <div className="flex flex-wrap items-end justify-between gap-3 mb-6">
-        <h2 className="text-headline-mobile text-primary" style={{ fontFamily: "'JetBrains Mono', 'Noto Serif SC', monospace" }}>拍摄地点</h2>
-        <div className="flex items-center gap-3">
+    <div className="mt-14">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-3 border-b border-border-subtle pb-4">
+        <div className="flex items-baseline gap-3">
+          <h2
+            className="text-xl text-primary md:text-2xl"
+            style={{ fontFamily: "var(--font-display)", fontWeight: 400 }}
+          >
+            拍摄地点
+          </h2>
           {name && (
-            <span className="text-label-caps text-on-surface-variant flex items-center gap-1">
+            <span className="text-metadata-sm text-outline inline-flex items-center gap-1">
               <span className="material-symbols-outlined text-[14px] text-primary">location_on</span>
               {name}
             </span>
           )}
+        </div>
+        <div className="flex items-center gap-3">
           {message && <span className="text-metadata-sm text-primary">{message}</span>}
           {authed && !editing && (
             <Button
@@ -168,7 +175,7 @@ export default function PhotoLocationPanel({
       </div>
 
       {editing ? (
-        <div className="border border-primary/40 overflow-hidden rounded relative h-[320px] md:h-[400px]">
+        <div className="border border-primary/40 overflow-hidden rounded-2xl relative h-[320px] md:h-[400px]">
           <div ref={pickerRef} className="absolute inset-0">
             <LocationPicker
               initial={coords}
@@ -203,7 +210,7 @@ export default function PhotoLocationPanel({
       ) : (
         <>
           {hasLocation ? (
-            <div className="border border-border-subtle overflow-hidden rounded h-[320px] md:h-[400px] relative">
+            <div className="border border-border-subtle overflow-hidden rounded-2xl h-[320px] md:h-[400px] relative">
               <div className="absolute inset-0">
                 <DisplayMap
                   latitude={coords![0]}
@@ -216,11 +223,9 @@ export default function PhotoLocationPanel({
               </div>
             </div>
           ) : (
-            <div className="border border-dashed border-border-subtle rounded h-[200px] flex flex-col items-center justify-center text-on-surface-variant">
+            <div className="border border-dashed border-border-subtle rounded-2xl h-[180px] flex flex-col items-center justify-center text-on-surface-variant bg-surface-container-low/50">
               <span className="material-symbols-outlined text-4xl mb-2 text-outline">location_off</span>
-              <p className="text-metadata-sm text-outline uppercase">
-                {authed ? "尚无地点 — 点击「设置地点」在地图上标注" : "暂无地点数据"}
-              </p>
+              <p className="text-metadata-sm text-outline uppercase">暂无地点</p>
             </div>
           )}
         </>

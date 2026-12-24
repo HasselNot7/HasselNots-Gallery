@@ -32,7 +32,9 @@ export interface Photo {
   description: string;
   shoot_time: string | null;
   camera_model: string;
+  camera_make?: string;
   lens_model: string;
+  lens_make?: string;
   focal_length: string;
   aperture: string;
   shutter_speed: string;
@@ -48,6 +50,8 @@ export interface Photo {
   views: number;
   album_id: number | null;
   is_published: boolean;
+  image_url?: string;
+  thumb_url?: string;
   created_at: string;
   updated_at: string;
 }
@@ -58,6 +62,7 @@ export interface Album {
   title: string;
   description: string;
   cover_photo_id: number | null;
+  cover_thumb_url?: string;
   photo_count: number;
   is_published: boolean;
   created_at: string;
@@ -100,6 +105,19 @@ export function getPhotoImageUrl(id: number, thumb: boolean = false, token?: str
   const base = `${API_BASE}/api/photos/${id}/${endpoint}`;
   // <img> 标签无法携带 Authorization 头，未发布图片的受控访问走 ?token=
   return token ? `${base}?token=${encodeURIComponent(token)}` : base;
+}
+
+export function getPhotoCanvasSourceUrl(id: number, token?: string): string {
+  const base = `${API_BASE}/api/photos/${id}/canvas-source`;
+  return token ? `${base}?token=${encodeURIComponent(token)}` : base;
+}
+
+export function resolvePhotoUrl(
+  photo: { id: number; image_url?: string | null; thumb_url?: string | null },
+  thumb: boolean = false,
+): string {
+  const direct = thumb ? photo.thumb_url : photo.image_url;
+  return direct || getPhotoImageUrl(photo.id, thumb);
 }
 
 /** 后台器材表的一行（GET /api/gear）。封面只给 has_image，存储键不出后端。 */

@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useCallback, useRef, useEffect, useMemo, Fragment } from "react";
+import Link from "next/link";
 import { Spinner } from "@heroui/react";
-import { Photo, getPhotoImageUrl } from "@/lib/api-server";
+import { Photo, PhotoFilters, resolvePhotoUrl } from "@/lib/api-server";
 import Lightbox from "@/components/Lightbox";
 import Reveal from "@/components/reactbits/Reveal";
 
@@ -10,8 +11,8 @@ const PAGE_SIZE = 24;
 
 function DraggableTimeline({ entries, active, onChange }: { entries: string[]; active: string; onChange: (y: string) => void }) {
   const [dragging, setDragging] = useState(false);
-  const rowRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const tickRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
+  const railRef = useRef<HTMLDivElement>(null);
   const [cursorY, setCursorY] = useState<number | null>(null);
 
   const groups = useMemo(() => {
@@ -20,30 +21,33 @@ function DraggableTimeline({ entries, active, onChange }: { entries: string[]; a
   }, [entries]);
 
   const activeYear = active.slice(0, 4);
+  const activeGroupIdx = Math.max(
+    0,
+    groups.findIndex((g) => g.year === activeYear)
+  );
 
-  // 拖拽只按 Y 吸附到「年份」是刻意的粗粒度：同一年的月份排在同一水平行内，
-  // 共享同一段 Y 区间，纵向坐标无法在它们之间区分；月份级选择留给点击。
+  // 纵向每个年份/展开月份有独立 Y 坐标，沿左刻度拖拽可顺滑吸附到最近刻度
   const valueFromY = useCallback(
     (clientY: number) => {
-      let bestIdx = -1;
+      let bestVal = active;
       let bestDist = Infinity;
-      rowRefs.current.forEach((el, i) => {
-        if (!el) return;
+      tickRefs.current.forEach((el, val) => {
         const rect = el.getBoundingClientRect();
         const dist = Math.abs(clientY - (rect.top + rect.height / 2));
         if (dist < bestDist) {
           bestDist = dist;
-          bestIdx = i;
+          bestVal = val;
         }
       });
-      return bestIdx >= 0 ? (groups[bestIdx]?.months[0] ?? active) : active;
+      return bestVal;
     },
-    [groups, active]
+    [active]
   );
 
   const cursorFromEvent = (clientY: number) => {
-    const cr = containerRef.current?.getBoundingClientRect();
-    return cr ? clientY - cr.top : 0;
+    const cr = railRef.current?.getBoundingClientRect();
+    if (!cr) return 0;
+    return Math.max(0, Math.min(cr.height, clientY - cr.top));
   };
 
   const handlePointerDown = (e: React.PointerEvent) => {
@@ -64,121 +68,194 @@ function DraggableTimeline({ entries, active, onChange }: { entries: string[]; a
     setCursorY(null);
   };
 
+  if (groups.length === 0) return null;
+
   return (
-    <div ref={containerRef} className="relative mb-8 w-52 select-none pl-4">
-      {/* 底衬面板：压住穿过数字的水波纹；无 backdrop-blur（背景层已有一层） */}
+    <div className="relative mb-8 w-[112px] select-none py-2">
+      {/* 极轻无边框雾面托底：只保暗水纹上的对比度，不画卡片框与阴影 */}
       <div
-        aria-hidden
-        className="pointer-events-none absolute -inset-x-3 -inset-y-5 overflow-hidden rounded-xl border border-primary/[0.07] bg-white/80 shadow-[0_8px_30px_rgba(20,20,20,0.06)]"
-      >
-        {/* 描边水印年份：放在列表底部预留的 pb-14 空白区，不与文字重叠 */}
+        aria-hidden="true"
+        className="pointer-events-none absolute -inset-x-3 -inset-y-2 rounded-2xl bg-gradient-to-r from-white/75 via-white/55 to-transparent backdrop-blur-[2px]"
+      />
+
+      {/* 顶部极简基准读数：一根细橙红基准线 + YYYY · MM */}
+      <div className="relative mb-5 flex items-center gap-2 pl-1">
+        <span aria-hidden="true" className="h-[1.5px] w-3 bg-tertiary" />
         <span
-          key={activeYear}
-          className="absolute bottom-1 right-2 leading-none font-medium text-transparent"
-          style={{
-            fontFamily: "var(--font-sigma), 'Noto Serif SC', serif",
-            fontSize: 56,
-            WebkitTextStroke: "1px rgba(20,20,20,0.10)",
-            animation: "tl-rise-in 500ms cubic-bezier(0.22,1,0.36,1) both",
-          }}
+          className="text-[10px] tracking-[0.2em] text-primary/70 tabular-nums"
+          style={{ fontFamily: "'JetBrains Mono', monospace" }}
         >
-          {activeYear}
+          {active ? active.replace("-", " · ") : activeYear}
         </span>
       </div>
 
-      {/* 拖拽游标：跟随指针，松手后消失、激活态吸附到最近年份 */}
-      {dragging && cursorY !== null && (
-        <span
-          aria-hidden
-          className="absolute left-0 z-20 h-[2px] w-[14px] -translate-y-1/2 rounded-full bg-primary pointer-events-none"
-          style={{ top: cursorY }}
+      {/* 无框雕刻刻度标尺（右对齐刻度线，模拟圆柱镜筒侧视景深衰减） */}
+      <div ref={railRef} className="relative">
+        {/* 拖拽实时橙红指针 */}
+        {dragging && cursorY !== null && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute left-0 z-30 flex -translate-y-1/2 items-center"
+            style={{ top: cursorY }}
+          >
+            <span className="h-[1.5px] w-7 bg-tertiary" />
+            <span className="h-1.5 w-1.5 -ml-0.5 rounded-full bg-tertiary" />
+          </div>
+        )}
+
+        {/* 左侧刻度拖拽感应条（不遮挡右侧文字点击） */}
+        <div
+          className="absolute left-0 top-0 bottom-0 z-20 w-7 touch-none cursor-ns-resize"
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={stopDragging}
+          onPointerLeave={stopDragging}
+          onPointerCancel={stopDragging}
         />
-      )}
 
-      {/* Drag hit area：与左内边距等宽，压在年份列表之上但不吞按钮点击 */}
-      <div
-        className="absolute left-0 top-0 bottom-0 z-20 w-4 touch-none cursor-pointer"
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={stopDragging}
-        onPointerLeave={stopDragging}
-        onPointerCancel={stopDragging}
-      />
+        <div className="relative flex flex-col">
+          {groups.map((g, gi) => {
+            const isActiveYear = g.year === activeYear;
+            const firstMonth = g.months[0];
+            const isLastGroup = gi === groups.length - 1;
+            const yearDist = Math.abs(gi - activeGroupIdx);
+            // 模拟圆柱镜筒远端景深渐淡
+            const yearOpacity = isActiveYear ? 1 : Math.max(0.32, 0.72 - yearDist * 0.16);
+            const activeMonthIdx = isActiveYear ? g.months.indexOf(active) : -1;
 
-      {/* pb-14 给水印留出专属空白区 */}
-      <div className="relative flex flex-col gap-7 pb-14">
-        {groups.map((g, gi) => {
-          const isActiveYear = g.year === activeYear;
-          return (
-            <div
-              key={g.year}
-              ref={(el) => {
-                rowRefs.current[gi] = el;
-              }}
-              className="group relative"
-            >
-              {/* Year label + month count */}
-              <button
-                onClick={() => g.months[0] && onChange(g.months[0])}
-                aria-current={isActiveYear ? "true" : undefined}
-                className="flex items-baseline gap-2 text-left"
-                style={{ fontFamily: "var(--font-sigma), 'Noto Serif SC', serif" }}
-              >
-                <span
-                  className={`leading-none tracking-tight transition-all duration-300 ${
-                    isActiveYear
-                      ? "text-[30px] font-medium text-primary"
-                      : "text-lg text-primary/45 group-hover:translate-x-0.5 group-hover:text-primary"
-                  }`}
+            return (
+              <div key={g.year} className="relative">
+                {/* 年份主刻度 */}
+                <button
+                  type="button"
+                  ref={(el) => {
+                    if (!firstMonth) return;
+                    if (el && !isActiveYear) tickRefs.current.set(firstMonth, el);
+                    else if (!isActiveYear) tickRefs.current.delete(firstMonth);
+                  }}
+                  onClick={() => firstMonth && onChange(firstMonth)}
+                  aria-current={isActiveYear ? "true" : undefined}
+                  style={{ opacity: yearOpacity }}
+                  className="group flex h-7 w-full items-center gap-3 text-left transition-opacity duration-300 hover:!opacity-100 cursor-pointer"
                 >
-                  {g.year}
-                </span>
-                <span
-                  className={`text-[9px] tracking-[0.2em] transition-opacity duration-300 ${
-                    isActiveYear ? "text-outline opacity-100" : "text-outline opacity-0 group-hover:opacity-70"
-                  }`}
-                  style={{ fontFamily: "'JetBrains Mono', monospace" }}
-                >
-                  ×{String(g.months.length).padStart(2, "0")}
-                </span>
-              </button>
-
-              {/* Months：固定 4 列，多出换行；激活切换时重挂载以播放交错入场 */}
-              <div
-                key={isActiveYear ? `${g.year}-on` : `${g.year}-off`}
-                className={`grid grid-cols-4 transition-all duration-300 ${
-                  isActiveYear ? "mt-3 gap-x-1 gap-y-1.5" : "mt-2 gap-x-2.5 gap-y-1"
-                }`}
-                style={{ fontFamily: "'JetBrains Mono', 'Noto Serif SC', monospace" }}
-              >
-                {g.months.map((m, mi) => {
-                  const isActive = m === active;
-                  return (
-                    <button
-                      key={m}
-                      onClick={() => onChange(m)}
-                      aria-current={isActive ? "date" : undefined}
-                      style={
+                  {/* 右对齐的刻度槽（固定 24px 宽，所有长短刻度右端对齐同一基准线） */}
+                  <span aria-hidden="true" className="flex w-6 shrink-0 justify-end">
+                    <span
+                      className={`block transition-all duration-300 ${
                         isActiveYear
-                          ? { animation: `tl-rise-in 360ms ${mi * 30}ms cubic-bezier(0.22,1,0.36,1) both` }
-                          : undefined
-                      }
-                      className={`rounded-full leading-none tabular-nums transition-all duration-200 ${
-                        isActive
-                          ? "bg-primary px-2.5 py-[5px] text-[10px] font-bold tracking-widest text-white shadow-[0_3px_10px_rgba(20,20,20,0.25)]"
-                          : isActiveYear
-                            ? "px-2.5 py-[5px] text-[10px] tracking-widest text-on-surface-variant hover:bg-primary/[0.06] hover:text-primary"
-                            : "px-0 py-[2px] text-[9px] tracking-wider text-outline/70 hover:text-primary"
+                          ? "h-[1.5px] w-6 bg-primary"
+                          : "h-px w-3.5 bg-primary/45 group-hover:w-6 group-hover:bg-primary"
                       }`}
-                    >
-                      {m.slice(5)}
-                    </button>
-                  );
-                })}
+                    />
+                  </span>
+                  <span
+                    className={`leading-none tabular-nums transition-all duration-300 ${
+                      isActiveYear
+                        ? "text-[26px] font-normal tracking-[-0.02em] text-primary"
+                        : "text-[13px] tracking-[0.06em] text-primary/75 group-hover:text-primary"
+                    }`}
+                    style={{
+                      fontFamily: isActiveYear
+                        ? "var(--font-display)"
+                        : "'JetBrains Mono', monospace",
+                    }}
+                  >
+                    {g.year}
+                  </span>
+                </button>
+
+                {/* 仅展开当前年份的细分月份刻度 */}
+                {isActiveYear && (
+                  <div
+                    key={`${g.year}-months`}
+                    className="my-2 flex flex-col"
+                    style={{ fontFamily: "'JetBrains Mono', monospace" }}
+                  >
+                    {g.months.map((m, mi) => {
+                      const isActiveMonth = m === active;
+                      const isLastMonth = mi === g.months.length - 1;
+                      const mDist = activeMonthIdx >= 0 ? Math.abs(mi - activeMonthIdx) : 0;
+                      const mOpacity = isActiveMonth ? 1 : Math.max(0.35, 0.78 - mDist * 0.1);
+
+                      return (
+                        <div key={m}>
+                          <button
+                            type="button"
+                            ref={(el) => {
+                              if (el) tickRefs.current.set(m, el);
+                              else tickRefs.current.delete(m);
+                            }}
+                            onClick={() => onChange(m)}
+                            aria-current={isActiveMonth ? "date" : undefined}
+                            style={{
+                              opacity: mOpacity,
+                              animation: `tl-rise-in 240ms ${mi * 16}ms cubic-bezier(0.22,1,0.36,1) both`,
+                            }}
+                            className="group flex h-[22px] w-full items-center gap-3 text-left transition-opacity duration-200 hover:!opacity-100 cursor-pointer"
+                          >
+                            <span aria-hidden="true" className="flex w-6 shrink-0 items-center justify-end">
+                              {isActiveMonth && !dragging ? (
+                                <>
+                                  <span className="block h-[1.5px] w-6 bg-tertiary" />
+                                  <span className="block h-1 w-1 -ml-0.5 rounded-full bg-tertiary" />
+                                </>
+                              ) : (
+                                <span
+                                  className={`block transition-all duration-200 ${
+                                    isActiveMonth
+                                      ? "h-[1.5px] w-5 bg-tertiary"
+                                      : "h-px w-2.5 bg-primary/35 group-hover:w-4 group-hover:bg-primary/80"
+                                  }`}
+                                />
+                              )}
+                            </span>
+
+                            <span
+                              className={`leading-none tabular-nums tracking-[0.12em] transition-colors ${
+                                isActiveMonth
+                                  ? "text-[13px] font-semibold text-primary"
+                                  : "text-[11px] text-primary/70 group-hover:text-primary"
+                              }`}
+                            >
+                              {m.slice(5)}
+                            </span>
+                          </button>
+
+                          {/* 月份间两格极细游标分度线 */}
+                          {!isLastMonth && (
+                            <div aria-hidden="true" className="pointer-events-none flex flex-col gap-[3px] py-[2px]">
+                              <span className="flex w-6 justify-end">
+                                <span className="block h-px w-1.5 bg-primary/15" />
+                              </span>
+                              <span className="flex w-6 justify-end">
+                                <span className="block h-px w-1 bg-primary/12" />
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* 年份间 3 格连续微刻度（右对齐，保持连续光学分度质感） */}
+                {!isLastGroup && (
+                  <div aria-hidden="true" className="pointer-events-none flex flex-col gap-[5px] py-1.5">
+                    <span className="flex w-6 justify-end">
+                      <span className="block h-px w-1.5 bg-primary/15" />
+                    </span>
+                    <span className="flex w-6 justify-end">
+                      <span className="block h-px w-2.5 bg-primary/22" />
+                    </span>
+                    <span className="flex w-6 justify-end">
+                      <span className="block h-px w-1.5 bg-primary/15" />
+                    </span>
+                  </div>
+                )}
               </div>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
       </div>
     </div>
   );
@@ -205,11 +282,21 @@ export default function GallerySection({
   initialPhotos,
   initialTotal,
   initialYears = [],
+  filters,
 }: {
   initialPhotos: Photo[];
   initialTotal: number;
   initialYears?: string[];
+  filters?: PhotoFilters;
 }) {
+  const filterCamera = filters?.camera;
+  const filterLens = filters?.lens;
+  const filterLocation = filters?.location;
+  const activeFilters = [
+    filterCamera ? { key: "camera", label: "机身", value: filterCamera } : null,
+    filterLens ? { key: "lens", label: "镜头", value: filterLens } : null,
+    filterLocation ? { key: "location", label: "地点", value: filterLocation } : null,
+  ].filter((x): x is { key: string; label: string; value: string } => x !== null);
   const [photos, setPhotos] = useState<Photo[]>(initialPhotos);
   const [total, setTotal] = useState(initialTotal);
   const yearOf = (p: Photo) => (p.shoot_time ? p.shoot_time.slice(0, 7) : "");
@@ -251,7 +338,15 @@ export default function GallerySection({
     loadingRef.current = true;
     setLoadingMore(true);
     try {
-      const res = await fetch(`/api/photos?published_only=true&skip=${photosRef.current.length}&limit=${PAGE_SIZE}`);
+      const params = new URLSearchParams({
+        published_only: "true",
+        skip: String(photosRef.current.length),
+        limit: String(PAGE_SIZE),
+      });
+      if (filterCamera) params.set("camera", filterCamera);
+      if (filterLens) params.set("lens", filterLens);
+      if (filterLocation) params.set("location", filterLocation);
+      const res = await fetch(`/api/photos?${params.toString()}`);
       const data = await res.json();
       setPhotos((prev) => {
         const seen = new Set(prev.map((p) => p.id));
@@ -267,7 +362,7 @@ export default function GallerySection({
       loadingRef.current = false;
       setLoadingMore(false);
     }
-  }, []);
+  }, [filterCamera, filterLens, filterLocation]);
 
   const jumpTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // 程序化跳转期间抑制滚动联动，避免激活态沿滚动路径乱跳；滚动静默后恢复
@@ -358,13 +453,36 @@ export default function GallerySection({
 
   return (
     <>
-      <div className="flex items-center justify-end mb-6">
-        <span className="text-label-caps text-outline" style={{ fontFamily: "var(--font-sigma)", fontWeight: 500 }}>SORTED BY SHOOT DATE</span>
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
+          {activeFilters.map((f) => (
+            <span
+              key={f.key}
+              className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-white/85 px-3 py-1 text-metadata-sm text-primary shadow-sm"
+              style={{ fontFamily: "'JetBrains Mono', 'Noto Serif SC', monospace" }}
+            >
+              <span className="text-[10px] uppercase tracking-wider text-outline">{f.label}</span>
+              <span className="truncate max-w-[260px] font-medium">{f.value}</span>
+              <span className="text-[10px] text-outline">· {total} 张</span>
+            </span>
+          ))}
+          {activeFilters.length > 0 && (
+            <Link
+              href="/gallery"
+              className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-surface px-2.5 py-1 text-metadata-sm text-on-surface-variant transition-colors hover:border-primary/40 hover:text-primary"
+              style={{ fontFamily: "'JetBrains Mono', 'Noto Serif SC', monospace" }}
+            >
+              <span aria-hidden="true" className="material-symbols-outlined text-[14px]">close</span>
+              清除筛选
+            </Link>
+          )}
+        </div>
+        <span className="text-label-caps text-outline ml-auto" style={{ fontFamily: "var(--font-sigma)", fontWeight: 500 }}>SORTED BY SHOOT DATE</span>
       </div>
 
-      <div className="flex flex-col md:flex-row md:gap-12 md:items-start">
-        {/* 桌面端：左侧竖向时间线 */}
-        <div className="hidden md:block flex-shrink-0 md:sticky md:top-28 md:pt-2">
+      <div className="flex flex-col md:flex-row md:gap-8 md:items-start">
+        {/* 桌面端：左侧镜头对焦刻度尺 */}
+        <div className="hidden md:block flex-shrink-0 md:sticky md:top-28">
           <DraggableTimeline entries={years} active={activeYear} onChange={jumpToYear} />
         </div>
 
@@ -399,10 +517,10 @@ export default function GallerySection({
                             key={photo.id}
                             data-year={year}
                             onClick={() => setLightboxIndex(idx)}
-                            className="group relative overflow-hidden rounded-lg border border-border-subtle bg-surface block w-full shadow-[0_6px_14px_rgba(0,0,0,0.30),0_22px_52px_rgba(0,0,0,0.38)] transition-all duration-500 ease-out hover:-translate-y-2 hover:shadow-[0_14px_32px_rgba(0,0,0,0.44),0_44px_88px_rgba(0,0,0,0.50)] scroll-mt-40 text-left cursor-pointer"
+                            className="group relative overflow-hidden rounded-xl border border-border-subtle bg-surface block w-full shadow-[0_6px_14px_rgba(0,0,0,0.30),0_22px_52px_rgba(0,0,0,0.38)] transition-all duration-500 ease-out hover:-translate-y-2 hover:border-primary/30 hover:shadow-[0_14px_32px_rgba(0,0,0,0.44),0_44px_88px_rgba(0,0,0,0.50)] scroll-mt-40 text-left cursor-pointer"
                           >
                             <div
-                              className="relative w-full overflow-hidden rounded-lg bg-surface-dim"
+                              className="relative w-full overflow-hidden rounded-xl bg-surface-container-low"
                               style={{
                                 aspectRatio: photo.image_width && photo.image_height
                                   ? `${photo.image_width} / ${photo.image_height}`
@@ -410,20 +528,21 @@ export default function GallerySection({
                               }}
                             >
                               <img
-                                src={getPhotoImageUrl(photo.id, true)}
+                                src={resolvePhotoUrl(photo, true)}
                                 alt={photo.title}
-                                className="absolute inset-0 w-full h-full object-cover transition-all duration-700 ease-out"
+                                className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
                                 loading="lazy"
                               />
-                              <div className="absolute inset-0 bg-primary/60 backdrop-blur-md opacity-0 group-hover:opacity-100 transition-opacity duration-500 flex flex-col justify-end p-4 pb-2">
-                                <span className="text-label-caps text-white text-[10px]">CAPTURE DATE</span>
-                                <span className="text-metadata-sm text-white text-[11px]">
+                              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 flex flex-col justify-end p-4">
+                                <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-white/75">
                                   {formatDate(photo.shoot_time)}
-                                  {photo.shoot_time && ` // ${formatTime(photo.shoot_time)}`}
+                                  {photo.shoot_time && ` · ${formatTime(photo.shoot_time)}`}
                                 </span>
-                                <div className="mt-3 border-t border-white/20 pt-3 flex justify-between items-center">
-                                  <span className="text-[16px] font-medium text-white leading-tight">{photo.title || "Untitled"}</span>
-                                  <span className="material-symbols-outlined text-white text-[18px]">open_in_full</span>
+                                <div className="mt-1.5 flex items-center justify-between gap-2">
+                                  <span className="truncate text-[15px] font-medium text-white leading-tight" style={{ fontFamily: "var(--font-display)" }}>
+                                    {photo.title || "Untitled"}
+                                  </span>
+                                  <span className="material-symbols-outlined shrink-0 text-white/90 text-[16px]">open_in_full</span>
                                 </div>
                               </div>
                             </div>

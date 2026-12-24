@@ -1,22 +1,21 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Chip, ProgressBar } from "@heroui/react";
+import { useEffect, useId, useState } from "react";
+import Link from "next/link";
+import { Chip } from "@heroui/react";
 import { EquipmentStat } from "@/lib/api-server";
 
 const MONO = "'JetBrains Mono', 'Noto Serif SC', monospace";
+const EMBER = "#d3542e";
 
-/**
- * HeroUI v3 没有图表组件（对照 node_modules/@heroui/react/dist/components 全表确认），
- * 所以图表自绘：SVG + 主题变量，容器/胶囊/进度条仍用 HeroUI。
- * 全站是黑白灰，配色就按扇区序号从深到浅排灰阶，不引入第三种颜色。
- */
+/** 黑白灰高阶色板：从墨黑过渡到柔和银灰，保证相邻扇区对比清晰 */
 export function tone(index: number, count: number): string {
-  const lightness = count <= 1 ? 12 : 12 + (index * 62) / (count - 1);
+  if (count <= 1) return "#141414";
+  const lightness = 10 + (index * 64) / (count - 1);
   return `hsl(0 0% ${lightness.toFixed(1)}%)`;
 }
 
-/** 挂载后才给目标值，让柱子/环形有一次从 0 长出来的过渡 */
+/** 挂载后才给目标值，让柱子/环形/曲线有一次丝滑入场 */
 function useMounted(): boolean {
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
@@ -26,99 +25,204 @@ function useMounted(): boolean {
   return mounted;
 }
 
+/**
+ * 光学镜头光圈环风格的交互式环形图：
+ * 外圈带 36 格精密分度刻度，悬停任意扇区或图例行时联动高亮并切换中心读数。
+ */
 export function DonutChart({ data, unit = "张" }: { data: EquipmentStat[]; unit?: string }) {
   const entries = data.filter((d) => d.count > 0);
   const total = entries.reduce((sum, d) => sum + d.count, 0);
   const mounted = useMounted();
+  const [activeIdx, setActiveIdx] = useState<number | null>(null);
   if (!total) return null;
 
-  const size = 168;
-  const thickness = 20;
-  const radius = (size - thickness) / 2;
+  const size = 196;
+  const cx = size / 2;
+  const cy = size / 2;
+  const thickness = 16;
+  const radius = 68;
+  const tickOuter = 88;
   const circumference = 2 * Math.PI * radius;
-  // 每段的起点 = 它之前所有段占比之和。用 slice+reduce 现算而不是累加变量：
-  // 渲染期改局部变量会被 react-hooks/immutability 判成「渲染后仍被改写的状态」。
+
   const segments = entries.map((d, i) => {
     const before = entries.slice(0, i).reduce((sum, x) => sum + x.count, 0) / total;
     const frac = d.count / total;
+    const gapPx = entries.length > 1 ? 3 : 0;
+    const dash = Math.max(frac * circumference - gapPx, 1);
     return {
+      index: i,
       key: d.name,
-      // 段间留 2px 缝，否则相邻同色灰阶会糊成一整圈看不出分界
-      dash: Math.max(frac * circumference - 2, 0.6),
-      gap: circumference - Math.max(frac * circumference - 2, 0.6),
+      count: d.count,
+      pct: Math.round((d.count / total) * 100),
+      dash,
+      gap: circumference - dash,
       offset: -before * circumference,
       color: tone(i, entries.length),
     };
   });
 
+  const active = activeIdx !== null ? segments[activeIdx] : null;
+  const ticks = Array.from({ length: 36 }, (_, i) => i * 10);
+
   return (
-    <div className="flex items-center gap-5 max-md:flex-col max-md:gap-3">
-      <svg
-        viewBox={`0 0 ${size} ${size}`}
-        className="shrink-0"
-        style={{ width: size, height: size }}
-        role="img"
-        aria-label={`占比环形图，共 ${total} ${unit}`}
-      >
-        <g transform={`rotate(-90 ${size / 2} ${size / 2})`}>
-          {segments.map((s) => (
-            <circle
+    <div className="flex items-center gap-7 max-md:flex-col max-md:gap-5">
+      <div className="relative shrink-0" style={{ width: size, height: size }}>
+        <svg
+          viewBox={`0 0 ${size} ${size}`}
+          className="h-full w-full overflow-visible"
+          role="img"
+          aria-label={`占比环形图，共 ${total} ${unit}`}
+        >
+          {/* 外圈光学精密刻度环 */}
+          <g aria-hidden="true">
+            {ticks.map((deg, idx) => {
+              const isMajor = idx % 3 === 0;
+              const rad = ((deg - 90) * Math.PI) / 180;
+              const r1 = tickOuter - (isMajor ? 5 : 2.5);
+              const r2 = tickOuter;
+              return (
+                <line
+                  key={deg}
+                  x1={cx + Math.cos(rad) * r1}
+                  y1={cy + Math.sin(rad) * r1}
+                  x2={cx + Math.cos(rad) * r2}
+                  y2={cy + Math.sin(rad) * r2}
+                  stroke="currentColor"
+                  strokeWidth={isMajor ? 1.1 : 0.7}
+                  className={isMajor ? "text-primary/25" : "text-primary/12"}
+                />
+              );
+            })}
+          </g>
+
+          {/* 内圈细线轨道 */}
+          <circle
+            cx={cx}
+            cy={cy}
+            r={radius - thickness / 2 - 5}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={0.75}
+            strokeDasharray="2 3"
+            className="text-primary/15"
+          />
+
+          {/* 底层灰轨 */}
+          <circle
+            cx={cx}
+            cy={cy}
+            r={radius}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={thickness}
+            className="text-primary/[0.04]"
+          />
+
+          {/* 数据扇区 */}
+          <g transform={`rotate(-90 ${cx} ${cy})`}>
+            {segments.map((s) => {
+              const isFocused = activeIdx === s.index;
+              const dimmed = activeIdx !== null && !isFocused;
+              return (
+                <circle
+                  key={s.key}
+                  cx={cx}
+                  cy={cy}
+                  r={radius}
+                  fill="none"
+                  stroke={isFocused ? EMBER : s.color}
+                  strokeWidth={isFocused ? thickness + 3 : thickness}
+                  strokeDasharray={`${mounted ? s.dash : 0} ${s.gap}`}
+                  strokeDashoffset={s.offset}
+                  opacity={dimmed ? 0.28 : 1}
+                  className="cursor-pointer transition-all duration-300 ease-out"
+                  style={{ transitionProperty: "stroke-dasharray, stroke-width, opacity, stroke" }}
+                  onMouseEnter={() => setActiveIdx(s.index)}
+                  onMouseLeave={() => setActiveIdx(null)}
+                />
+              );
+            })}
+          </g>
+
+          {/* 中心实时读数 */}
+          <text
+            x={cx}
+            y={cy - 4}
+            textAnchor="middle"
+            dominantBaseline="central"
+            className="fill-primary tabular-nums"
+            style={{ fontFamily: MONO, fontSize: active ? 24 : 26, fontWeight: 500 }}
+          >
+            {active ? `${active.pct}%` : total}
+          </text>
+          <text
+            x={cx}
+            y={cy + 18}
+            textAnchor="middle"
+            dominantBaseline="central"
+            className={active ? "fill-primary/80" : "fill-outline"}
+            style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.08em" }}
+          >
+            {active
+              ? (active.key.length > 10 ? `${active.key.slice(0, 9)}…` : active.key)
+              : unit.toUpperCase()}
+          </text>
+        </svg>
+      </div>
+
+      {/* 右侧精密图例列表（带细微比例条与双向悬停高亮） */}
+      <ul className="w-full flex-1 space-y-2.5">
+        {segments.map((s) => {
+          const isFocused = activeIdx === s.index;
+          const dimmed = activeIdx !== null && !isFocused;
+          return (
+            <li
               key={s.key}
-              cx={size / 2}
-              cy={size / 2}
-              r={radius}
-              fill="none"
-              stroke={s.color}
-              strokeWidth={thickness}
-              strokeDasharray={`${mounted ? s.dash : 0} ${s.gap}`}
-              strokeDashoffset={s.offset}
-              style={{ transition: "stroke-dasharray 900ms ease-out" }}
-            />
-          ))}
-        </g>
-        <text
-          x="50%"
-          y="50%"
-          textAnchor="middle"
-          dominantBaseline="central"
-          className="fill-primary"
-          style={{ fontFamily: MONO, fontSize: 26, fontWeight: 500 }}
-        >
-          {total}
-        </text>
-        <text
-          x="50%"
-          y="50%"
-          dy={18}
-          textAnchor="middle"
-          dominantBaseline="central"
-          className="fill-outline"
-          style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.1em" }}
-        >
-          {unit.toUpperCase()}
-        </text>
-      </svg>
-      {/* 数值同时写成文字：读屏拿不到 SVG 的弧长 */}
-      <ul className="flex-1 w-full space-y-1.5">
-        {entries.map((d, i) => (
-          <li key={d.name} className="flex items-center gap-2 text-body-md">
-            <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: tone(i, entries.length) }} />
-            <span className="min-w-0 flex-1 truncate text-primary" title={d.name}>
-              {d.name}
-            </span>
-            <span className="text-metadata-sm tabular-nums text-outline" style={{ fontFamily: MONO }}>
-              {d.count} · {Math.round((d.count / total) * 100)}%
-            </span>
-          </li>
-        ))}
+              onMouseEnter={() => setActiveIdx(s.index)}
+              onMouseLeave={() => setActiveIdx(null)}
+              className={`group cursor-default rounded-lg px-2 py-1 transition-all duration-200 ${
+                isFocused ? "bg-primary/[0.04]" : ""
+              } ${dimmed ? "opacity-45" : "opacity-100"}`}
+            >
+              <div className="flex items-center gap-2.5 text-[13px]">
+                <span
+                  className="h-2 w-2 shrink-0 rounded-full transition-colors duration-200"
+                  style={{ background: isFocused ? EMBER : s.color }}
+                />
+                <span className="min-w-0 flex-1 truncate font-medium text-primary" title={s.key}>
+                  {s.key}
+                </span>
+                <span className="shrink-0 text-[11px] tabular-nums text-on-surface-variant" style={{ fontFamily: MONO }}>
+                  {s.count}
+                </span>
+                <span className="w-9 shrink-0 text-right text-[11px] tabular-nums text-outline" style={{ fontFamily: MONO }}>
+                  {s.pct}%
+                </span>
+              </div>
+              <div className="mt-1.5 h-[2px] w-full overflow-hidden rounded-full bg-primary/[0.06]">
+                <div
+                  className="h-full rounded-full transition-all duration-700 ease-out"
+                  style={{
+                    width: mounted ? `${Math.max(s.pct, 2)}%` : "0%",
+                    background: isFocused ? EMBER : s.color,
+                  }}
+                />
+              </div>
+            </li>
+          );
+        })}
       </ul>
     </div>
   );
 }
 
+/**
+ * 精密直方柱图：
+ * 水平虚线参考网格 + 峰值 Ember 顶标 + 悬停聚焦并显示顶部实时读数。
+ */
 export function ColumnChart({
   data,
-  height = 150,
+  height = 164,
   unit = "张",
 }: {
   data: EquipmentStat[];
@@ -126,40 +230,316 @@ export function ColumnChart({
   unit?: string;
 }) {
   const max = Math.max(...data.map((d) => d.count), 1);
+  const total = data.reduce((sum, d) => sum + d.count, 0);
+  const peakIdx = data.reduce((best, d, i) => (d.count > (data[best]?.count ?? -1) ? i : best), 0);
   const mounted = useMounted();
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+
+  const focusedIdx = hoveredIdx ?? (data[peakIdx]?.count > 0 ? peakIdx : null);
+  const focused = focusedIdx !== null ? data[focusedIdx] : null;
+  const focusedPct = focused && total > 0 ? Math.round((focused.count / total) * 100) : 0;
+
   return (
-    <div>
-      <div className="flex items-end gap-1.5 md:gap-2" style={{ height }}>
-        {data.map((d) => (
-          <div key={d.name} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1">
+    <div className="flex flex-col">
+      {/* 顶部微型精密读数条：默认标出峰值档，悬停时实时跟随 */}
+      <div className="mb-3 flex h-5 items-center justify-between gap-2 text-[11px]" style={{ fontFamily: MONO }}>
+        {focused && focused.count > 0 ? (
+          <div className="flex items-center gap-2 min-w-0">
             <span
-              className="text-metadata-sm tabular-nums text-outline"
-              style={{ fontFamily: MONO, minHeight: 14 }}
-            >
-              {d.count > 0 ? d.count : ""}
-            </span>
-            <div
-              className="w-full rounded-t-sm bg-primary"
-              title={`${d.name}：${d.count} ${unit}`}
-              style={{
-                height: mounted ? `${(d.count / max) * 100}%` : "0%",
-                minHeight: d.count > 0 ? 3 : 0,
-                opacity: 0.55 + 0.45 * (d.count / max),
-                transition: "height 800ms cubic-bezier(.22,1,.36,1)",
-              }}
+              aria-hidden="true"
+              className="h-1.5 w-1.5 shrink-0 rounded-full"
+              style={{ background: hoveredIdx !== null || focusedIdx === peakIdx ? EMBER : "#141414" }}
             />
+            <span className="truncate font-medium text-primary">{focused.name}</span>
+            <span className="text-outline">·</span>
+            <span className="tabular-nums text-primary">{focused.count} {unit}</span>
+            <span className="tabular-nums text-outline">({focusedPct}%)</span>
           </div>
-        ))}
+        ) : (
+          <span />
+        )}
+        <span className="shrink-0 text-[10px] uppercase tracking-wider text-outline/75">
+          {hoveredIdx !== null ? "SELECTED" : "PEAK"}
+        </span>
       </div>
-      <div className="mt-1.5 flex gap-1.5 border-t border-border-subtle pt-2 md:gap-2">
-        {data.map((d) => (
+
+      {/* 柱状绘图区 + 水平参考虚线 */}
+      <div className="relative" style={{ height }}>
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 flex flex-col justify-between">
+          {[0, 1, 2, 3].map((line) => (
+            <div
+              key={line}
+              className={line === 3 ? "border-b border-primary/15" : "border-b border-dashed border-primary/[0.08]"}
+            />
+          ))}
+        </div>
+
+        <div className="relative z-10 flex h-full items-end gap-1.5 md:gap-2.5">
+          {data.map((d, i) => {
+            const ratio = d.count / max;
+            const isPeak = i === peakIdx && d.count > 0;
+            const isHovered = hoveredIdx === i;
+            const dimmed = hoveredIdx !== null && !isHovered;
+            const pctHeight = d.count > 0 ? Math.max(ratio * 100, 3) : 0;
+
+            return (
+              <div
+                key={d.name}
+                onMouseEnter={() => setHoveredIdx(i)}
+                onMouseLeave={() => setHoveredIdx(null)}
+                className="group relative flex h-full min-w-0 flex-1 flex-col items-center justify-end cursor-default"
+              >
+                <span
+                  className={`mb-1 text-[10px] tabular-nums transition-all duration-200 ${
+                    isHovered || isPeak
+                      ? "font-semibold text-primary opacity-100"
+                      : "text-outline opacity-75 group-hover:opacity-100"
+                  }`}
+                  style={{ fontFamily: MONO, minHeight: 14 }}
+                >
+                  {d.count > 0 ? d.count : ""}
+                </span>
+
+                <div
+                  className="relative w-full max-w-[34px] overflow-hidden rounded-t-[5px] transition-all duration-500 ease-out"
+                  style={{
+                    height: mounted ? `${pctHeight}%` : "0%",
+                    opacity: dimmed ? 0.25 : 1,
+                    background: isHovered
+                      ? "linear-gradient(180deg, #141414 0%, #3d3d3d 100%)"
+                      : isPeak
+                        ? "linear-gradient(180deg, #141414 0%, #444444 100%)"
+                        : `linear-gradient(180deg, rgba(20,20,20,${(0.32 + 0.52 * ratio).toFixed(2)}) 0%, rgba(20,20,20,${(0.14 + 0.26 * ratio).toFixed(2)}) 100%)`,
+                  }}
+                >
+                  {(isPeak || isHovered) && d.count > 0 && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-0 top-0 h-[2.5px]"
+                      style={{ background: EMBER }}
+                    />
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* 横轴刻度标签 */}
+      <div className="mt-2 flex gap-1.5 md:gap-2.5">
+        {data.map((d, i) => {
+          const isHighlighted = hoveredIdx === i || (hoveredIdx === null && i === peakIdx && d.count > 0);
+          return (
+            <span
+              key={d.name}
+              onMouseEnter={() => setHoveredIdx(i)}
+              onMouseLeave={() => setHoveredIdx(null)}
+              className={`min-w-0 flex-1 break-words text-center text-[9px] leading-tight transition-colors md:text-[10px] ${
+                isHighlighted ? "font-semibold text-primary" : "text-outline"
+              }`}
+              style={{ fontFamily: MONO }}
+              title={d.name}
+            >
+              {d.name}
+            </span>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * 逐年产出平滑面积曲线图（替代重复的柱图，更有刊物与仪器质感）
+ */
+export function AreaTrendChart({
+  data,
+  height = 178,
+  unit = "张",
+}: {
+  data: EquipmentStat[];
+  height?: number;
+  unit?: string;
+}) {
+  const gradId = useId();
+  const mounted = useMounted();
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+
+  if (data.length === 0) return null;
+  if (data.length === 1) return <ColumnChart data={data} height={height} unit={unit} />;
+
+  const max = Math.max(...data.map((d) => d.count), 1);
+  const peakIdx = data.reduce((best, d, i) => (d.count > (data[best]?.count ?? -1) ? i : best), 0);
+  const W = 440;
+  const H = 148;
+  const padX = 24;
+  const padTop = 18;
+  const padBottom = 10;
+  const plotW = W - padX * 2;
+  const plotH = H - padTop - padBottom;
+
+  const pts = data.map((d, i) => {
+    const x = padX + (plotW * i) / (data.length - 1);
+    const y = padTop + plotH * (1 - d.count / max);
+    return { x, y, ...d, index: i };
+  });
+
+  // 平滑三次贝塞尔（Catmull-Rom 转 Cubic Bezier，带防过冲钳位）
+  const linePath = pts.reduce((acc, p, i) => {
+    if (i === 0) return `M ${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
+    const prev = pts[i - 1];
+    const cx = (prev.x + p.x) / 2;
+    return `${acc} C ${cx.toFixed(1)} ${prev.y.toFixed(1)}, ${cx.toFixed(1)} ${p.y.toFixed(1)}, ${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
+  }, "");
+
+  const baselineY = padTop + plotH;
+  const areaPath = `${linePath} L ${pts[pts.length - 1].x.toFixed(1)} ${baselineY.toFixed(1)} L ${pts[0].x.toFixed(1)} ${baselineY.toFixed(1)} Z`;
+
+  const focusedIdx = hoveredIdx ?? peakIdx;
+  const focused = pts[focusedIdx];
+
+  return (
+    <div className="flex flex-col">
+      <div className="mb-2 flex h-5 items-center justify-between gap-2 text-[11px]" style={{ fontFamily: MONO }}>
+        {focused && (
+          <div className="flex items-center gap-2">
+            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full" style={{ background: EMBER }} />
+            <span className="font-medium text-primary">{focused.name}</span>
+            <span className="text-outline">·</span>
+            <span className="tabular-nums text-primary">{focused.count} {unit}</span>
+          </div>
+        )}
+        <span className="text-[10px] uppercase tracking-wider text-outline/75">
+          {hoveredIdx !== null ? "SELECTED" : "PEAK YEAR"}
+        </span>
+      </div>
+
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        className="w-full overflow-visible"
+        style={{ height }}
+        role="img"
+        aria-label="逐年出片趋势图"
+      >
+        <defs>
+          <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#141414" stopOpacity="0.18" />
+            <stop offset="100%" stopColor="#141414" stopOpacity="0.01" />
+          </linearGradient>
+        </defs>
+
+        {/* 参考横线 */}
+        {[0, 0.33, 0.66, 1].map((frac, idx) => {
+          const y = padTop + plotH * frac;
+          return (
+            <line
+              key={idx}
+              x1={padX}
+              y1={y}
+              x2={W - padX}
+              y2={y}
+              stroke="currentColor"
+              strokeDasharray={idx === 3 ? undefined : "3 4"}
+              className={idx === 3 ? "text-primary/15" : "text-primary/[0.08]"}
+              strokeWidth={1}
+            />
+          );
+        })}
+
+        {/* 悬停垂线 */}
+        {focused && (
+          <line
+            x1={focused.x}
+            y1={padTop}
+            x2={focused.x}
+            y2={baselineY}
+            stroke={EMBER}
+            strokeOpacity={0.35}
+            strokeDasharray="2 3"
+            strokeWidth={1}
+          />
+        )}
+
+        {/* 面积与主曲线 */}
+        <path
+          d={areaPath}
+          fill={`url(#${gradId})`}
+          style={{
+            opacity: mounted ? 1 : 0,
+            transition: "opacity 700ms ease-out",
+          }}
+        />
+        <path
+          d={linePath}
+          fill="none"
+          stroke="#141414"
+          strokeWidth={1.8}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          style={{
+            opacity: mounted ? 1 : 0,
+            transition: "opacity 500ms ease-out",
+          }}
+        />
+
+        {/* 数据点与大面积悬停命中列 */}
+        {pts.map((p) => {
+          const active = p.index === focusedIdx;
+          const hitW = plotW / data.length;
+          return (
+            <g
+              key={p.name}
+              className="cursor-default"
+              onMouseEnter={() => setHoveredIdx(p.index)}
+              onMouseLeave={() => setHoveredIdx(null)}
+            >
+              <rect
+                x={p.x - hitW / 2}
+                y={0}
+                width={hitW}
+                height={H}
+                fill="transparent"
+              />
+              {active && (
+                <circle cx={p.x} cy={p.y} r={7} fill={EMBER} opacity={0.14} />
+              )}
+              <circle
+                cx={p.x}
+                cy={p.y}
+                r={active ? 3.8 : 2.6}
+                fill={active ? EMBER : "#ffffff"}
+                stroke={active ? EMBER : "#141414"}
+                strokeWidth={1.6}
+                className="transition-all duration-200"
+              />
+              <text
+                x={p.x}
+                y={Math.max(p.y - 10, 10)}
+                textAnchor="middle"
+                className={active ? "fill-primary font-semibold" : "fill-outline"}
+                style={{ fontFamily: MONO, fontSize: 10 }}
+              >
+                {p.count}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+
+      {/* 年份横轴 */}
+      <div className="mt-1 flex justify-between px-3">
+        {pts.map((p) => (
           <span
-            key={d.name}
-            className="min-w-0 flex-1 break-words text-center text-[9px] leading-tight text-outline md:text-[10px]"
+            key={p.name}
+            onMouseEnter={() => setHoveredIdx(p.index)}
+            onMouseLeave={() => setHoveredIdx(null)}
+            className={`text-[10px] tabular-nums transition-colors cursor-default ${
+              p.index === focusedIdx ? "font-semibold text-primary" : "text-outline"
+            }`}
             style={{ fontFamily: MONO }}
-            title={d.name}
           >
-            {d.name}
+            {p.name}
           </span>
         ))}
       </div>
@@ -167,63 +547,150 @@ export function ColumnChart({
   );
 }
 
-/** 器材卡里的小趋势线：viewBox 非等比缩放会把 stroke 拉粗，靠 non-scaling-stroke 顶住 */
+/** 器材卡里的小趋势线：渐变面积 + 末月正圆高光点 */
 export function Sparkline({ series }: { series: number[] }) {
+  const gradId = useId();
   const max = Math.max(...series, 1);
   const step = series.length > 1 ? 100 / (series.length - 1) : 0;
-  const points = series.map((v, i) => `${(i * step).toFixed(2)},${(28 - (v / max) * 24).toFixed(2)}`).join(" ");
+  const coords = series.map((v, i) => ({
+    x: i * step,
+    y: 26 - (v / max) * 21,
+  }));
+  const points = coords.map((c) => `${c.x.toFixed(2)},${c.y.toFixed(2)}`).join(" ");
+  const lastPt = coords[coords.length - 1];
   const last = series[series.length - 1] ?? 0;
+
   return (
-    <div className="flex items-center gap-2">
-      <svg viewBox="0 0 100 30" preserveAspectRatio="none" className="h-7 flex-1" aria-hidden="true">
-        <polygon points={`0,30 ${points} 100,30`} className="fill-primary" opacity="0.07" />
-        <polyline
-          points={points}
-          fill="none"
-          strokeWidth="1.4"
-          vectorEffect="non-scaling-stroke"
-          className="stroke-primary"
-          opacity="0.7"
-        />
-      </svg>
+    <div className="flex items-center gap-3">
+      <div className="relative h-7 flex-1">
+        <svg viewBox="0 0 100 30" preserveAspectRatio="none" className="h-full w-full" aria-hidden="true">
+          <defs>
+            <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#141414" stopOpacity="0.16" />
+              <stop offset="100%" stopColor="#141414" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <line x1="0" y1="28" x2="100" y2="28" stroke="currentColor" strokeWidth="0.6" vectorEffect="non-scaling-stroke" className="text-primary/10" />
+          <polygon points={`0,28 ${points} 100,28`} fill={`url(#${gradId})`} />
+          <polyline
+            points={points}
+            fill="none"
+            strokeWidth="1.35"
+            vectorEffect="non-scaling-stroke"
+            className="stroke-primary"
+            opacity="0.78"
+          />
+        </svg>
+        {/* 用 HTML 正圆节点代替 SVG circle：preserveAspectRatio="none" 会把 SVG 圆横向拉扁 */}
+        {lastPt && last > 0 && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute right-0 h-1.5 w-1.5 translate-x-1/2 -translate-y-1/2 rounded-full bg-tertiary"
+            style={{ top: `${(lastPt.y / 30) * 100}%` }}
+          />
+        )}
+      </div>
       <span className="text-metadata-sm shrink-0 tabular-nums text-outline" style={{ fontFamily: MONO }}>
-        近 12 月 · 本月 {last}
+        12M · {last}
       </span>
     </div>
   );
 }
 
-export function BarRows({ items, max }: { items: EquipmentStat[]; max?: number }) {
+export interface RankedBarItem {
+  name: string;
+  count: number;
+  share?: number;
+  href?: string;
+}
+
+/** 精密排行条：带序号、占比与点击反查图库联动 */
+export function BarRows({ items, max }: { items: RankedBarItem[]; max?: number }) {
   const peak = max ?? Math.max(...items.map((i) => i.count), 1);
+  const mounted = useMounted();
+
   return (
-    <div className="space-y-2.5">
-      {items.map((item) => (
-        <div key={item.name} className="flex items-center gap-3 md:gap-5">
-          <span className="w-28 shrink-0 truncate text-body-md text-primary md:w-40" title={item.name}>
-            {item.name}
-          </span>
-          <ProgressBar aria-label={item.name} value={(item.count / peak) * 100} className="flex-1">
-            <ProgressBar.Track className="h-1">
-              <ProgressBar.Fill />
-            </ProgressBar.Track>
-          </ProgressBar>
-          <span
-            className="w-10 text-right text-metadata-sm tabular-nums text-outline shrink-0"
-            style={{ fontFamily: MONO }}
-          >
-            {item.count}
-          </span>
-        </div>
-      ))}
+    <div className="space-y-3">
+      {items.map((item, idx) => {
+        const pct = (item.count / peak) * 100;
+        const isTop = idx === 0;
+        const inner = (
+          <div className="group flex flex-col gap-1.5">
+            <div className="flex items-baseline justify-between gap-3">
+              <div className="flex min-w-0 items-baseline gap-2.5">
+                <span
+                  className={`w-5 shrink-0 text-[10px] tabular-nums ${isTop ? "font-semibold" : "text-outline"}`}
+                  style={{ fontFamily: MONO, color: isTop ? EMBER : undefined }}
+                >
+                  {String(idx + 1).padStart(2, "0")}
+                </span>
+                <span
+                  className="truncate text-[13px] font-medium text-primary transition-colors group-hover:text-tertiary"
+                  title={item.name}
+                >
+                  {item.name}
+                </span>
+              </div>
+              <div className="flex shrink-0 items-baseline gap-2 text-[11px] tabular-nums" style={{ fontFamily: MONO }}>
+                <span className="text-primary">{item.count}</span>
+                {item.share !== undefined && (
+                  <span className="w-9 text-right text-outline">{item.share}%</span>
+                )}
+              </div>
+            </div>
+            <div className="ml-7 h-[4px] overflow-hidden rounded-full bg-primary/[0.06]">
+              <div
+                className="h-full rounded-full transition-all duration-700 ease-out"
+                style={{
+                  width: mounted ? `${Math.max(pct, 2)}%` : "0%",
+                  background: isTop
+                    ? `linear-gradient(90deg, #141414 0%, ${EMBER} 100%)`
+                    : "linear-gradient(90deg, rgba(20,20,20,0.85) 0%, rgba(20,20,20,0.45) 100%)",
+                }}
+              />
+            </div>
+          </div>
+        );
+
+        return item.href ? (
+          <Link key={`${item.name}-${idx}`} href={item.href} className="block rounded-lg py-0.5 transition-opacity hover:opacity-95">
+            {inner}
+          </Link>
+        ) : (
+          <div key={`${item.name}-${idx}`} className="py-0.5">
+            {inner}
+          </div>
+        );
+      })}
     </div>
   );
 }
 
-export function SectionTitle({ children, aside }: { children: React.ReactNode; aside?: React.ReactNode }) {
+export function SectionTitle({
+  index,
+  children,
+  aside,
+}: {
+  index?: string;
+  children: React.ReactNode;
+  aside?: React.ReactNode;
+}) {
   return (
-    <div className="mb-5 flex items-end justify-between gap-4 border-b border-primary/15 pb-2">
-      <h2 className="text-label-caps uppercase tracking-widest text-secondary">{children}</h2>
-      {aside ? <span className="text-metadata-sm shrink-0 text-outline">{aside}</span> : null}
+    <div className="mb-6 flex items-baseline justify-between gap-4 border-b border-border-subtle pb-3">
+      <div className="flex items-baseline gap-3">
+        {index && (
+          <span className="text-[11px] font-mono tracking-[0.18em] text-outline">{index}</span>
+        )}
+        <h2
+          className="text-xl tracking-[0.02em] text-primary md:text-2xl"
+          style={{ fontFamily: "var(--font-display)", fontWeight: 400 }}
+        >
+          {children}
+        </h2>
+      </div>
+      {aside ? (
+        <span className="shrink-0 text-[11px] font-mono tracking-[0.12em] text-outline">{aside}</span>
+      ) : null}
     </div>
   );
 }

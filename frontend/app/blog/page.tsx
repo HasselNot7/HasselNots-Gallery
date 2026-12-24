@@ -1,15 +1,14 @@
-import { fetchArticles } from "@/lib/api-server";
+import Link from "next/link";
+import { fetchArticles, getPhotoImageUrl } from "@/lib/api-server";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import Reveal from "@/components/reactbits/Reveal";
 
 function formatDate(dateStr: string | null) {
   if (!dateStr) return "";
-  return new Date(dateStr).toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
+  const d = new Date(dateStr);
+  if (Number.isNaN(d.getTime())) return "";
+  return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
 }
 
 export default async function BlogPage() {
@@ -23,52 +22,82 @@ export default async function BlogPage() {
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar />
-      <main className="flex-1 px-4 md:px-grid-margin py-12 max-md:py-8 max-w-4xl mx-auto w-full">
-        <div className="mb-10 max-md:mb-6">
-          <h1 className="text-headline-lg md:text-display-lg text-primary mb-2 uppercase" style={{ fontFamily: "var(--font-display)" }}>
-            Blog
+      <main className="flex-1 mx-auto w-full max-w-5xl px-5 py-12 md:px-14 md:py-16">
+        <header className="mb-12 flex flex-wrap items-baseline justify-between gap-4 border-b border-border-subtle pb-5">
+          <h1
+            className="text-2xl tracking-[0.04em] text-primary uppercase md:text-3xl"
+            style={{ fontFamily: "var(--font-display)", fontWeight: 400 }}
+          >
+            Journal
           </h1>
-          <span className="text-metadata-sm text-outline" style={{ fontFamily: "'JetBrains Mono', 'Noto Serif SC', monospace" }}>
-            {articles.length} POST{articles.length === 1 ? "" : "S"}
+          <span className="text-[11px] font-mono uppercase tracking-[0.18em] text-outline">
+            {String(articles.length).padStart(2, "0")} POST{articles.length === 1 ? "" : "S"}
           </span>
-        </div>
+        </header>
 
         {articles.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-32 text-on-surface-variant">
-            <span className="material-symbols-outlined text-6xl mb-4">article</span>
-            <p className="text-headline-mobile text-on-surface-variant">No posts yet</p>
+            <span className="material-symbols-outlined text-5xl mb-4 text-outline">article</span>
+            <p className="text-body-md text-on-surface-variant">暂无笔记</p>
           </div>
         ) : (
-          <div className="flex flex-col gap-8">
+          <div className="flex flex-col gap-6">
             {articles.map((a, i) => (
-              <Reveal key={a.id} delay={(i % 4) * 70}>
-                <a
+              <Reveal key={a.id} delay={(i % 4) * 60}>
+                <Link
                   href={`/blog/${a.slug}`}
-                  className="group block border border-border-subtle rounded-lg p-6 md:p-8 bg-surface hover:border-primary/40 transition-colors duration-300"
+                  className="group grid grid-cols-1 gap-6 rounded-2xl border border-border-subtle bg-surface p-6 transition-all duration-300 hover:border-primary/40 hover:shadow-[0_10px_28px_rgba(20,20,20,0.06)] md:grid-cols-12 md:p-7"
                 >
-                  <div className="flex items-center justify-between mb-3 text-metadata-sm text-outline" style={{ fontFamily: "'JetBrains Mono', 'Noto Serif SC', monospace" }}>
-                    <span>{formatDate(a.created_at)}</span>
-                    <span className="flex items-center gap-1">
-                      <span className="material-symbols-outlined text-[14px]">visibility</span>
-                      {a.views}
-                    </span>
-                  </div>
-                  <h2 className="text-headline-lg text-primary mb-2 group-hover:text-primary-container transition-colors" style={{ fontFamily: "var(--font-display)" }}>
-                    {a.title}
-                  </h2>
-                  {a.excerpt && (
-                    <p className="text-body-md text-on-surface-variant mb-4">{a.excerpt}</p>
-                  )}
-                  {a.tags && (
-                    <div className="flex flex-wrap gap-2">
-                      {a.tags.split(",").filter(Boolean).map((t) => (
-                        <span key={t} className="px-2 py-0.5 bg-mint-accent/20 border border-mint-accent text-label-caps text-primary rounded-md">
-                          {t.trim()}
+                  <div className={a.cover_photo_id ? "md:col-span-8 flex flex-col justify-between" : "md:col-span-12 flex flex-col justify-between"}>
+                    <div>
+                      <div className="mb-3 flex items-center gap-4 text-[11px] font-mono tracking-wider text-outline">
+                        <span>{String(i + 1).padStart(2, "0")}</span>
+                        <span>{formatDate(a.created_at)}</span>
+                        <span className="inline-flex items-center gap-1">
+                          <span className="material-symbols-outlined text-[13px]">visibility</span>
+                          {a.views}
                         </span>
-                      ))}
+                      </div>
+
+                      <h2
+                        className="text-xl text-primary transition-opacity group-hover:opacity-75 md:text-2xl"
+                        style={{ fontFamily: "var(--font-display)", fontWeight: 400 }}
+                      >
+                        {a.title}
+                      </h2>
+
+                      {a.excerpt && (
+                        <p className="mt-2.5 line-clamp-2 text-[14px] leading-7 text-on-surface-variant">
+                          {a.excerpt}
+                        </p>
+                      )}
+                    </div>
+
+                    {a.tags && (
+                      <div className="mt-5 flex flex-wrap gap-2">
+                        {a.tags.split(",").filter(Boolean).map((t) => (
+                          <span
+                            key={t}
+                            className="rounded-full border border-border-subtle bg-surface-container-low px-2.5 py-0.5 text-[11px] font-mono text-on-surface-variant"
+                          >
+                            {t.trim()}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {a.cover_photo_id && (
+                    <div className="md:col-span-4 aspect-[16/10] md:aspect-[4/3] overflow-hidden rounded-xl border border-border-subtle bg-surface-container-low">
+                      <img
+                        src={getPhotoImageUrl(a.cover_photo_id, true)}
+                        alt={a.title}
+                        loading="lazy"
+                        className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                      />
                     </div>
                   )}
-                </a>
+                </Link>
               </Reveal>
             ))}
           </div>

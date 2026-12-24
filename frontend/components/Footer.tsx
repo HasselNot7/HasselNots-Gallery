@@ -9,6 +9,7 @@ const NAV_LINKS = [
   { href: "/albums", label: "相册" },
   { href: "/blog", label: "笔记" },
   { href: "/map", label: "足迹" },
+  { href: "/equipment", label: "器材" },
 ];
 
 const SERIF = { fontFamily: "'Noto Serif SC', serif", fontWeight: 500 };
@@ -19,34 +20,61 @@ const formatCopyright = (tpl: string, year: number) => tpl.replace(/\{year\}/g, 
 export default function Footer() {
   const { site_tagline, footer_title, footer_copyright } = useSiteConfig();
 
-  // 移动端提不透明度：Footer 压在水纹画布的暗部上，bg-white/25 会让 #555 的链接几乎看不清
   return (
-    <footer className="bg-white/25 max-md:bg-white/85 backdrop-blur-xl border-t border-border-subtle w-full">
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-gutter px-4 md:px-grid-margin py-8 md:py-section-gap max-w-7xl mx-auto">
-        <div className="md:col-span-2 flex flex-col gap-4">
-          <span className="text-label-caps font-bold text-primary uppercase" style={{ fontFamily: "var(--font-sigma)" }}>{footer_title}</span>
-          <p className="text-body-md text-on-surface-variant max-w-sm max-md:line-clamp-1 uppercase" style={{ fontFamily: "var(--font-sigma), 'Noto Serif SC', serif", whiteSpace: "pre-line" }}>
+    <footer className="w-full border-t border-border-subtle bg-[#f8f7f3]/92 backdrop-blur-xl">
+      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-gutter px-6 py-12 md:grid-cols-4 md:px-14 md:py-16">
+        <div className="md:col-span-2 flex flex-col gap-3.5">
+          <span
+            className="text-xs font-medium tracking-[0.2em] text-primary uppercase"
+            style={{ fontFamily: "var(--font-display)" }}
+          >
+            {footer_title}
+          </span>
+          <p
+            className="max-w-sm text-[13px] leading-6 text-on-surface-variant max-md:line-clamp-2"
+            style={{ fontFamily: "var(--font-display)", whiteSpace: "pre-line" }}
+          >
             {site_tagline.replace(/\\n/g, "\n")}
           </p>
-          <span className="text-metadata-sm text-outline uppercase" style={{ fontFamily: "var(--font-sigma)" }}>
+          <span className="mt-1 text-[11px] font-mono tracking-wider text-outline">
             {formatCopyright(footer_copyright, new Date().getFullYear())}
           </span>
         </div>
 
-        {/* 移动端两组都横排换行：竖排 6 项要把整块 Footer 撑到超过半屏 */}
-        <div className="col-span-1 flex flex-col gap-3 max-md:flex-row max-md:flex-wrap max-md:items-center max-md:gap-x-4 max-md:gap-y-2">
-          <span className="text-label-caps text-secondary tracking-widest uppercase" style={{ fontFamily: "'Noto Serif SC', serif", fontWeight: 600, fontSize: "12px" }}>导航</span>
+        {/* 移动端两组横排换行，避免把页脚拉得过长 */}
+        <div className="col-span-1 flex flex-col gap-2.5 max-md:flex-row max-md:flex-wrap max-md:items-center max-md:gap-x-4 max-md:gap-y-1.5">
+          <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-outline md:mb-1">
+            Navigation
+          </span>
           {NAV_LINKS.map((l) => (
-            <Link key={l.href} href={l.href} className="text-metadata-sm text-on-surface-variant hover:text-primary transition-colors uppercase max-md:inline-flex max-md:min-h-11 max-md:items-center" style={SERIF}>
+            <Link
+              key={l.href}
+              href={l.href}
+              className="text-[13px] text-on-surface-variant transition-colors hover:text-primary max-md:inline-flex max-md:min-h-10 max-md:items-center"
+              style={SERIF}
+            >
               {l.label}
             </Link>
           ))}
         </div>
 
-        <div className="col-span-1 flex flex-col gap-3 max-md:flex-row max-md:flex-wrap max-md:items-center max-md:gap-x-4 max-md:gap-y-2">
-          <span className="text-label-caps text-secondary tracking-widest uppercase" style={{ fontFamily: "'Noto Serif SC', serif", fontWeight: 600, fontSize: "12px" }}>管理</span>
-          <Link href="/login" className="text-metadata-sm text-on-surface-variant hover:text-primary transition-colors uppercase max-md:inline-flex max-md:min-h-11 max-md:items-center" style={SERIF}>
-            登录
+        <div className="col-span-1 flex flex-col gap-2.5 max-md:flex-row max-md:flex-wrap max-md:items-center max-md:gap-x-4 max-md:gap-y-1.5">
+          <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-outline md:mb-1">
+            Manage
+          </span>
+          <Link
+            href="/login"
+            className="text-[13px] text-on-surface-variant transition-colors hover:text-primary max-md:inline-flex max-md:min-h-10 max-md:items-center"
+            style={SERIF}
+          >
+            管理登录
+          </Link>
+          <Link
+            href="/search"
+            className="text-[13px] text-on-surface-variant transition-colors hover:text-primary max-md:inline-flex max-md:min-h-10 max-md:items-center"
+            style={SERIF}
+          >
+            全站搜索
           </Link>
         </div>
       </div>

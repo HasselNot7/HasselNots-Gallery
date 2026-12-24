@@ -20,12 +20,24 @@ export default function WaterRippleBackground({ settings: s }: { settings: Rippl
   });
 
   useEffect(() => {
-    let renderer: any, scene: any, camera: any, clock: any;
+    const container = containerRef.current;
+    if (!container) return;
+
+    let renderer: THREE.WebGLRenderer | null = null;
+    let scene: THREE.Scene | null = null;
+    let camera: THREE.OrthographicCamera | null = null;
+    let clock: THREE.Clock | null = null;
     let waterBuffers: { current: Float32Array; previous: Float32Array };
-    let waterTexture: any, backgroundMaterial: any;
+    let halfBuffer: Uint16Array | null = null;
+    let waterTexture: THREE.DataTexture | null = null;
+    let useHalfFloat = false;
+    let backgroundMaterial: THREE.ShaderMaterial | null = null;
+    let planeMesh: THREE.Mesh | null = null;
+    let resizeObserver: ResizeObserver | null = null;
     let autoDropsInterval: ReturnType<typeof setInterval> | null = null;
     let rafId = 0;
-    const lastMousePosition = { x: 0, y: 0 };
+    let disposed = false;
+    const lastMousePosition = { x: -1, y: -1 };
     let mouseThrottleTime = 0;
 
     const settings = {
@@ -44,21 +56,16 @@ export default function WaterRippleBackground({ settings: s }: { settings: Rippl
     // 使任何屏幕比例下波纹形状都与 16:9 屏幕一致（横向椭圆）
     const BASE_GRID = 512;
     const REF_ASPECT = 16 / 9;
+    // 最外圈软吸收层宽度（网格单元）：让传到屏幕边缘的波纹自然衰减，避免硬反射和边缘抖动
+    const EDGE_SPONGE = 14;
     let gridW = 512;
     let gridH = 512;
 
     function computeGrid(w: number, h: number) {
-      let gw = Math.round((BASE_GRID * (w / h)) / REF_ASPECT);
+      let gw = Math.round((BASE_GRID * (w / Math.max(h, 1))) / REF_ASPECT);
       gw = Math.max(64, Math.min(1024, gw));
       return { gw, gh: BASE_GRID };
     }
-
-    const gradientColors = {
-      colorA1: [1.0, 1.0, 1.0],
-      colorA2: [0.995, 0.994, 0.99],
-      colorB1: hexToRgb(sRef.current.ink1),
-      colorB2: hexToRgb(sRef.current.ink2),
-    };
 
     function hexToRgb(hex: string): [number, number, number] {
       const h = hex.replace("#", "");
@@ -66,10 +73,55 @@ export default function WaterRippleBackground({ settings: s }: { settings: Rippl
       return [((v >> 16) & 255) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255];
     }
 
+    const gradientColors = {
+      colorA1: [1.0, 1.0, 1.0] as [number, number, number],
+      colorA2: [0.995, 0.994, 0.99] as [number, number, number],
+      colorB1: hexToRgb(sRef.current.ink1),
+      colorB2: hexToRgb(sRef.current.ink2),
+    };
+
+    function createWaterTexture(w: number, h: number) {
+      if (useHalfFloat) {
+        halfBuffer = new Uint16Array(w * h);
+        const tex = new THREE.DataTexture(halfBuffer, w, h, THREE.RedFormat, THREE.HalfFloatType);
+        tex.minFilter = THREE.LinearFilter;
+        tex.magFilter = THREE.LinearFilter;
+        tex.wrapS = THREE.ClampToEdgeWrapping;
+        tex.wrapT = THREE.ClampToEdgeWrapping;
+        tex.unpackAlignment = 2;
+        tex.needsUpdate = true;
+        return tex;
+      }
+      halfBuffer = null;
+      const tex = new THREE.DataTexture(waterBuffers.current, w, h, THREE.RedFormat, THREE.FloatType);
+      tex.minFilter = THREE.LinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      tex.wrapS = THREE.ClampToEdgeWrapping;
+      tex.wrapT = THREE.ClampToEdgeWrapping;
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    function uploadWaterTexture() {
+      if (!waterTexture) return;
+      if (useHalfFloat && halfBuffer) {
+        const src = waterBuffers.current;
+        for (let i = 0; i < src.length; i++) {
+          halfBuffer[i] = THREE.DataUtils.toHalfFloat(src[i]);
+        }
+        waterTexture.image.data = halfBuffer;
+      } else {
+        waterTexture.image.data = waterBuffers.current;
+      }
+      waterTexture.needsUpdate = true;
+    }
+
     function addRipple(x: number, y: number, strength = 1.0) {
+      const w = container?.clientWidth || window.innerWidth || 1;
+      const h = container?.clientHeight || window.innerHeight || 1;
       const { rippleRadius } = settings;
-      const normalizedX = x / window.innerWidth;
-      const normalizedY = 1.0 - y / window.innerHeight;
+      const normalizedX = x / w;
+      const normalizedY = 1.0 - y / h;
       const texX = Math.floor(normalizedX * gridW);
       const texY = Math.floor(normalizedY * gridH);
       const radius = rippleRadius;
@@ -80,11 +132,13 @@ export default function WaterRippleBackground({ settings: s }: { settings: Rippl
           if (distanceSquared <= radiusSquared) {
             const posX = texX + i;
             const posY = texY + j;
-            if (posX >= 0 && posX < gridW && posY >= 0 && posY < gridH) {
+            // 严禁写入边界格（0 与 grid-1），防止双缓冲交替在边缘永动闪烁
+            if (posX >= 1 && posX < gridW - 1 && posY >= 1 && posY < gridH - 1) {
               const index = posY * gridW + posX;
               const distance = Math.sqrt(distanceSquared);
               const rippleValue = Math.cos(((distance / radius) * Math.PI) / 2) * strength;
-              waterBuffers.previous[index] += rippleValue;
+              const next = waterBuffers.previous[index] + rippleValue;
+              waterBuffers.previous[index] = Math.max(-1.0, Math.min(1.0, next));
             }
           }
         }
@@ -95,243 +149,278 @@ export default function WaterRippleBackground({ settings: s }: { settings: Rippl
       const { current, previous } = waterBuffers;
       const { damping, tension } = settings;
       const safeTension = Math.min(tension, 0.05);
-      for (let i = 1; i < gridH - 1; i++) {
-        for (let j = 1; j < gridW - 1; j++) {
-          const index = i * gridW + j;
+      const maxX = gridW - 1;
+      const maxY = gridH - 1;
+
+      for (let i = 1; i < maxY; i++) {
+        const edgeY = Math.min(i, maxY - i);
+        const rowOffset = i * gridW;
+        for (let j = 1; j < maxX; j++) {
+          const index = rowOffset + j;
           const top = previous[index - gridW];
           const bottom = previous[index + gridW];
           const left = previous[index - 1];
           const right = previous[index + 1];
-          current[index] = (top + bottom + left + right) / 2 - current[index];
-          current[index] = current[index] * damping + previous[index] * (1 - damping);
-          current[index] += (0 - previous[index]) * safeTension;
-          current[index] = Math.max(-1.0, Math.min(1.0, current[index]));
+
+          let next = (top + bottom + left + right) * 0.5 - current[index];
+
+          const edgeDist = Math.min(edgeY, j, maxX - j);
+          let localDamping = damping;
+          if (edgeDist < EDGE_SPONGE) {
+            const t = edgeDist / EDGE_SPONGE;
+            localDamping = 0.8 + (damping - 0.8) * (t * t);
+          }
+
+          next = next * localDamping + previous[index] * (1 - localDamping);
+          next += -previous[index] * safeTension;
+          current[index] = Math.max(-1.0, Math.min(1.0, next));
         }
       }
+
       [waterBuffers.current, waterBuffers.previous] = [waterBuffers.previous, waterBuffers.current];
-      waterTexture.image.data = waterBuffers.current;
-      waterTexture.needsUpdate = true;
+      uploadWaterTexture();
     }
 
     function tick() {
-      updateWaterSimulation();
-      if (backgroundMaterial) {
-        backgroundMaterial.uniforms.time.value += clock.getDelta();
+      if (disposed) return;
+      if (!document.hidden && renderer && scene && camera && clock) {
+        updateWaterSimulation();
+        if (backgroundMaterial) {
+          backgroundMaterial.uniforms.time.value += Math.min(clock.getDelta(), 0.1);
+        }
+        renderer.render(scene, camera);
+      } else if (clock) {
+        clock.getDelta();
       }
-      renderer.render(scene, camera);
       rafId = requestAnimationFrame(tick);
     }
 
-    const init = () => {
-      const container = containerRef.current;
-      if (!container) return;
+    const width = container.clientWidth || window.innerWidth || 1;
+    const height = container.clientHeight || window.innerHeight || 1;
+    const initialGrid = computeGrid(width, height);
+    gridW = initialGrid.gw;
+    gridH = initialGrid.gh;
 
-      const width = window.innerWidth;
-      const height = window.innerHeight;
-      const grid = computeGrid(width, height);
-      gridW = grid.gw;
-      gridH = grid.gh;
+    // 全屏不透明着色器关闭 alpha 与 MSAA：消除高分屏（125%/150% DPR）或奇数尺寸下
+    // 四边 1px 透明抗锯齿缝隙导致的边缘闪烁。
+    renderer = new THREE.WebGLRenderer({
+      antialias: false,
+      powerPreference: "high-performance",
+      alpha: false,
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(width, height, false);
+    const canvas = renderer.domElement;
+    canvas.style.position = "absolute";
+    canvas.style.inset = "0";
+    canvas.style.width = "100%";
+    canvas.style.height = "100%";
+    canvas.style.display = "block";
+    container.appendChild(canvas);
 
-      renderer = new THREE.WebGLRenderer({
-        antialias: true,
-        powerPreference: "high-performance",
-        alpha: true,
-      });
-      renderer.setSize(width, height);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-      container.appendChild(renderer.domElement);
+    // WebGL2 核心规范保证 R16F（HalfFloat）原生支持 LinearFilter；
+    // 只有驱动明确支持 OES_texture_float_linear 时才用 R32F，否则切到 R16F 避免纹理不完整闪烁。
+    useHalfFloat = !renderer.extensions.has("OES_texture_float_linear");
 
-      scene = new THREE.Scene();
-      camera = new THREE.OrthographicCamera(
-        -width / 2, width / 2, height / 2, -height / 2, 0.1, 1000
-      );
-      camera.position.z = 10;
-      clock = new THREE.Clock();
+    scene = new THREE.Scene();
+    // 使用 NDC [-1, 1] 正交相机 + 2×2 全屏平面，确保任意视口尺寸/缩放下四边严丝合缝
+    camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    clock = new THREE.Clock();
 
-      waterBuffers = {
-        current: new Float32Array(gridW * gridH),
-        previous: new Float32Array(gridW * gridH),
-      };
-      waterTexture = new THREE.DataTexture(
-        waterBuffers.current,
-        gridW,
-        gridH,
-        THREE.RedFormat,
-        THREE.FloatType
-      );
-      waterTexture.minFilter = THREE.LinearFilter;
-      waterTexture.magFilter = THREE.LinearFilter;
-      waterTexture.needsUpdate = true;
+    waterBuffers = {
+      current: new Float32Array(gridW * gridH),
+      previous: new Float32Array(gridW * gridH),
+    };
+    waterTexture = createWaterTexture(gridW, gridH);
 
-      const uniforms = {
-        waterTexture: { value: waterTexture },
-        rippleStrength: { value: settings.rippleStrength },
-        resolution: { value: new THREE.Vector2(width, height) },
-        time: { value: 0 },
-        uInkTop: { value: sRef.current.inkTop },
-        colorA1: { value: new THREE.Vector3(...gradientColors.colorA1) },
-        colorA2: { value: new THREE.Vector3(...gradientColors.colorA2) },
-        colorB1: { value: new THREE.Vector3(...gradientColors.colorB1) },
-        colorB2: { value: new THREE.Vector3(...gradientColors.colorB2) },
-      };
-
-      backgroundMaterial = new THREE.ShaderMaterial({
-        uniforms,
-        vertexShader: `
-          varying vec2 vUv;
-          void main() {
-            vUv = uv;
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-          }
-        `,
-        fragmentShader: `
-          uniform sampler2D waterTexture;
-          uniform float rippleStrength;
-          uniform vec2 resolution;
-          uniform float time;
-          uniform float uInkTop;
-          uniform vec3 colorA1;
-          uniform vec3 colorA2;
-          uniform vec3 colorB1;
-          uniform vec3 colorB2;
-          varying vec2 vUv;
-
-          float S(float a, float b, float t) { return smoothstep(a, b, t); }
-          mat2 Rot(float a) {
-            float s = sin(a);
-            float c = cos(a);
-            return mat2(c, -s, s, c);
-          }
-          float noise(vec2 p) {
-            vec2 ip = floor(p);
-            vec2 fp = fract(p);
-            float a = fract(sin(dot(ip, vec2(12.9898, 78.233))) * 43758.5453);
-            float b = fract(sin(dot(ip + vec2(1.0, 0.0), vec2(12.9898, 78.233))) * 43758.5453);
-            float c = fract(sin(dot(ip + vec2(0.0, 1.0), vec2(12.9898, 78.233))) * 43758.5453);
-            float d = fract(sin(dot(ip + vec2(1.0, 1.0), vec2(12.9898, 78.233))) * 43758.5453);
-            fp = fp * fp * (3.0 - 2.0 * fp);
-            return mix(mix(a, b, fp.x), mix(c, d, fp.x), fp.y);
-          }
-          void main() {
-            float waterHeight = texture2D(waterTexture, vUv).r;
-            float step = 1.0 / resolution.x;
-            vec2 distortion = vec2(
-              texture2D(waterTexture, vec2(vUv.x + step, vUv.y)).r - texture2D(waterTexture, vec2(vUv.x - step, vUv.y)).r,
-              texture2D(waterTexture, vec2(vUv.x, vUv.y + step)).r - texture2D(waterTexture, vec2(vUv.x, vUv.y - step)).r
-            ) * rippleStrength * 5.0;
-
-            vec2 tuv = vUv + distortion;
-            tuv -= 0.5;
-            float ratio = resolution.x / resolution.y;
-            tuv.y *= 1.0/ratio;
-
-            vec3 layer1 = mix(colorA1, colorA2, S(-0.3, 0.2, (tuv*Rot(radians(-5.0))).x));
-            vec3 layer2 = mix(colorB1, colorB2, S(-0.3, 0.2, (tuv*Rot(radians(-5.0))).x));
-            float inkMask = S(uInkTop, -0.5, tuv.y);
-            vec3 finalComp = mix(layer1, layer2, inkMask);
-
-            float noiseValue = noise(tuv * 20.0 + time * 0.1) * 0.03;
-            finalComp += vec3(noiseValue);
-
-            float vignette = 1.0 - smoothstep(0.5, 1.5, length(tuv * 1.5));
-            finalComp *= mix(0.95, 1.0, vignette);
-
-            gl_FragColor = vec4(finalComp, 1.0);
-          }
-        `,
-      });
-
-      const geometry = new THREE.PlaneGeometry(width, height);
-      scene.add(new THREE.Mesh(geometry, backgroundMaterial));
-
-      const handleMouseMove = (ev: MouseEvent) => {
-        const rect = renderer.domElement.getBoundingClientRect();
-        const x = ev.clientX - rect.left;
-        const y = ev.clientY - rect.top;
-        const now = performance.now();
-        if (now - mouseThrottleTime < 16) return;
-        mouseThrottleTime = now;
-        const dx = x - lastMousePosition.x;
-        const dy = y - lastMousePosition.y;
-        if (dx * dx + dy * dy > 5) {
-          addRipple(x, y, settings.mouseIntensity);
-          lastMousePosition.x = x;
-          lastMousePosition.y = y;
-        }
-      };
-      const handleClick = (e: MouseEvent) => {
-        const rect = renderer.domElement.getBoundingClientRect();
-        addRipple(e.clientX - rect.left, e.clientY - rect.top, settings.clickIntensity);
-      };
-      const handleResize = () => {
-        const w = window.innerWidth;
-        const h = window.innerHeight;
-        camera.left = -w / 2;
-        camera.right = w / 2;
-        camera.top = h / 2;
-        camera.bottom = -h / 2;
-        camera.updateProjectionMatrix();
-        renderer.setSize(w, h);
-        if (backgroundMaterial) backgroundMaterial.uniforms.resolution.value.set(w, h);
-        if (scene.children[0] && scene.children[0].geometry) {
-          scene.children[0].geometry.dispose();
-          scene.children[0].geometry = new THREE.PlaneGeometry(w, h);
-        }
-        const grid = computeGrid(w, h);
-        if (grid.gw !== gridW || grid.gh !== gridH) {
-          gridW = grid.gw;
-          gridH = grid.gh;
-          waterBuffers = {
-            current: new Float32Array(gridW * gridH),
-            previous: new Float32Array(gridW * gridH),
-          };
-          waterTexture.dispose();
-          waterTexture = new THREE.DataTexture(
-            waterBuffers.current,
-            gridW,
-            gridH,
-            THREE.RedFormat,
-            THREE.FloatType
-          );
-          waterTexture.minFilter = THREE.LinearFilter;
-          waterTexture.magFilter = THREE.LinearFilter;
-          waterTexture.needsUpdate = true;
-          if (backgroundMaterial) backgroundMaterial.uniforms.waterTexture.value = waterTexture;
-        }
-      };
-
-      window.addEventListener("mousemove", handleMouseMove);
-      window.addEventListener("click", handleClick);
-      window.addEventListener("resize", handleResize);
-
-      if (settings.autoDrops) {
-        autoDropsInterval = setInterval(() => {
-          const x = Math.random() * window.innerWidth;
-          const y = Math.random() * window.innerHeight;
-          addRipple(x, y, settings.autoDropIntensity);
-        }, settings.autoDropInterval);
-      }
-
-      rafId = requestAnimationFrame(tick);
-
-      return () => {
-        window.removeEventListener("mousemove", handleMouseMove);
-        window.removeEventListener("click", handleClick);
-        window.removeEventListener("resize", handleResize);
-        if (autoDropsInterval) clearInterval(autoDropsInterval);
-        cancelAnimationFrame(rafId);
-        if (renderer) {
-          renderer.dispose();
-          if (renderer.domElement.parentNode) renderer.domElement.parentNode.removeChild(renderer.domElement);
-        }
-      };
+    const uniforms = {
+      waterTexture: { value: waterTexture },
+      rippleStrength: { value: settings.rippleStrength },
+      resolution: { value: new THREE.Vector2(width, height) },
+      texelSize: { value: new THREE.Vector2(1 / gridW, 1 / gridH) },
+      time: { value: 0 },
+      uInkTop: { value: sRef.current.inkTop },
+      colorA1: { value: new THREE.Vector3(...gradientColors.colorA1) },
+      colorA2: { value: new THREE.Vector3(...gradientColors.colorA2) },
+      colorB1: { value: new THREE.Vector3(...gradientColors.colorB1) },
+      colorB2: { value: new THREE.Vector3(...gradientColors.colorB2) },
     };
 
-    const cleanup = init();
+    backgroundMaterial = new THREE.ShaderMaterial({
+      uniforms,
+      depthTest: false,
+      depthWrite: false,
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = vec4(position.xy, 0.0, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform sampler2D waterTexture;
+        uniform float rippleStrength;
+        uniform vec2 resolution;
+        uniform vec2 texelSize;
+        uniform float time;
+        uniform float uInkTop;
+        uniform vec3 colorA1;
+        uniform vec3 colorA2;
+        uniform vec3 colorB1;
+        uniform vec3 colorB2;
+        varying vec2 vUv;
+
+        float S(float a, float b, float t) { return smoothstep(a, b, t); }
+        mat2 Rot(float a) {
+          float s = sin(a);
+          float c = cos(a);
+          return mat2(c, -s, s, c);
+        }
+        float noise(vec2 p) {
+          vec2 ip = floor(p);
+          vec2 fp = fract(p);
+          float a = fract(sin(dot(ip, vec2(12.9898, 78.233))) * 43758.5453);
+          float b = fract(sin(dot(ip + vec2(1.0, 0.0), vec2(12.9898, 78.233))) * 43758.5453);
+          float c = fract(sin(dot(ip + vec2(0.0, 1.0), vec2(12.9898, 78.233))) * 43758.5453);
+          float d = fract(sin(dot(ip + vec2(1.0, 1.0), vec2(12.9898, 78.233))) * 43758.5453);
+          fp = fp * fp * (3.0 - 2.0 * fp);
+          return mix(mix(a, b, fp.x), mix(c, d, fp.x), fp.y);
+        }
+        void main() {
+          vec2 uvR = clamp(vUv + vec2(texelSize.x, 0.0), 0.0, 1.0);
+          vec2 uvL = clamp(vUv - vec2(texelSize.x, 0.0), 0.0, 1.0);
+          vec2 uvU = clamp(vUv + vec2(0.0, texelSize.y), 0.0, 1.0);
+          vec2 uvD = clamp(vUv - vec2(0.0, texelSize.y), 0.0, 1.0);
+
+          float edgeFade = smoothstep(0.0, 0.03, min(min(vUv.x, 1.0 - vUv.x), min(vUv.y, 1.0 - vUv.y)));
+          vec2 distortion = vec2(
+            texture2D(waterTexture, uvR).r - texture2D(waterTexture, uvL).r,
+            texture2D(waterTexture, uvU).r - texture2D(waterTexture, uvD).r
+          ) * rippleStrength * 3.5 * edgeFade;
+
+          vec2 tuv = vUv + distortion;
+          tuv -= 0.5;
+          float ratio = resolution.x / max(resolution.y, 1.0);
+          tuv.y *= 1.0 / ratio;
+
+          vec3 layer1 = mix(colorA1, colorA2, S(-0.3, 0.2, (tuv * Rot(radians(-5.0))).x));
+          vec3 layer2 = mix(colorB1, colorB2, S(-0.3, 0.2, (tuv * Rot(radians(-5.0))).x));
+          float inkMask = S(uInkTop, -0.5, tuv.y);
+          vec3 finalComp = mix(layer1, layer2, inkMask);
+
+          float noiseValue = noise(tuv * 20.0 + time * 0.1) * 0.025;
+          finalComp += vec3(noiseValue);
+
+          float vignette = 1.0 - smoothstep(0.5, 1.5, length(tuv * 1.5));
+          finalComp *= mix(0.95, 1.0, vignette);
+
+          gl_FragColor = vec4(clamp(finalComp, 0.0, 1.0), 1.0);
+        }
+      `,
+    });
+
+    const geometry = new THREE.PlaneGeometry(2, 2);
+    planeMesh = new THREE.Mesh(geometry, backgroundMaterial);
+    scene.add(planeMesh);
+
+    // 同步首帧渲染：避免画布刚挂载时在首个 rAF 之前露出一帧空白底色
+    renderer.render(scene, camera);
+
+    const handleMouseMove = (ev: MouseEvent) => {
+      if (!container) return;
+      const rect = container.getBoundingClientRect();
+      const x = ev.clientX - rect.left;
+      const y = ev.clientY - rect.top;
+      const now = performance.now();
+      if (now - mouseThrottleTime < 16) return;
+      mouseThrottleTime = now;
+      if (lastMousePosition.x < 0) {
+        lastMousePosition.x = x;
+        lastMousePosition.y = y;
+        return;
+      }
+      const dx = x - lastMousePosition.x;
+      const dy = y - lastMousePosition.y;
+      if (dx * dx + dy * dy > 5) {
+        addRipple(x, y, settings.mouseIntensity);
+        lastMousePosition.x = x;
+        lastMousePosition.y = y;
+      }
+    };
+    const handleClick = (e: MouseEvent) => {
+      if (!container) return;
+      const rect = container.getBoundingClientRect();
+      addRipple(e.clientX - rect.left, e.clientY - rect.top, settings.clickIntensity);
+    };
+
+    const syncSize = () => {
+      if (!renderer || !container) return;
+      const w = container.clientWidth || window.innerWidth || 1;
+      const h = container.clientHeight || window.innerHeight || 1;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(w, h, false);
+      if (backgroundMaterial) backgroundMaterial.uniforms.resolution.value.set(w, h);
+      const nextGrid = computeGrid(w, h);
+      // 仅当网格宽变化超过 16（真正的横竖屏/窗口大改）才重建缓冲；
+      // 刚加载页面时滚动条出现只会改变 ~15px，绝不因此重建纹理引发闪烁。
+      if (Math.abs(nextGrid.gw - gridW) > 16 || nextGrid.gh !== gridH) {
+        gridW = nextGrid.gw;
+        gridH = nextGrid.gh;
+        waterBuffers = {
+          current: new Float32Array(gridW * gridH),
+          previous: new Float32Array(gridW * gridH),
+        };
+        waterTexture?.dispose();
+        waterTexture = createWaterTexture(gridW, gridH);
+        if (backgroundMaterial) {
+          backgroundMaterial.uniforms.waterTexture.value = waterTexture;
+          backgroundMaterial.uniforms.texelSize.value.set(1 / gridW, 1 / gridH);
+        }
+      }
+      if (scene && camera) renderer.render(scene, camera);
+    };
+
+    resizeObserver = new ResizeObserver(syncSize);
+    resizeObserver.observe(container);
+    window.addEventListener("mousemove", handleMouseMove);
+    window.addEventListener("click", handleClick);
+
+    if (settings.autoDrops) {
+      autoDropsInterval = setInterval(() => {
+        if (document.hidden || !container) return;
+        const w = container.clientWidth || window.innerWidth;
+        const h = container.clientHeight || window.innerHeight;
+        const x = (0.12 + Math.random() * 0.76) * w;
+        const y = (0.12 + Math.random() * 0.76) * h;
+        addRipple(x, y, settings.autoDropIntensity);
+      }, settings.autoDropInterval);
+    }
+
+    rafId = requestAnimationFrame(tick);
+
     return () => {
-      if (cleanup) cleanup();
+      disposed = true;
+      resizeObserver?.disconnect();
+      window.removeEventListener("mousemove", handleMouseMove);
+      window.removeEventListener("click", handleClick);
+      if (autoDropsInterval) clearInterval(autoDropsInterval);
+      cancelAnimationFrame(rafId);
+      planeMesh?.geometry.dispose();
+      backgroundMaterial?.dispose();
+      waterTexture?.dispose();
+      if (renderer) {
+        renderer.dispose();
+        if (renderer.domElement.parentNode) renderer.domElement.parentNode.removeChild(renderer.domElement);
+      }
     };
   }, []);
 
-  return <div ref={containerRef} className="fixed inset-0 pointer-events-none" aria-hidden="true" style={{ zIndex: 0 }} />;
+  return (
+    <div
+      ref={containerRef}
+      className="fixed inset-0 overflow-hidden pointer-events-none"
+      aria-hidden="true"
+      style={{ zIndex: 0, background: "#ffffff" }}
+    />
+  );
 }

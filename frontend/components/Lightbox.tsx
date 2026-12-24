@@ -1,14 +1,23 @@
 "use client";
 
-import { useEffect, useCallback, useRef } from "react";
+import { useEffect, useCallback, useRef, useState } from "react";
 import { Button, Modal, useOverlayState } from "@heroui/react";
-import { getPhotoImageUrl } from "@/lib/api-server";
+import { resolvePhotoUrl } from "@/lib/api-server";
+import PhotoFrameModal from "@/components/PhotoFrameModal";
 
 export interface LightboxPhoto {
   id: number;
   title: string;
   shoot_time: string | null;
   camera_model: string;
+  camera_make?: string;
+  lens_model?: string;
+  focal_length?: string;
+  aperture?: string;
+  shutter_speed?: string;
+  iso?: string;
+  location_name?: string;
+  image_url?: string;
 }
 
 export default function Lightbox({
@@ -23,7 +32,13 @@ export default function Lightbox({
   onNavigate: (nextIndex: number) => void;
 }) {
   const photo = photos[index];
-  const state = useOverlayState({ isOpen: !!photo, onOpenChange: (open) => { if (!open) onClose(); } });
+  const [frameOpen, setFrameOpen] = useState(false);
+  const state = useOverlayState({
+    isOpen: !!photo,
+    onOpenChange: (open) => {
+      if (!open && !frameOpen) onClose();
+    },
+  });
 
   const prev = useCallback(() => {
     onNavigate((index - 1 + photos.length) % photos.length);
@@ -56,13 +71,14 @@ export default function Lightbox({
   );
 
   useEffect(() => {
+    if (frameOpen) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "ArrowLeft") prev();
       if (e.key === "ArrowRight") next();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [prev, next]);
+  }, [prev, next, frameOpen]);
 
   if (!photo) return null;
 
@@ -120,7 +136,7 @@ export default function Lightbox({
           >
             <img
               key={photo.id}
-              src={getPhotoImageUrl(photo.id)}
+              src={resolvePhotoUrl(photo, false)}
               alt={photo.title}
               className="max-w-full max-h-full object-contain ring-1 ring-black/10 shadow-sm"
               onClick={(e) => e.stopPropagation()}
@@ -163,8 +179,19 @@ export default function Lightbox({
             </div>
           </Modal.Body>
 
-          {/* 查看详情入口 */}
-          <Modal.Footer className="justify-center pb-6">
+          {/* 查看详情与展框导出入口 */}
+          <Modal.Footer className="justify-center gap-3 pb-6">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setFrameOpen(true);
+              }}
+              className="inline-flex items-center gap-2 text-label-caps px-5 py-3 bg-white/85 text-primary border border-primary/20 rounded-md hover:bg-white transition-colors cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[16px]">filter_frames</span>
+              生成展框
+            </button>
             <a
               href={`/photo/${photo.id}`}
               onClick={(e) => e.stopPropagation()}
@@ -176,6 +203,7 @@ export default function Lightbox({
           </Modal.Footer>
         </Modal.Dialog>
       </Modal.Container>
+      <PhotoFrameModal key={photo.id} photo={photo} isOpen={frameOpen} onClose={() => setFrameOpen(false)} />
     </Modal.Backdrop>
   );
 }

@@ -8,14 +8,15 @@ import urllib.parse
 from fractions import Fraction
 from io import BytesIO
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Query, Request
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.responses import FileResponse, RedirectResponse, Response
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 from PIL import Image
 from PIL.ExifTags import TAGS, GPSTAGS
 from PIL import ImageOps
 from database import get_db
-from models import Photo
-from schemas import PhotoOut, PhotoUpdate, BatchDelete, BatchStatus, PhotoLocationUpdate
+from models import Album, Photo
+from schemas import PhotoOut, PhotoUpdate, BatchDelete, BatchStatus, BatchAlbum, PhotoLocationUpdate
 from auth import get_current_user, require_admin, user_from_token
 import brand_norm as bn
 import storage
@@ -41,6 +42,50 @@ _VIEW_WINDOW = 60
 
 def _client_ip(request: Request) -> str:
     return request.client.host if request.client else "unknown"
+
+
+def photo_media_urls(photo: Photo) -> tuple[str, str]:
+    """Return (image_url, thumb_url).
+
+    Published R2 objects with a configured public CDN domain skip the backend
+    302 redirect hop and point directly to R2_PUBLIC_URL; unpublished items and
+    local/presigned storage keep going through /api/photos/{id}/...
+    """
+    fallback_image = f"/api/photos/{photo.id}/image"
+    fallback_thumb = f"/api/photos/{photo.id}/thumbnail"
+    if not photo.is_published or not storage.PUBLIC_URL:
+        return fallback_image, fallback_thumb
+    image_url = storage.public_url(photo.file_path) if storage.is_remote(photo.file_path) else fallback_image
+    thumb_src = photo.thumbnail_path or photo.file_path
+    thumb_url = storage.public_url(thumb_src) if storage.is_remote(thumb_src) else fallback_thumb
+    return image_url or fallback_image, thumb_url or fallback_thumb
+
+
+def photo_to_out(photo: Photo) -> PhotoOut:
+    out = PhotoOut.model_validate(photo)
+    out.image_url, out.thumb_url = photo_media_urls(photo)
+    return out
+
+
+def _apply_photo_filters(
+    query,
+    album_id: int | None = None,
+    camera: str | None = None,
+    lens: str | None = None,
+    location: str | None = None,
+):
+    if album_id is not None:
+        query = query.filter(Photo.album_id == album_id)
+    if camera and camera.strip():
+        target = bn.clean(camera)
+        query = query.filter(func.trim(func.replace(Photo.camera_model, "\x00", "")) == target)
+    if lens and lens.strip():
+        target = bn.clean(lens)
+        query = query.filter(func.trim(func.replace(Photo.lens_model, "\x00", "")) == target)
+    if location and location.strip():
+        target = location.strip()
+        query = query.filter(func.trim(Photo.location_name) == target)
+    return query
 
 
 def _resolve_path(stored_path: str) -> str:
@@ -275,6 +320,9 @@ def list_photos(
     skip: int = Query(0, ge=0),
     limit: int = Query(12, ge=1, le=100),
     album_id: int | None = Query(None),
+    camera: str | None = Query(None),
+    lens: str | None = Query(None),
+    location: str | None = Query(None),
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
@@ -283,12 +331,16 @@ def list_photos(
         query = query.filter(Photo.is_published == True)
     elif not published_only and (current_user is None or not current_user.is_admin):
         raise HTTPException(status_code=403, detail="Admin access required")
-    if album_id is not None:
-        query = query.filter(Photo.album_id == album_id)
+    query = _apply_photo_filters(query, album_id=album_id, camera=camera, lens=lens, location=location)
 
     total = query.count()
-    photos = query.order_by(Photo.shoot_time.desc().nullslast(), Photo.created_at.desc()).offset(skip).limit(limit).all()
-    return {"items": [PhotoOut.model_validate(p) for p in photos], "total": total}
+    photos = (
+        query.order_by(Photo.shoot_time.desc().nullslast(), Photo.created_at.desc(), Photo.id.desc())
+        .offset(skip)
+        .limit(limit)
+        .all()
+    )
+    return {"items": [photo_to_out(p) for p in photos], "total": total}
 
 
 @router.get("/geotagged", response_model=list[PhotoOut])
@@ -299,30 +351,62 @@ def list_geotagged(db: Session = Depends(get_db)):
         .order_by(Photo.shoot_time.desc().nullslast())
         .all()
     )
-    return [PhotoOut.model_validate(p) for p in photos]
+    return [photo_to_out(p) for p in photos]
 
 
 @router.get("/years")
-def list_years(db: Session = Depends(get_db)):
-    from sqlalchemy import func
-
-    rows = (
-        db.query(func.strftime("%Y", Photo.shoot_time).label("year"))
-        .filter(Photo.shoot_time.isnot(None), Photo.is_published == True)
-        .distinct()
-        .all()
+def list_years(
+    camera: str | None = Query(None),
+    lens: str | None = Query(None),
+    location: str | None = Query(None),
+    db: Session = Depends(get_db),
+):
+    base = _apply_photo_filters(
+        db.query(Photo).filter(Photo.shoot_time.isnot(None), Photo.is_published == True),
+        camera=camera,
+        lens=lens,
+        location=location,
     )
+    rows = base.with_entities(func.strftime("%Y", Photo.shoot_time).label("year")).distinct().all()
     years = sorted((r[0] for r in rows if r[0]), reverse=True)
 
-    month_rows = (
-        db.query(func.strftime("%Y-%m", Photo.shoot_time).label("month"))
-        .filter(Photo.shoot_time.isnot(None), Photo.is_published == True)
-        .distinct()
-        .all()
-    )
+    month_rows = base.with_entities(func.strftime("%Y-%m", Photo.shoot_time).label("month")).distinct().all()
     months = sorted((r[0] for r in month_rows if r[0]), reverse=True)
 
     return {"years": years, "months": months}
+
+
+@router.get("/spotlight")
+def get_spotlight(db: Session = Depends(get_db)):
+    """Lightweight summary for the homepage live HUD and random-frame shortcut."""
+    base = db.query(Photo).filter(Photo.is_published == True)
+    total = base.count()
+    if total == 0:
+        return {"total": 0, "latest": None, "random_id": None}
+    latest = (
+        base.order_by(Photo.shoot_time.desc().nullslast(), Photo.created_at.desc(), Photo.id.desc())
+        .first()
+    )
+    random_row = base.with_entities(Photo.id).order_by(func.random()).first()
+    latest_out = None
+    if latest:
+        _, thumb_url = photo_media_urls(latest)
+        latest_out = {
+            "id": latest.id,
+            "title": latest.title or "Untitled",
+            "focal_length": latest.focal_length or "",
+            "iso": latest.iso or "",
+            "aperture": latest.aperture or "",
+            "shutter_speed": latest.shutter_speed or "",
+            "camera_model": latest.camera_model or "",
+            "location_name": latest.location_name or "",
+            "thumb_url": thumb_url,
+        }
+    return {
+        "total": total,
+        "latest": latest_out,
+        "random_id": random_row[0] if random_row else None,
+    }
 
 
 @router.post("/batch-delete")
@@ -352,6 +436,22 @@ def batch_status_photos(
     return {"ok": True, "updated": len(photos)}
 
 
+@router.post("/batch-album")
+def batch_album_photos(
+    payload: BatchAlbum,
+    db: Session = Depends(get_db),
+    current_user=Depends(require_admin),
+):
+    if payload.album_id is not None:
+        if not db.query(Album).filter(Album.id == payload.album_id).first():
+            raise HTTPException(status_code=404, detail="Album not found")
+    photos = db.query(Photo).filter(Photo.id.in_(payload.ids)).all()
+    for photo in photos:
+        photo.album_id = payload.album_id
+    db.commit()
+    return {"ok": True, "updated": len(photos)}
+
+
 @router.get("/{photo_id}", response_model=PhotoOut)
 def get_photo(
     photo_id: int,
@@ -364,7 +464,115 @@ def get_photo(
     # 未发布照片只对管理员可见；用 404 避免泄露其存在性
     if not photo.is_published and (current_user is None or not current_user.is_admin):
         raise HTTPException(status_code=404, detail="Photo not found")
-    return PhotoOut.model_validate(photo)
+    return photo_to_out(photo)
+
+
+@router.get("/{photo_id}/context")
+def get_photo_context(
+    photo_id: int,
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
+    """Return prev/next published neighbors and parent album for photo detail navigation."""
+    photo = db.query(Photo).filter(Photo.id == photo_id).first()
+    if not photo:
+        raise HTTPException(status_code=404, detail="Photo not found")
+    is_admin = current_user is not None and current_user.is_admin
+    if not photo.is_published and not is_admin:
+        raise HTTPException(status_code=404, detail="Photo not found")
+
+    def _neighbor_summary(pid: int | None):
+        if pid is None:
+            return None
+        row = db.query(Photo).filter(Photo.id == pid).first()
+        if not row:
+            return None
+        _, thumb_url = photo_media_urls(row)
+        return {"id": row.id, "title": row.title or "Untitled", "thumb_url": thumb_url}
+
+    ordered_ids = [
+        row[0]
+        for row in db.query(Photo.id)
+        .filter(Photo.is_published == True)
+        .order_by(Photo.shoot_time.desc().nullslast(), Photo.created_at.desc(), Photo.id.desc())
+        .all()
+    ]
+    prev_id = next_id = None
+    if photo.id in ordered_ids:
+        idx = ordered_ids.index(photo.id)
+        if idx > 0:
+            prev_id = ordered_ids[idx - 1]
+        if idx + 1 < len(ordered_ids):
+            next_id = ordered_ids[idx + 1]
+
+    album_out = None
+    if photo.album_id is not None:
+        album = db.query(Album).filter(Album.id == photo.album_id).first()
+        if album and (album.is_published or is_admin):
+            album_out = {"id": album.id, "slug": album.slug, "title": album.title}
+
+    return {
+        "prev": _neighbor_summary(prev_id),
+        "next": _neighbor_summary(next_id),
+        "album": album_out,
+    }
+
+
+@router.get("/{photo_id}/canvas-source")
+def get_photo_canvas_source(
+    photo_id: int,
+    token: str = Query(""),
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
+    """Same-origin image stream for client-side Canvas EXIF frame export.
+
+    Avoids cross-origin canvas taint when R2 custom domain does not emit CORS
+    headers, and transcodes HEIC/TIFF originals to JPEG so browsers can draw them.
+    """
+    photo = db.query(Photo).filter(Photo.id == photo_id).first()
+    if not photo:
+        raise HTTPException(status_code=404, detail="Photo not found")
+    if not photo.is_published:
+        user = current_user or user_from_token(token or None, db)
+        if user is None or not user.is_admin:
+            raise HTTPException(status_code=404, detail="Photo not found")
+
+    if storage.is_remote(photo.file_path):
+        client = storage.get_client()
+        if client is None:
+            raise HTTPException(status_code=404, detail="Storage unavailable")
+        key = photo.file_path[len(storage.R2_PREFIX):]
+        try:
+            obj = client.get_object(Bucket=storage.BUCKET, Key=key)
+            raw = obj["Body"].read()
+        except Exception:
+            raise HTTPException(status_code=404, detail="File not found")
+        ext = os.path.splitext(key)[1].lower()
+    else:
+        path = _resolve_path(photo.file_path)
+        if not os.path.exists(path):
+            raise HTTPException(status_code=404, detail="File not found")
+        with open(path, "rb") as f:
+            raw = f.read()
+        ext = os.path.splitext(path)[1].lower()
+
+    media_map = {
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".png": "image/png",
+        ".webp": "image/webp",
+    }
+    media_type = media_map.get(ext)
+    if media_type is None:
+        img = ImageOps.exif_transpose(Image.open(BytesIO(raw))).convert("RGB")
+        buf = BytesIO()
+        img.save(buf, format="JPEG", quality=92)
+        raw = buf.getvalue()
+        media_type = "image/jpeg"
+
+    cache_header = "public, max-age=86400" if photo.is_published else "private, no-store"
+    return Response(content=raw, media_type=media_type, headers={"Cache-Control": cache_header})
 
 
 @router.get("/{photo_id}/image")
@@ -513,6 +721,7 @@ def upload_photo(
     target_size_mb: float = Form(1.0),
     exif_base64: str = Form(""),
     exif_json: str = Form(""),
+    album_id: str = Form(""),
     db: Session = Depends(get_db),
     current_user=Depends(require_admin),
 ):
@@ -626,6 +835,7 @@ def upload_photo(
             ) if exif_data.get("parsed_latitude") is not None and exif_data.get("parsed_longitude") is not None else "",
             image_width=w,
             image_height=h,
+            album_id=int(album_id) if album_id.strip().isdigit() else None,
             is_published=True,
         )
         # Prefer client-provided EXIF JSON (reliable path for frontend-compressed uploads)
@@ -710,7 +920,7 @@ def upload_photo(
         sync_gear_from_photo(db, photo, exif_data)
     except Exception:
         db.rollback()
-    return PhotoOut.model_validate(photo)
+    return photo_to_out(photo)
 
 
 @router.post("/{photo_id}/location", response_model=PhotoOut)
@@ -732,7 +942,7 @@ def set_photo_location(
     photo.updated_at = datetime.datetime.utcnow()
     db.commit()
     db.refresh(photo)
-    return PhotoOut.model_validate(photo)
+    return photo_to_out(photo)
 
 
 @router.post("/{photo_id}/location/reset", response_model=PhotoOut)
@@ -753,7 +963,7 @@ def reset_photo_location(
     photo.updated_at = datetime.datetime.utcnow()
     db.commit()
     db.refresh(photo)
-    return PhotoOut.model_validate(photo)
+    return photo_to_out(photo)
 
 
 @router.post("/{photo_id}/view")
@@ -817,7 +1027,7 @@ def update_photo(
     photo.updated_at = datetime.datetime.utcnow()
     db.commit()
     db.refresh(photo)
-    return PhotoOut.model_validate(photo)
+    return photo_to_out(photo)
 
 
 @router.delete("/{photo_id}")

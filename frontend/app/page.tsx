@@ -1,43 +1,84 @@
-import { fetchSettings, hudDecorationsEnabled, isOn } from "@/lib/api-server";
+import {
+  fetchAlbums,
+  fetchEquipmentStats,
+  fetchGeotaggedPhotos,
+  fetchPhotos,
+  fetchSettings,
+  fetchSpotlight,
+  hudDecorationsEnabled,
+  isOn,
+} from "@/lib/api-server";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import HeroSection from "@/components/HeroSection";
+import HomeShowcase from "@/components/HomeShowcase";
 
 export default async function HomePage() {
-  let settings = null;
-  try {
-    settings = await fetchSettings();
-  } catch {
-    // use defaults
+  const [settings, spotlight, photoPage, albums, geotagged, equipment] = await Promise.all([
+    fetchSettings().catch(() => null),
+    fetchSpotlight().catch(() => null),
+    fetchPhotos(true, 0, 6).catch(() => ({ items: [], total: 0 })),
+    fetchAlbums().catch(() => []),
+    fetchGeotaggedPhotos().catch(() => []),
+    fetchEquipmentStats(),
+  ]);
+
+  // 按地点名聚合城市数与热门城市（复用与足迹页一致的 location_name 口径）
+  const cityMap = new Map<string, number>();
+  for (const p of geotagged) {
+    const loc = (p.location_name || "").trim();
+    if (!loc) continue;
+    cityMap.set(loc, (cityMap.get(loc) ?? 0) + 1);
   }
+  const cities = Array.from(cityMap.entries())
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count);
+
+  const totalPhotos = spotlight?.total || photoPage.total;
 
   return (
     <>
       <Navbar />
-      <HeroSection
-        heroTitle={settings?.hero_title}
-        heroDescription={settings?.hero_description}
-        heroIcon={settings?.hero_icon}
-        heroIconUrl={settings?.hero_icon_url}
-        sideLabel={settings?.hero_side_label}
-        sideBrand={settings?.hero_side_brand}
-        showDecorations={hudDecorationsEnabled(settings)}
-        showShader={isOn(settings?.show_hero_shader)}
-        shaderColors={{
-          color1: settings?.bg_color1,
-          color2: settings?.bg_color2,
-          color3: settings?.bg_color3,
-          color4: settings?.bg_color4,
-          color5: settings?.bg_color5,
-          color6: settings?.bg_color6,
-          base: settings?.bg_base,
-          gradientSize: settings?.hero_gradient_size ? parseFloat(settings.hero_gradient_size) : undefined,
-          gradientCount: settings?.hero_gradient_count ? parseFloat(settings.hero_gradient_count) : undefined,
-          speed: settings?.hero_speed ? parseFloat(settings.hero_speed) : undefined,
-          color1Weight: settings?.hero_color1_weight ? parseFloat(settings.hero_color1_weight) : undefined,
-          color2Weight: settings?.hero_color2_weight ? parseFloat(settings.hero_color2_weight) : undefined,
-        }}
-      />
+      <main>
+        <HeroSection
+          heroTitle={settings?.hero_title}
+          heroDescription={settings?.hero_description}
+          heroIcon={settings?.hero_icon}
+          heroIconUrl={settings?.hero_icon_url}
+          sideLabel={settings?.hero_side_label}
+          sideBrand={settings?.hero_side_brand}
+          showDecorations={hudDecorationsEnabled(settings)}
+          showShader={isOn(settings?.show_hero_shader)}
+          spotlight={spotlight}
+          featuredPhotos={photoPage.items}
+          stats={{
+            totalPhotos,
+            cityCount: cities.length,
+            gearCount: equipment.gear.length,
+          }}
+          shaderColors={{
+            color1: settings?.bg_color1,
+            color2: settings?.bg_color2,
+            color3: settings?.bg_color3,
+            color4: settings?.bg_color4,
+            color5: settings?.bg_color5,
+            color6: settings?.bg_color6,
+            base: settings?.bg_base,
+            gradientSize: settings?.hero_gradient_size ? parseFloat(settings.hero_gradient_size) : undefined,
+            gradientCount: settings?.hero_gradient_count ? parseFloat(settings.hero_gradient_count) : undefined,
+            speed: settings?.hero_speed ? parseFloat(settings.hero_speed) : undefined,
+            color1Weight: settings?.hero_color1_weight ? parseFloat(settings.hero_color1_weight) : undefined,
+            color2Weight: settings?.hero_color2_weight ? parseFloat(settings.hero_color2_weight) : undefined,
+          }}
+        />
+        <HomeShowcase
+          photos={photoPage.items}
+          totalPhotos={totalPhotos}
+          albums={albums}
+          cities={cities}
+          equipment={equipment}
+        />
+      </main>
       <Footer />
     </>
   );

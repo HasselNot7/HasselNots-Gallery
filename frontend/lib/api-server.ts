@@ -1,8 +1,19 @@
 const API_BASE = "http://127.0.0.1:8001";
 
-export async function fetchYears(): Promise<string[]> {
+export interface PhotoFilters {
+  camera?: string;
+  lens?: string;
+  location?: string;
+}
+
+export async function fetchYears(filters?: PhotoFilters): Promise<string[]> {
   try {
-    const res = await fetch(`${API_BASE}/api/photos/years`, { cache: "no-store" });
+    const params = new URLSearchParams();
+    if (filters?.camera) params.set("camera", filters.camera);
+    if (filters?.lens) params.set("lens", filters.lens);
+    if (filters?.location) params.set("location", filters.location);
+    const qs = params.toString();
+    const res = await fetch(`${API_BASE}/api/photos/years${qs ? `?${qs}` : ""}`, { cache: "no-store" });
     if (!res.ok) return [];
     const data = await res.json();
     return data.months || data.years || [];
@@ -21,7 +32,9 @@ export interface Photo {
   description: string;
   shoot_time: string | null;
   camera_model: string;
+  camera_make?: string;
   lens_model: string;
+  lens_make?: string;
   focal_length: string;
   aperture: string;
   shutter_speed: string;
@@ -37,6 +50,8 @@ export interface Photo {
   views: number;
   album_id: number | null;
   is_published: boolean;
+  image_url?: string;
+  thumb_url?: string;
   created_at: string;
   updated_at: string;
 }
@@ -47,6 +62,7 @@ export interface Album {
   title: string;
   description: string;
   cover_photo_id: number | null;
+  cover_thumb_url?: string;
   photo_count: number;
   is_published: boolean;
   created_at: string;
@@ -80,6 +96,49 @@ export interface Article {
 export function getPhotoImageUrl(id: number, thumb: boolean = false): string {
   const endpoint = thumb ? "thumbnail" : "image";
   return `${IMG_BASE}/api/photos/${id}/${endpoint}`;
+}
+
+/** 优先使用后端返回的 R2 直连地址（省掉 302 跳转），缺失或未发布时回退 /api/photos/{id}/... */
+export function resolvePhotoUrl(
+  photo: { id: number; image_url?: string | null; thumb_url?: string | null },
+  thumb: boolean = false,
+): string {
+  const direct = thumb ? photo.thumb_url : photo.image_url;
+  return direct || getPhotoImageUrl(photo.id, thumb);
+}
+
+export interface PhotoNeighbor {
+  id: number;
+  title: string;
+  thumb_url: string;
+}
+
+export interface PhotoAlbumRef {
+  id: number;
+  slug: string;
+  title: string;
+}
+
+export interface PhotoContext {
+  prev: PhotoNeighbor | null;
+  next: PhotoNeighbor | null;
+  album: PhotoAlbumRef | null;
+}
+
+export interface SpotlightData {
+  total: number;
+  latest: {
+    id: number;
+    title: string;
+    focal_length: string;
+    iso: string;
+    aperture: string;
+    shutter_speed: string;
+    camera_model: string;
+    location_name: string;
+    thumb_url: string;
+  } | null;
+  random_id: number | null;
 }
 
 export interface EquipmentStat {
@@ -152,12 +211,41 @@ export async function fetchPhotos(
   publishedOnly: boolean = true,
   skip: number = 0,
   limit: number = 12,
+  filters?: PhotoFilters,
 ): Promise<{ items: Photo[]; total: number }> {
-  const res = await fetch(`${API_BASE}/api/photos?published_only=${publishedOnly}&skip=${skip}&limit=${limit}`, {
+  const params = new URLSearchParams({
+    published_only: String(publishedOnly),
+    skip: String(skip),
+    limit: String(limit),
+  });
+  if (filters?.camera) params.set("camera", filters.camera);
+  if (filters?.lens) params.set("lens", filters.lens);
+  if (filters?.location) params.set("location", filters.location);
+  const res = await fetch(`${API_BASE}/api/photos?${params.toString()}`, {
     cache: "no-store",
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
+}
+
+export async function fetchPhotoContext(id: number): Promise<PhotoContext> {
+  try {
+    const res = await fetch(`${API_BASE}/api/photos/${id}/context`, { cache: "no-store" });
+    if (!res.ok) return { prev: null, next: null, album: null };
+    return res.json();
+  } catch {
+    return { prev: null, next: null, album: null };
+  }
+}
+
+export async function fetchSpotlight(): Promise<SpotlightData> {
+  try {
+    const res = await fetch(`${API_BASE}/api/photos/spotlight`, { cache: "no-store" });
+    if (!res.ok) return { total: 0, latest: null, random_id: null };
+    return res.json();
+  } catch {
+    return { total: 0, latest: null, random_id: null };
+  }
 }
 
 export async function fetchGeotaggedPhotos(): Promise<Photo[]> {

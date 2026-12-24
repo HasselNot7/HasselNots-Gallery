@@ -1,6 +1,36 @@
-import dynamic from "next/dynamic";
+"use client";
 
-const ShaderHeroBackground = dynamic(() => import("@/components/ShaderHeroBackground"));
+import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import { resolvePhotoUrl, type Photo, type SpotlightData } from "@/lib/api-server";
+import { OpticalSectionBlueprint } from "@/components/OpticalBlueprints";
+
+const ShaderHeroBackground = dynamic(() => import("@/components/ShaderHeroBackground"), {
+  ssr: false,
+});
+
+function isDarkColor(hex?: string): boolean {
+  if (!hex) return true;
+  const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex.trim());
+  if (!m) return true;
+  const r = parseInt(m[1], 16) / 255;
+  const g = parseInt(m[2], 16) / 255;
+  const b = parseInt(m[3], 16) / 255;
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.45;
+}
+
+function isRawCameraTitle(t?: string): boolean {
+  const s = (t || "").trim();
+  return !s || (!/[\s\u3400-\u9fff]/.test(s) && /\d{4}/.test(s));
+}
+
+function formatShortDate(iso?: string | null): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
+}
 
 export default function HeroSection({
   heroTitle = "Precision Capture.\nTimeless Frames.",
@@ -12,6 +42,9 @@ export default function HeroSection({
   sideBrand,
   showDecorations = true,
   showShader = true,
+  spotlight = null,
+  featuredPhotos = [],
+  stats,
 }: {
   heroTitle?: string;
   heroDescription?: string;
@@ -35,189 +68,315 @@ export default function HeroSection({
   };
   showDecorations?: boolean;
   showShader?: boolean;
+  spotlight?: SpotlightData | null;
+  featuredPhotos?: Photo[];
+  stats?: {
+    totalPhotos: number;
+    cityCount: number;
+    gearCount: number;
+  };
 }) {
+  const deck = featuredPhotos.slice(0, 5);
+  const [activeIdx, setActiveIdx] = useState(0);
+  const [paused, setPaused] = useState(false);
+
+  useEffect(() => {
+    if (deck.length <= 1 || paused) return;
+    const timer = setInterval(() => {
+      setActiveIdx((i) => (i + 1) % deck.length);
+    }, 7000);
+    return () => clearInterval(timer);
+  }, [deck.length, paused]);
+
+  const activePhoto = deck[activeIdx] ?? null;
   const titleLines = heroTitle.split("\n");
-  // 后台把字段清空时回退到原字面量，避免竖栏留白
   const sideLabelText = sideLabel?.trim() ? sideLabel : "Collection";
   const sideBrandText = sideBrand?.trim() ? sideBrand : "HasselNot";
 
+  // 关闭光斑时为适马画册宣纸素底；开启光斑时按 base 亮度自动切换墨黑 / 瓷白排版
+  const darkSurface = showShader && isDarkColor(shaderColors?.base);
+
+  const hudFocal = (activePhoto?.focal_length || spotlight?.latest?.focal_length || "35MM").toUpperCase();
+  const hudIso = activePhoto?.iso || spotlight?.latest?.iso || "100";
+  const totalCount = stats?.totalPhotos ?? spotlight?.total ?? 0;
+  const hudFrames = totalCount > 0 ? String(totalCount).padStart(3, "0") : "000";
+
+  const activeCaptionTitle = activePhoto
+    ? isRawCameraTitle(activePhoto.title)
+      ? activePhoto.location_name || activePhoto.camera_model || "Untitled"
+      : activePhoto.title
+    : "";
+  const activeSpecs = activePhoto
+    ? [
+        activePhoto.camera_model,
+        activePhoto.focal_length,
+        activePhoto.aperture,
+        activePhoto.shutter_speed,
+        activePhoto.iso ? `ISO ${activePhoto.iso}` : "",
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : "";
+
+  const prevSlide = () => setActiveIdx((i) => (i - 1 + deck.length) % deck.length);
+  const nextSlide = () => setActiveIdx((i) => (i + 1) % deck.length);
+
+  const lineClass = darkSurface ? "border-white/15" : "border-primary/14";
+  const mutedText = darkSurface ? "text-white/55" : "text-primary/55";
+  const subtleText = darkSurface ? "text-white/40" : "text-primary/40";
+
   return (
-    <main className="relative h-[calc(100svh+120px)] w-full bg-primary-fixed/10 border-b border-primary/20">
-      <div className="sticky top-[64px] md:top-[72px] h-[calc(100svh-64px)] md:h-[calc(100svh-72px)] w-full flex overflow-hidden">
-        {/* Left Vertical Sidebar */}
-        {/* 移动端整条隐藏：40px 宽 + 40px 模糊灰影向右溢出，在 390px 上是纯损耗 */}
-        <aside className="hidden md:flex w-24 shrink-0 bg-primary-container text-primary-fixed flex-col justify-between items-center py-grid-margin border-r border-primary/30 z-20 shadow-[20px_0_40px_rgba(20,20,20,0.12)] relative">
-          <div className="absolute inset-0 pointer-events-none" style={{
-            backgroundImage: `
-              linear-gradient(to right, rgba(20,20,20,0.05) 1px, transparent 1px),
-              linear-gradient(to bottom, rgba(20,20,20,0.05) 1px, transparent 1px)
-            `,
-            backgroundSize: "40px 40px",
-            opacity: 0.2,
-          }} />
-          <div className="relative z-10 text-metadata-sm tracking-widest uppercase transform rotate-180 border-l border-primary-fixed/30 pl-2 whitespace-nowrap" style={{ writingMode: "vertical-rl", fontFamily: "'JetBrains Mono', 'Noto Serif SC', monospace" }}>
-            {sideLabelText}
+    <section
+      className={`relative w-full overflow-hidden border-b border-border-subtle ${
+        darkSurface ? "bg-[#141414] text-white" : "bg-[#f5f4ef] text-primary"
+      }`}
+    >
+      {/* WebGL 光斑（可在后台关闭） */}
+      {showShader && <ShaderHeroBackground colors={shaderColors} />}
+
+      {/* 柔纸质感罩层：压静背景对比，保留微弱流动光晕 */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-[1]"
+        style={{
+          background: darkSurface
+            ? "linear-gradient(135deg, rgba(16,16,16,0.74) 0%, rgba(18,18,18,0.52) 55%, rgba(16,16,16,0.72) 100%)"
+            : "linear-gradient(135deg, rgba(245,244,239,0.82) 0%, rgba(245,244,239,0.58) 55%, rgba(245,244,239,0.82) 100%)",
+        }}
+      />
+
+      {/* Sigma 书页式四边细线架构框 + 底层微弱光学剖面蓝图暗纹 */}
+      {showDecorations && (
+        <>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-4 md:inset-6 z-[2] rounded-2xl border"
+            style={{
+              borderColor: darkSurface ? "rgba(255,255,255,0.12)" : "rgba(20,20,20,0.10)",
+            }}
+          />
+          <OpticalSectionBlueprint
+            className={`pointer-events-none absolute -bottom-8 -left-10 z-[2] hidden w-[560px] lg:block ${
+              darkSurface ? "text-white/[0.06]" : "text-primary/[0.065]"
+            }`}
+          />
+        </>
+      )}
+
+      <div className="relative z-10 mx-auto flex min-h-[calc(100svh-64px)] md:min-h-[calc(100svh-72px)] max-w-7xl flex-col justify-between px-6 py-8 md:px-14 md:py-10">
+        {/* 顶栏：左刊物落款 + 右圆形印记（呼应 Sigma BOOKLIST 版式） */}
+        <header className={`flex items-center justify-between gap-4 border-b pb-5 ${lineClass}`}>
+          <div className="flex items-baseline gap-4">
+            <span
+              className="text-xs tracking-[0.22em] uppercase"
+              style={{ fontFamily: "var(--font-display)" }}
+            >
+              {sideBrandText}
+            </span>
+            <span className={`hidden sm:inline text-[10px] font-mono uppercase tracking-[0.2em] ${subtleText}`}>
+              {sideLabelText}
+            </span>
           </div>
-          <div className="relative z-10 text-metadata-sm tracking-widest transform rotate-180 opacity-70" style={{ writingMode: "vertical-rl", fontFamily: "'JetBrains Mono', 'Noto Serif SC', monospace" }}>
-            {new Date().toLocaleDateString("en-GB")}
+
+          <div className="flex items-center gap-5">
+            {showDecorations && (activePhoto || spotlight?.latest) && (
+              <Link
+                href={`/photo/${activePhoto?.id ?? spotlight?.latest?.id}`}
+                title={`当前画幅：${activeCaptionTitle || spotlight?.latest?.title}`}
+                className={`hidden md:flex items-center gap-3 text-[10px] font-mono tracking-[0.16em] transition-opacity hover:opacity-100 ${mutedText}`}
+              >
+                <span>{hudFocal}</span>
+                <span className="opacity-35">/</span>
+                <span>ISO {hudIso}</span>
+                <span className="opacity-35">/</span>
+                <span>{hudFrames} FRM</span>
+              </Link>
+            )}
+
+            {/* 单枚极简圆形印记 */}
+            {heroIconUrl ? (
+              <div
+                className={`h-8 w-8 shrink-0 overflow-hidden rounded-full border ${
+                  darkSurface ? "border-white/30" : "border-primary/25"
+                }`}
+              >
+                <img src={heroIconUrl} alt="" className="h-full w-full object-cover" />
+              </div>
+            ) : (
+              <div
+                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border ${
+                  darkSurface ? "border-white/30 text-white/85" : "border-primary/30 text-primary"
+                }`}
+              >
+                <span aria-hidden="true" className="material-symbols-outlined text-[15px]">
+                  {heroIcon}
+                </span>
+              </div>
+            )}
           </div>
-          <div className="relative z-10 text-3xl tracking-tighter transform rotate-180 whitespace-nowrap" style={{ writingMode: "vertical-rl", fontFamily: "'Hanken Grotesk', sans-serif" }}>
-            {sideBrandText}
-          </div>
-        </aside>
+        </header>
 
-        {/* Central Canvas */}
-        <section className="relative flex-1 overflow-hidden flex items-center justify-center border-r border-primary/20">
-          {/* Dynamic Shader Background */}
-          {showShader && <ShaderHeroBackground colors={shaderColors} />}
-
-          {/* Grid Overlay */}
-          <div className="absolute inset-0 z-10 pointer-events-none" style={{
-            backgroundImage: `
-              linear-gradient(to right, rgba(197,235,212,0.12) 1px, transparent 1px),
-              linear-gradient(to bottom, rgba(197,235,212,0.12) 1px, transparent 1px)
-            `,
-            backgroundSize: "40px 40px",
-            opacity: 0.5,
-          }} />
-
-          {/* Scattered industrial decorations */}
-          {showDecorations && (
-            <>
-              {/* Top-left crosshair mark */}
-              <div className="absolute top-3 left-3 w-8 h-8 z-20 pointer-events-none">
-                <div className="absolute top-0 left-0 w-6 h-6 border-t-2 border-l-2 border-primary-fixed/50" />
-                <div className="absolute -top-0.5 -left-0.5 w-2 h-2 border-t-2 border-l-2 border-primary-fixed/70" />
-              </div>
-
-              {/* Bottom-right crosshair mark */}
-              <div className="absolute bottom-3 right-3 w-8 h-8 z-20 pointer-events-none">
-                <div className="absolute bottom-0 right-0 w-6 h-6 border-b-2 border-r-2 border-primary-fixed/50" />
-                <div className="absolute -bottom-0.5 -right-0.5 w-2 h-2 border-b-2 border-r-2 border-primary-fixed/70" />
-              </div>
-
-              {/* Center crosshair */}
-              <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-24 h-24 z-10 pointer-events-none opacity-40">
-                <div className="absolute left-1/2 top-0 h-full w-px -translate-x-1/2 bg-primary-fixed/40 border-l border-dashed border-primary-fixed/30" />
-                <div className="absolute top-1/2 left-0 w-full h-px -translate-y-1/2 bg-primary-fixed/40 border-t border-dashed border-primary-fixed/30" />
-                <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-2 h-2 border border-primary-fixed/60 rotate-45 bg-transparent" />
-              </div>
-
-              {/* Top right: horizontal ruler ticks */}
-              <div className="absolute top-1/3 right-0 z-20 pointer-events-none hidden md:flex items-center gap-1.5">
-                {Array.from({ length: 7 }, (_, i) => (
-                  <div key={i} className="flex flex-col items-end gap-1">
-                    <div className={`h-px ${i % 3 === 0 ? "w-4 bg-primary-fixed/50" : "w-2 bg-primary-fixed/25"}`} />
-                    {i % 3 === 0 && <span className="text-[8px] text-primary-fixed/70 font-mono">{i * 200}</span>}
-                  </div>
-                ))}
-              </div>
-
-              {/* Left middle: vertical ruler ticks */}
-              <div className="absolute left-0 top-1/3 z-20 pointer-events-none flex flex-col items-start gap-1.5">
-                {Array.from({ length: 5 }, (_, i) => (
-                  <div key={i} className="flex items-center gap-1">
-                    <div className={`w-4 h-px ${i % 2 === 0 ? "bg-primary-fixed/50" : "bg-primary-fixed/25"}`} />
-                    {i % 2 === 0 && <span className="text-[8px] text-primary-fixed/70 font-mono">{i * 100}</span>}
-                  </div>
-                ))}
-              </div>
-
-              {/* Bottom middle: measurement line with label */}
-              <div className="absolute bottom-6 left-1/4 right-1/4 z-20 pointer-events-none hidden lg:flex items-center gap-2">
-                <span className="material-symbols-outlined text-[12px] text-primary-fixed/70">west</span>
-                <div className="flex-1 h-px bg-primary-fixed/40 border-t border-dashed border-primary-fixed/30 relative">
-                  <span className="absolute -top-5 left-1/2 -translate-x-1/2 text-[8px] text-primary-fixed/70 font-mono whitespace-nowrap">GAL-003 // 6.2M</span>
-                </div>
-                <span className="material-symbols-outlined text-[12px] text-primary-fixed/70">east</span>
-              </div>
-
-              {/* Top middle: small dotted connector */}
-              <div className="absolute top-1/4 left-1/3 right-1/3 z-20 pointer-events-none hidden lg:flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-primary-fixed border border-primary-fixed/60" />
-                <div className="flex-1 border-t border-dashed border-primary-fixed/25" />
-                <span className="w-2 h-2 rounded-full border border-primary-fixed/50" />
-              </div>
-
-              {/* Right middle: vertical dashed line with node */}
-              <div className="absolute right-1/4 top-1/2 bottom-1/4 z-20 w-px pointer-events-none hidden md:block border-l border-dashed border-primary-fixed/20" />
-              <div className="absolute right-1/4 top-1/2 z-20 pointer-events-none hidden md:block">
-                <div className="w-2 h-2 -ml-1 rounded-full border border-primary-fixed/60 bg-surface" />
-              </div>
-
-              {/* Top middle right: coordinate readout */}
-              <div className="absolute top-6 right-10 z-20 pointer-events-none hidden lg:block text-right text-[9px] text-primary-fixed/70 font-mono leading-4">
-                <div>FOC: 35MM</div>
-                <div>ISO: 100</div>
-                <div>FRM: 012</div>
-              </div>
-
-              {/* Bottom left: small scale segment */}
-              <div className="absolute bottom-1/4 left-6 z-20 pointer-events-none hidden md:flex items-end gap-1.5">
-                {Array.from({ length: 7 }, (_, i) => (
-                  <div key={i} className={`w-px ${i % 3 === 0 ? "h-3.5 bg-primary-fixed/40" : "h-2 bg-primary-fixed/25"}`} />
-                ))}
-              </div>
-            </>
-          )}
-
-          {/* Floating UI Elements */}
-          <div className="relative z-20 w-full max-w-4xl px-6 md:px-grid-margin flex flex-col items-center">
-            {/* Main Branded Card */}
-            {/* 移动端图标与标题竖排：横排时标题只剩 190px 可用宽，43 字符必然折成 4 行 */}
-            <div className="relative flex items-center justify-center max-md:flex-col max-md:gap-3 md:gap-6 max-w-4xl">
-              {/* Icon */}
-              {heroIconUrl ? (
-                <div className="shrink-0 inline-flex items-center justify-center w-16 h-16 md:w-24 md:h-24 rounded-full overflow-hidden border border-primary/10 bg-surface shadow-[0_8px_18px_rgba(0,0,0,0.40),0_24px_52px_rgba(0,0,0,0.36)]">
-                  <img src={heroIconUrl} alt="" className="w-full h-full object-cover" />
-                </div>
-              ) : (
-                <div className="shrink-0 inline-flex items-center justify-center w-16 h-16 md:w-24 md:h-24 rounded-full bg-primary-fixed text-primary border border-primary/10 shadow-[0_8px_18px_rgba(0,0,0,0.40),0_24px_52px_rgba(0,0,0,0.36)]">
-                  <span className="material-symbols-outlined text-[32px] md:text-[44px]" style={{ fontVariationSettings: "'FILL' 1" }}>{heroIcon}</span>
-                </div>
-              )}
-
-              {/* Title */}
-              <h1 className="text-[26px] max-md:text-center md:text-5xl lg:text-6xl text-primary tracking-normal uppercase drop-shadow-[0_5px_14px_rgba(0,0,0,0.45)]" style={{ fontFamily: "var(--font-display)" }}>
-                {titleLines.map((line, i) => (
-                  <span key={i} className="block md:whitespace-nowrap">
-                    {line}
-                    {i < titleLines.length - 1 && <br />}
-                  </span>
-                ))}
-              </h1>
-            </div>
+        {/* 中央主版面：1px 细竖线分隔左右，极致留白与克制 */}
+        <div className="my-auto grid grid-cols-1 items-center gap-10 py-10 lg:grid-cols-12 lg:gap-0 lg:py-12">
+          {/* 左区：纯文字排版 + 简洁方框动作 */}
+          <div className={`lg:col-span-6 lg:pr-12 lg:border-r ${lineClass}`}>
+            <h1
+              className="text-[34px] leading-[1.12] tracking-[0.01em] sm:text-5xl lg:text-[54px] uppercase"
+              style={{ fontFamily: "var(--font-display)", fontWeight: 400 }}
+            >
+              {titleLines.map((line, i) => (
+                <span key={i} className="block">
+                  {line}
+                </span>
+              ))}
+            </h1>
 
             {heroDescription.trim() !== "" && (
-              <p className="relative mt-4 md:mt-5 max-w-2xl text-center text-body-md text-primary/70 line-clamp-2 drop-shadow-[0_2px_8px_rgba(0,0,0,0.25)]">
+              <p className={`mt-7 max-w-md text-[14px] leading-[1.85] ${mutedText}`}>
                 {heroDescription}
               </p>
             )}
-          </div>
-        </section>
 
-        {/* Right Decorative Sidebar */}
-        {showDecorations && (
-          <aside className="hidden xl:flex w-16 shrink-0 bg-surface/80 border-l border-primary/20 flex-col items-center justify-between py-grid-margin relative">
-            <div className="absolute inset-0 pointer-events-none" style={{
-              backgroundImage: `
-                linear-gradient(to right, rgba(20,20,20,0.05) 1px, transparent 1px),
-                linear-gradient(to bottom, rgba(20,20,20,0.05) 1px, transparent 1px)
-              `,
-              backgroundSize: "40px 40px",
-              opacity: 0.3,
-            }} />
-            <div className="w-px h-24 bg-primary/30 relative z-10" />
-            <div className="w-3 h-3 border border-primary/50 rounded-full relative z-10" />
-            <div className="w-px h-full bg-primary/20 mx-auto my-4 relative z-10">
-              <div className="absolute top-1/4 left-[-3px] w-2 h-2 bg-primary" />
-              <div className="absolute top-3/4 left-[-3px] w-2 h-2 bg-primary-fixed border border-primary" />
+            {/* 极简圆角细框按钮 + 素雅文字链接 */}
+            <div className="mt-10 flex flex-wrap items-center gap-6">
+              <Link
+                href="/gallery"
+                className={`inline-flex items-center gap-3 rounded-full border px-6 py-3 text-[11px] font-mono uppercase tracking-[0.18em] transition-colors duration-300 ${
+                  darkSurface
+                    ? "border-white/45 text-white hover:border-white hover:bg-white hover:text-primary"
+                    : "border-primary text-primary hover:bg-primary hover:text-white"
+                }`}
+              >
+                <span>进入图库</span>
+                <span aria-hidden="true" className="material-symbols-outlined text-[14px]">
+                  arrow_forward
+                </span>
+              </Link>
+
+              {spotlight?.random_id && (
+                <Link
+                  href={`/photo/${spotlight.random_id}`}
+                  className={`inline-flex items-center gap-1.5 border-b border-transparent pb-0.5 text-[11px] font-mono uppercase tracking-[0.16em] transition-colors ${
+                    darkSurface
+                      ? "text-white/70 hover:border-white/60 hover:text-white"
+                      : "text-primary/70 hover:border-primary/60 hover:text-primary"
+                  }`}
+                >
+                  <span>随机一帧</span>
+                </Link>
+              )}
             </div>
-            <div className="w-3 h-3 border border-primary/50 rounded-full relative z-10" />
-            <div className="w-px h-24 bg-primary/30 relative z-10" />
-          </aside>
-        )}
+          </div>
+
+          {/* 右区：纯净无遮挡的摄影图版（Plate） */}
+          <div
+            className="lg:col-span-6 lg:pl-12"
+            onMouseEnter={() => setPaused(true)}
+            onMouseLeave={() => setPaused(false)}
+          >
+            {activePhoto && (
+              <div>
+                <Link
+                  href={`/photo/${activePhoto.id}`}
+                  className={`group block overflow-hidden rounded-2xl border ${
+                    darkSurface ? "border-white/15 bg-black/30" : "border-primary/12 bg-white"
+                  }`}
+                >
+                  <div className="relative aspect-[3/2] w-full overflow-hidden">
+                    <img
+                      key={activePhoto.id}
+                      src={resolvePhotoUrl(activePhoto, true)}
+                      alt={activePhoto.title || "Featured photograph"}
+                      className="h-full w-full object-cover transition-transform duration-1000 ease-out group-hover:scale-[1.025]"
+                    />
+                  </div>
+                </Link>
+
+                {/* 图版下方极简印刷铭牌：画面上零遮挡 */}
+                <div className={`mt-4 flex items-start justify-between gap-4 border-t pt-3.5 ${lineClass}`}>
+                  <div className="min-w-0">
+                    <div className="flex items-baseline gap-3">
+                      <span className={`shrink-0 text-[10px] font-mono tracking-[0.16em] ${subtleText}`}>
+                        {String(activeIdx + 1).padStart(2, "0")} / {String(deck.length).padStart(2, "0")}
+                      </span>
+                      <Link
+                        href={`/photo/${activePhoto.id}`}
+                        className="min-w-0 truncate text-[15px] hover:underline underline-offset-4"
+                        style={{ fontFamily: "var(--font-display)" }}
+                      >
+                        {activeCaptionTitle}
+                      </Link>
+                    </div>
+                    {activeSpecs && (
+                      <p className={`mt-1 truncate text-[11px] font-mono tracking-[0.04em] ${mutedText}`}>
+                        {activeSpecs}
+                        {activePhoto.shoot_time ? ` · ${formatShortDate(activePhoto.shoot_time)}` : ""}
+                      </p>
+                    )}
+                  </div>
+
+                  {deck.length > 1 && (
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={prevSlide}
+                        aria-label="上一张作品"
+                        className={`inline-flex h-7 w-7 items-center justify-center rounded-full border transition-colors cursor-pointer ${
+                          darkSurface
+                            ? "border-white/18 text-white/70 hover:border-white/50 hover:text-white"
+                            : "border-primary/15 text-primary/65 hover:border-primary/45 hover:text-primary"
+                        }`}
+                      >
+                        <span aria-hidden="true" className="material-symbols-outlined text-[15px]">
+                          west
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={nextSlide}
+                        aria-label="下一张作品"
+                        className={`inline-flex h-7 w-7 items-center justify-center rounded-full border transition-colors cursor-pointer ${
+                          darkSurface
+                            ? "border-white/18 text-white/70 hover:border-white/50 hover:text-white"
+                            : "border-primary/15 text-primary/65 hover:border-primary/45 hover:text-primary"
+                        }`}
+                      >
+                        <span aria-hidden="true" className="material-symbols-outlined text-[15px]">
+                          east
+                        </span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* 底栏：极简档案计数 + 下滑指引 */}
+        <footer className={`flex flex-wrap items-center justify-between gap-4 border-t pt-5 text-[10px] font-mono uppercase tracking-[0.2em] ${lineClass} ${mutedText}`}>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-1 tabular-nums">
+            {stats && (
+              <>
+                <span>{String(stats.totalPhotos).padStart(3, "0")} FRAMES</span>
+                <span>{String(stats.cityCount).padStart(2, "0")} LOCATIONS</span>
+                <span>{String(stats.gearCount).padStart(2, "0")} GEAR</span>
+              </>
+            )}
+          </div>
+          {deck.length > 0 && (
+            <a
+              href="#curated-works"
+              className="inline-flex items-center gap-2 transition-opacity hover:opacity-100"
+            >
+              <span>Selected Works</span>
+              <span aria-hidden="true" className="material-symbols-outlined text-[13px]">
+                south
+              </span>
+            </a>
+          )}
+        </footer>
       </div>
-    </main>
+    </section>
   );
 }

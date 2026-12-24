@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getPhotoImageUrl, Photo } from "@/lib/api-server";
+import { Photo, resolvePhotoUrl } from "@/lib/api-server";
 
 export default function AlbumGrid({ photos }: { photos: Photo[] }) {
   const [colCount, setColCount] = useState(3); // 首帧与 SSR 一致，挂载后按窗口宽度调整
@@ -27,10 +27,10 @@ export default function AlbumGrid({ photos }: { photos: Photo[] }) {
             <a
               key={photo.id}
               href={`/photo/${photo.id}`}
-              className="group relative overflow-hidden rounded-lg border border-border-subtle bg-surface block w-full shadow-[0_6px_14px_rgba(0,0,0,0.30),0_22px_52px_rgba(0,0,0,0.38)] max-md:shadow-[0_2px_6px_rgba(0,0,0,0.16)] transition-all duration-500 ease-out hover:-translate-y-2 hover:shadow-[0_14px_32px_rgba(0,0,0,0.44),0_44px_88px_rgba(0,0,0,0.50)]"
+              className="group relative overflow-hidden rounded-xl border border-border-subtle bg-surface block w-full shadow-[0_6px_14px_rgba(0,0,0,0.30),0_22px_52px_rgba(0,0,0,0.38)] max-md:shadow-[0_2px_6px_rgba(0,0,0,0.16)] transition-all duration-500 ease-out hover:-translate-y-2 hover:border-primary/30 hover:shadow-[0_14px_32px_rgba(0,0,0,0.44),0_44px_88px_rgba(0,0,0,0.50)]"
             >
               <div
-                className="relative w-full overflow-hidden bg-surface-dim"
+                className="relative w-full overflow-hidden rounded-xl bg-surface-container-low"
                 style={{
                   aspectRatio: photo.image_width && photo.image_height
                     ? `${photo.image_width} / ${photo.image_height}`
@@ -38,14 +38,16 @@ export default function AlbumGrid({ photos }: { photos: Photo[] }) {
                 }}
               >
                 <img
-                  src={getPhotoImageUrl(photo.id, true)}
+                  src={resolvePhotoUrl(photo, true)}
                   alt={photo.title}
-                  className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                  className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
                   loading="lazy"
                 />
               </div>
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-primary/90 to-transparent px-4 py-3 opacity-0 group-hover:opacity-100 transition-opacity duration-500">
-                <span className="text-body-md text-white font-medium truncate block">{photo.title || "Untitled"}</span>
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent px-4 py-3 opacity-0 group-hover:opacity-100 transition-opacity duration-500">
+                <span className="text-[14px] text-white font-medium truncate block" style={{ fontFamily: "var(--font-display)" }}>
+                  {photo.title || "Untitled"}
+                </span>
               </div>
             </a>
           ))}

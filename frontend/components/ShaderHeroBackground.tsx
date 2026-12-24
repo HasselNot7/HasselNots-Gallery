@@ -318,7 +318,7 @@ export default function ShaderHeroBackground({ colors }: { colors?: Partial<Shad
           uSpeed: { value: colorsRef.current.speed ?? 1.1 },
           uIntensity: { value: 1.3 },
           uTouchTexture: { value: texture },
-          uGrainIntensity: { value: 0.05 },
+          uGrainIntensity: { value: 0.018 },
           uBase: { value: new THREE_LIB.Vector3(...hexToVec3(colorsRef.current.base)) },
           uGradientSize: { value: colorsRef.current.gradientSize ?? 0.85 },
           uGradientCount: { value: colorsRef.current.gradientCount ?? 12.0 },

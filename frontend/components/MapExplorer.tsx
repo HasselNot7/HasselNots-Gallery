@@ -21,7 +21,20 @@ export interface ExplorerLocation {
 }
 
 const toLightboxPhotos = (photos: MapMarker[]): LightboxPhoto[] =>
-  photos.map((p) => ({ id: p.id, title: p.title, shoot_time: p.shoot_time ?? null, camera_model: p.camera }));
+  photos.map((p) => ({
+    id: p.id,
+    title: p.title,
+    shoot_time: p.shoot_time ?? null,
+    camera_model: p.camera,
+    camera_make: p.camera_make,
+    lens_model: p.lens_model,
+    focal_length: p.focal_length,
+    aperture: p.aperture,
+    shutter_speed: p.shutter_speed,
+    iso: p.iso,
+    location_name: p.location,
+    image_url: p.image_url,
+  }));
 
 const rowButtonClass = (active: boolean) =>
   [

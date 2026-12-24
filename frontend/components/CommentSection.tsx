@@ -93,21 +93,31 @@ export default function CommentSection({
   };
 
   return (
-    <div className="mt-12 border-t border-border-subtle pt-8">
-      <h2 className="text-headline-mobile text-primary mb-6" style={{ fontFamily: "'JetBrains Mono', 'Noto Serif SC', monospace" }}>{title}</h2>
+    <div className="mt-14 border-t border-border-subtle pt-10">
+      <div className="mb-6 flex items-baseline justify-between gap-4 border-b border-border-subtle pb-4">
+        <h2
+          className="text-xl text-primary md:text-2xl truncate"
+          style={{ fontFamily: "var(--font-display)", fontWeight: 400 }}
+        >
+          {title}
+        </h2>
+        <span className="shrink-0 text-[11px] font-mono uppercase tracking-[0.16em] text-outline">
+          {String(comments.length).padStart(2, "0")} 条评论
+        </span>
+      </div>
 
       {loading ? (
         <p className="text-metadata-sm text-outline">加载评论中...</p>
       ) : comments.length === 0 ? (
-        <p className="text-metadata-sm text-outline mb-6">还没有评论 — 来抢沙发。</p>
+        <p className="text-metadata-sm text-outline mb-6">暂无评论</p>
       ) : (
         <div className="flex flex-col gap-4 mb-8">
           {comments.map((c) => (
-            <Card key={c.id} className="p-4">
-              <div className="flex items-center justify-between mb-1.5">
+            <Card key={c.id} className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-none">
+              <div className="flex items-center justify-between mb-2">
                 <span className="text-label-caps text-primary font-bold">{c.author}</span>
                 <div className="flex items-center gap-3">
-                  <span className="text-metadata-sm text-outline" style={{ fontFamily: "'JetBrains Mono', 'Noto Serif SC', monospace" }}>
+                  <span className="text-metadata-sm text-outline font-mono">
                     {new Date(c.created_at).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })}
                   </span>
                   {authed && (

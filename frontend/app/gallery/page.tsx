@@ -1,19 +1,29 @@
-import { Photo, fetchPhotos, fetchYears, fetchSettings, hudDecorationsEnabled, SiteSettings } from "@/lib/api-server";
+import { Photo, PhotoFilters, fetchPhotos, fetchYears, fetchSettings, hudDecorationsEnabled, SiteSettings } from "@/lib/api-server";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import GallerySection from "@/components/GallerySection";
 
-export default async function GalleryPage() {
+export default async function GalleryPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ camera?: string; lens?: string; location?: string }>;
+}) {
+  const sp = await searchParams;
+  const filters: PhotoFilters = {
+    camera: sp.camera?.trim() || undefined,
+    lens: sp.lens?.trim() || undefined,
+    location: sp.location?.trim() || undefined,
+  };
   let items: Photo[] = [];
   let total = 0;
   let allYears: string[] = [];
   // 取不到设置时保持 null，hudDecorationsEnabled 会把它退化为「显示装饰」
   let settings: SiteSettings | null = null;
   try {
-    const data = await fetchPhotos(true, 0, 24);
+    const data = await fetchPhotos(true, 0, 24, filters);
     items = data.items;
     total = data.total;
-    allYears = await fetchYears();
+    allYears = await fetchYears(filters);
     settings = await fetchSettings();
   } catch {
     // Backend not available, show empty state
@@ -40,16 +50,6 @@ export default async function GalleryPage() {
             <div className="absolute top-3 left-3 w-6 h-6 z-20 pointer-events-none border-t-2 border-l-2 border-primary/30 hidden md:block" />
             {/* Top-right corner bracket */}
             <div className="absolute top-3 right-3 w-6 h-6 z-20 pointer-events-none border-t-2 border-r-2 border-primary/30 hidden md:block" />
-
-            {/* Left middle: vertical ruler ticks */}
-            <div className="absolute left-3 top-1/3 z-20 pointer-events-none hidden md:flex flex-col items-start gap-1.5">
-              {Array.from({ length: 5 }, (_, i) => (
-                <div key={i} className="flex items-center gap-1">
-                  <div className={`w-4 h-px ${i % 2 === 0 ? "bg-primary/40" : "bg-primary/20"}`} />
-                  {i % 2 === 0 && <span className="text-[8px] text-primary/50 font-mono">{i * 100}</span>}
-                </div>
-              ))}
-            </div>
 
             {/* Right middle: horizontal ruler ticks */}
             <div className="absolute top-1/2 right-3 z-20 pointer-events-none hidden lg:flex items-center gap-1.5">
@@ -85,7 +85,13 @@ export default async function GalleryPage() {
         )}
 
         <div className="max-w-[1800px] mx-auto relative z-10 px-0 md:px-4">
-          <GallerySection initialPhotos={items} initialTotal={total} initialYears={allYears} />
+          <GallerySection
+            key={`${filters.camera ?? ""}|${filters.lens ?? ""}|${filters.location ?? ""}`}
+            initialPhotos={items}
+            initialTotal={total}
+            initialYears={allYears}
+            filters={filters}
+          />
         </div>
       </section>
 

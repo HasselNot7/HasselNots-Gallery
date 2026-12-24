@@ -7,7 +7,14 @@ import type { RippleSettings } from "@/components/WaterRippleBackground";
 const WaterRippleBackground = dynamic(() => import("@/components/WaterRippleBackground"), {
   ssr: false,
   loading: () => (
-    <div className="fixed inset-0" aria-hidden="true" style={{ zIndex: 0, background: "#ffffff" }} />
+    <div
+      className="fixed inset-0 pointer-events-none"
+      aria-hidden="true"
+      style={{
+        zIndex: 0,
+        background: "linear-gradient(to bottom, #ffffff 35%, #d9d9d9 100%)",
+      }}
+    />
   ),
 });
 

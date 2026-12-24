@@ -64,12 +64,20 @@ import { FALLBACK_LAYER_NAME, schemeThumb, TILE_LAYERS } from "@/lib/mapLayers";
 import { DEFAULT_MAP_CONFIG, type MapConfig } from "@/lib/map-config";
 import Navbar from "@/components/Navbar";
 import GearPanel from "@/components/admin/GearPanel";
+import OverviewPanel, { type PhotoQuickFilter } from "@/components/admin/OverviewPanel";
+import { AreaTrendChart } from "@/components/gear/Charts";
 
 const API_BASE = "";
 
 function adminPhotoUrl(id: number, thumb = true): string {
   const token = getToken();
   return getPhotoImageUrl(id, thumb, token ?? undefined);
+}
+
+/** 已发布照片直接走 R2 CDN 缩略图（省 302 跳转），未发布照片走鉴权 ?token= 路径 */
+function adminPhotoThumb(photo: Photo): string {
+  if (photo.is_published && photo.thumb_url) return photo.thumb_url;
+  return adminPhotoUrl(photo.id, true);
 }
 
 function extractExifSegment(arrayBuffer: ArrayBuffer): string {
@@ -284,6 +292,7 @@ function ParamSlider({
 }
 
 type TabId =
+  | "overview"
   | "settings"
   | "upload"
   | "photos"
@@ -370,12 +379,13 @@ interface AnalyticsReport {
 }
 
 const PRIMARY_TABS: NavItem[] = [
-  { id: "settings", label: "站点设置", icon: "settings" },
+  { id: "overview", label: "工作台", icon: "dashboard" },
   { id: "upload", label: "上传照片", icon: "cloud_upload" },
   { id: "photos", label: "照片管理", icon: "photo_library" },
   { id: "albums", label: "相册", icon: "photo_album" },
   { id: "gear", label: "器材", icon: "photo_camera" },
   { id: "blog", label: "笔记", icon: "article" },
+  { id: "settings", label: "站点设置", icon: "settings" },
   { id: "map", label: "地图", icon: "map" },
 ];
 
@@ -485,16 +495,21 @@ function NavRowContent({
   icon,
   label,
   collapsed,
+  badge,
 }: {
   icon: string;
   label: string;
   collapsed: boolean;
+  badge?: number;
 }) {
   return (
     <>
-      <span className="material-symbols-outlined text-[22px]">{icon}</span>
+      <span className="material-symbols-outlined text-[20px]">{icon}</span>
       {/* 折叠态保留可读文本给屏幕阅读器；sr-only 是绝对定位，不会占 flex gap */}
-      <span className={collapsed ? "sr-only" : undefined}>{label}</span>
+      <span className={collapsed ? "sr-only" : "flex-1 text-left truncate"}>{label}</span>
+      {!collapsed && badge !== undefined && badge > 0 && (
+        <span className="text-[10px] font-mono tabular-nums text-outline">{badge}</span>
+      )}
     </>
   );
 }
@@ -505,6 +520,7 @@ function NavRow({
   active = false,
   indent = false,
   collapsed = false,
+  badge,
   onSelect,
   ariaExpanded,
   ariaControls,
@@ -514,6 +530,7 @@ function NavRow({
   active?: boolean;
   indent?: boolean;
   collapsed?: boolean;
+  badge?: number;
   onSelect: () => void;
   ariaExpanded?: boolean;
   ariaControls?: string;
@@ -531,7 +548,7 @@ function NavRow({
           aria-controls={ariaControls}
           className={navRowClass(active, indent, collapsed)}
         >
-          <NavRowContent icon={icon} label={label} collapsed={collapsed} />
+          <NavRowContent icon={icon} label={label} collapsed={collapsed} badge={badge} />
         </button>
       )}
     />
@@ -574,6 +591,7 @@ function NavList({
   onToggleMore,
   groupSuffix,
   collapsed = false,
+  counts,
 }: {
   activeTab: TabId;
   onSelect: (id: TabId) => void;
@@ -581,6 +599,7 @@ function NavList({
   onToggleMore: () => void;
   groupSuffix: string;
   collapsed?: boolean;
+  counts?: Partial<Record<TabId, number>>;
 }) {
   const groupId = `admin-nav-more-${groupSuffix}`;
   // 分组展开与否只由 moreExpanded 决定：折叠态同样可独立展开/收起，
@@ -596,6 +615,7 @@ function NavList({
             label={tab.label}
             active={tab.id === activeTab}
             collapsed={collapsed}
+            badge={counts?.[tab.id]}
             onSelect={() => onSelect(tab.id)}
           />
         </li>
@@ -665,6 +685,9 @@ export default function AdminPage() {
   const [files, setFiles] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
   const [uploadProgress, setUploadProgress] = useState("");
+  const [uploadPercent, setUploadPercent] = useState(0);
+  const [uploadAlbumId, setUploadAlbumId] = useState("");
+  const [dragActive, setDragActive] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState<number | null>(null);
   const [compressEnabled, setCompressEnabled] = useState(true);
   const [targetSizeMb, setTargetSizeMb] = useState(3.0);
@@ -724,7 +747,7 @@ export default function AdminPage() {
     },
   });
 
-  const [activeTab, setActiveTab] = useState<TabId>("settings");
+  const [activeTab, setActiveTab] = useState<TabId>("overview");
   const navDrawerState = useOverlayState();
   const moreExpanded = useSyncExternalStore(
     prefMoreExpanded.subscribe,
@@ -799,12 +822,16 @@ export default function AdminPage() {
   const layerKnown = TILE_LAYERS.some((l) => l.name === savedLayer);
 
   const [sortBy, setSortBy] = useState<"shoot" | "upload">("shoot");
+  const [photoView, setPhotoView] = useState<"grid" | "list">("grid");
 
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "published" | "draft">("all");
+  const [albumFilter, setAlbumFilter] = useState<string>("all");
+  const [gpsFilter, setGpsFilter] = useState<"all" | "with" | "without">("all");
   const [dateRange, setDateRange] = useState<DateRange | null>(null);
   const [batchConfirmDelete, setBatchConfirmDelete] = useState(false);
+  const [batchAlbumTarget, setBatchAlbumTarget] = useState<string>("");
   const [batchBusy, setBatchBusy] = useState(false);
 
   useEffect(() => {
@@ -824,6 +851,7 @@ export default function AdminPage() {
       loadArticles();
       loadAlbums();
       loadUsers();
+      loadAnalytics();
     })();
   }, [router]);
 
@@ -1206,16 +1234,22 @@ export default function AdminPage() {
     }
   };
 
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const selectedFiles = Array.from(e.target.files || []);
-    setFiles((prev) => [...prev, ...selectedFiles]);
-    selectedFiles.forEach((file) => {
+  const appendFiles = (incoming: File[]) => {
+    const valid = incoming.filter((f) => f.type.startsWith("image/") || /\.(heic|heif|tif|tiff)$/i.test(f.name));
+    if (!valid.length) return;
+    setFiles((prev) => [...prev, ...valid]);
+    valid.forEach((file) => {
       const reader = new FileReader();
       reader.onload = (ev) => {
         setPreviews((prev) => [...prev, ev.target?.result as string]);
       };
       reader.readAsDataURL(file);
     });
+  };
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    appendFiles(Array.from(e.target.files || []));
+    e.target.value = "";
   };
 
   const compressImage = (
@@ -1355,6 +1389,7 @@ export default function AdminPage() {
       formData.append("target_size_mb", String(targetSizeMb));
       formData.append("exif_base64", exifBase64);
       formData.append("exif_json", exifJson);
+      if (uploadAlbumId) formData.append("album_id", uploadAlbumId);
 
       try {
         const res = await fetch(`${API_BASE}/api/photos/upload`, {
@@ -1371,18 +1406,20 @@ export default function AdminPage() {
       } catch (err) {
         console.error("Upload failed:", err);
       }
+      setUploadPercent(Math.round(((i + 1) / files.length) * 100));
     }
 
     setFiles([]);
     setPreviews([]);
     setUploadProgress("");
+    setUploadPercent(0);
     setUploading(false);
     if (duplicates.length > 0) {
       toast.warning(`已跳过 ${duplicates.length} 张重复图片`);
     } else {
       toast.success("上传完成");
     }
-    await loadPhotos();
+    await Promise.all([loadPhotos(), loadAlbums()]);
   };
 
   const handleDelete = async (id: number) => {
@@ -1553,10 +1590,15 @@ export default function AdminPage() {
     }
   };
 
-  const handleTabSwitch = (tab: TabId) => {
+  const handleTabSwitch = (tab: TabId, filter?: PhotoQuickFilter) => {
     setActiveTab(tab);
     navDrawerState.close();
-    if (tab === "analytics") loadAnalytics();
+    if (tab === "photos" && filter) {
+      if (filter.status) setStatusFilter(filter.status);
+      if (filter.gps) setGpsFilter(filter.gps);
+      if (filter.album) setAlbumFilter(filter.album);
+    }
+    if (tab === "analytics" || tab === "overview") loadAnalytics();
     // 地图面板的密钥状态芯片读 creds（backend/credentials.py 那张表），配置值读 map-config
     if (tab === "map") {
       if (!creds) loadCredentials();
@@ -1589,7 +1631,21 @@ export default function AdminPage() {
   const filteredPhotos = sortedPhotos.filter((p) => {
     if (statusFilter === "published" && !p.is_published) return false;
     if (statusFilter === "draft" && p.is_published) return false;
-    if (searchQuery && !p.title.toLowerCase().includes(searchQuery.toLowerCase())) return false;
+    if (albumFilter === "none" && p.album_id !== null) return false;
+    if (albumFilter !== "all" && albumFilter !== "none" && String(p.album_id ?? "") !== albumFilter) {
+      return false;
+    }
+    const hasGps = p.latitude != null && p.longitude != null;
+    if (gpsFilter === "with" && !hasGps) return false;
+    if (gpsFilter === "without" && hasGps) return false;
+    if (searchQuery) {
+      const q = searchQuery.toLowerCase();
+      const hay = [p.title, p.location_name, p.camera_model, p.lens_model, p.original_filename]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
     if (dateRange) {
       const k = dayKey(p.shoot_time);
       if (k < calendarDayKey(dateRange.start) || k > calendarDayKey(dateRange.end)) return false;
@@ -1598,7 +1654,11 @@ export default function AdminPage() {
   });
 
   const photoFiltering =
-    statusFilter !== "all" || searchQuery !== "" || dateRange !== null;
+    statusFilter !== "all" ||
+    albumFilter !== "all" ||
+    gpsFilter !== "all" ||
+    searchQuery !== "" ||
+    dateRange !== null;
 
   const allVisibleSelected = filteredPhotos.length > 0 && filteredPhotos.every((p) => selected.has(p.id));
 
@@ -1668,6 +1728,57 @@ export default function AdminPage() {
     }
   };
 
+  const handleBatchAlbum = async (target: string) => {
+    if (selected.size === 0 || !target) return;
+    setBatchBusy(true);
+    const albumId = target === "none" ? null : parseInt(target, 10);
+    try {
+      const res = await fetch(`${API_BASE}/api/photos/batch-album`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${getToken()}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ ids: [...selected], album_id: albumId }),
+      });
+      if (!res.ok) throw new Error();
+      setSelected(new Set());
+      setBatchAlbumTarget("");
+      await Promise.all([loadPhotos(), loadAlbums()]);
+      toast.success(albumId === null ? "已移出相册" : "已归入相册");
+    } catch {
+      toast.danger("批量归册失败");
+    } finally {
+      setBatchBusy(false);
+    }
+  };
+
+  const handleToggleAlbumPublish = async (album: Album) => {
+    try {
+      const res = await fetch(`${API_BASE}/api/albums/${album.slug}`, {
+        method: "PATCH",
+        headers: {
+          Authorization: `Bearer ${getToken()}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ is_published: !album.is_published }),
+      });
+      if (res.ok) {
+        await loadAlbums();
+        toast.success(album.is_published ? "相册已设为草稿" : "相册已发布");
+      }
+    } catch {
+      toast.danger("状态更新失败");
+    }
+  };
+
+  const albumNameById = new Map(albums.map((a) => [a.id, a.title]));
+  const navCounts: Partial<Record<TabId, number>> = {
+    photos: photos.length,
+    albums: albums.length,
+    blog: articles.length,
+  };
+
   const albumOptions = albums.map((a) => ({
     id: String(a.id),
     label: `${a.title}`,
@@ -1708,6 +1819,7 @@ export default function AdminPage() {
               onToggleMore={toggleMore}
               groupSuffix="sidebar"
               collapsed={navCollapsed}
+              counts={navCounts}
             />
           </nav>
           <div className="shrink-0 border-t border-border-subtle px-2 py-3">
@@ -1734,8 +1846,24 @@ export default function AdminPage() {
           </div>
         </aside>
 
-        <main className="flex-1 min-w-0">
-          <div className="px-4 md:px-8 lg:px-10 xl:px-12 pt-6 pb-12">
+        <main className="flex-1 min-w-0 min-h-[calc(100vh-64px)] md:min-h-[calc(100vh-72px)] bg-[#f8f7f3]">
+          <div className="mx-auto max-w-6xl px-4 md:px-8 lg:px-10 pt-7 pb-16">
+
+          {/* Overview */}
+          {activeTab === "overview" && (
+            <OverviewPanel
+              photos={photos}
+              albums={albums}
+              articles={articles}
+              loading={loading}
+              analytics={analytics}
+              photoThumbUrl={adminPhotoThumb}
+              onNavigate={handleTabSwitch}
+              onEditPhoto={startEdit}
+              onCreateAlbum={() => openAlbumEditor()}
+              onCreateArticle={() => openArticleEditor()}
+            />
+          )}
 
           {/* Site Settings */}
           {activeTab === "settings" && (
@@ -2057,8 +2185,9 @@ export default function AdminPage() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-4">
-                  <Button isPending={settingsSaving} onPress={handleSaveSettings} className="px-8 py-4">
+                <div className="sticky bottom-4 z-30 flex items-center justify-between gap-4 rounded-2xl border border-primary/15 bg-white/92 px-5 py-3 shadow-[0_12px_32px_rgba(20,20,20,0.10)] backdrop-blur-md">
+                  <span className="text-metadata-sm text-outline">站点设置更改即时生效</span>
+                  <Button isPending={settingsSaving} onPress={handleSaveSettings} className="px-7">
                     {settingsSaving ? "保存中..." : "保存设置"}
                   </Button>
                 </div>
@@ -2069,19 +2198,47 @@ export default function AdminPage() {
 
           {/* Upload */}
           {activeTab === "upload" && (
-          <div>
-            <h2 className="text-headline-lg text-primary mb-6">上传新照片</h2>
+          <div className="flex flex-col gap-6">
+            <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border-subtle pb-4">
+              <h2 className="text-2xl text-primary" style={{ fontFamily: "var(--font-display)", fontWeight: 400 }}>
+                上传照片
+              </h2>
+              {files.length > 0 && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  isDisabled={uploading}
+                  onPress={() => {
+                    setFiles([]);
+                    setPreviews([]);
+                  }}
+                >
+                  清空队列（{files.length}）
+                </Button>
+              )}
+            </header>
 
             <label
-              className={`border border-dashed border-[var(--border)] rounded-lg p-12 flex flex-col items-center justify-center text-center bg-surface hover:bg-accent-soft/30 transition-all duration-300 cursor-pointer min-h-[250px] relative overflow-hidden ${
-                uploading ? "pointer-events-none opacity-50" : ""
-              }`}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragActive(true);
+              }}
+              onDragLeave={() => setDragActive(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setDragActive(false);
+                appendFiles(Array.from(e.dataTransfer.files || []));
+              }}
+              className={`border border-dashed rounded-2xl p-12 flex flex-col items-center justify-center text-center bg-surface transition-all duration-300 cursor-pointer min-h-[240px] relative overflow-hidden ${
+                dragActive
+                  ? "border-primary bg-primary/[0.04]"
+                  : "border-border-subtle hover:border-primary/45 hover:bg-surface-container-low/40"
+              } ${uploading ? "pointer-events-none opacity-50" : ""}`}
             >
-              <span className="material-symbols-outlined text-5xl text-[var(--muted)] mb-4">cloud_upload</span>
-              <p className="text-body-md text-on-surface mb-2">将原始文件拖放至此处</p>
-              <p className="text-metadata-sm text-[var(--muted)] uppercase mb-4">或点击浏览本地文件</p>
-              <p className="text-metadata-sm text-[var(--muted)] text-[10px]">
-                支持 JPG、PNG、WebP、HEIC、TIFF
+              <span className="material-symbols-outlined text-4xl text-outline mb-3">cloud_upload</span>
+              <p className="text-body-md text-on-surface mb-1">拖拽图片到此处，或点击选择文件</p>
+              <p className="text-[11px] font-mono text-outline">
+                JPG · PNG · WebP · HEIC · TIFF
               </p>
               <input
                 type="file"
@@ -2093,7 +2250,7 @@ export default function AdminPage() {
               />
             </label>
 
-            <Card className="mt-4 p-4 flex-col md:flex-row md:items-center gap-4">
+            <Card className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-none flex-col lg:flex-row lg:items-center gap-4">
               <Switch
                 isSelected={compressEnabled}
                 onChange={setCompressEnabled}
@@ -2102,13 +2259,13 @@ export default function AdminPage() {
                   <Switch.Control>
                     <Switch.Thumb />
                   </Switch.Control>
-                  <span className="text-body-md text-on-surface">上传时压缩图片</span>
+                  <span className="text-body-md text-on-surface">上传时本地压缩</span>
                 </Switch.Content>
               </Switch>
               <div className={`flex items-center gap-2 transition-opacity ${compressEnabled ? "opacity-100" : "opacity-40 pointer-events-none"}`}>
-                <span className="text-label-caps text-outline whitespace-nowrap">最大大小</span>
+                <span className="text-label-caps text-outline whitespace-nowrap">上限</span>
                 <TextField
-                  className="w-24"
+                  className="w-20"
                   value={String(targetSizeMb)}
                   onChange={(v) => setTargetSizeMb(parseFloat(v) || 1)}
                 >
@@ -2116,24 +2273,50 @@ export default function AdminPage() {
                 </TextField>
                 <span className="text-label-caps text-outline">MB</span>
               </div>
-              <p className="text-metadata-sm text-[var(--muted)] md:ml-auto">
-                {compressEnabled
-                  ? `在浏览器本地压缩 — 超过 ${targetSizeMb}MB 的 JPG/PNG/WebP 将重新压缩并保持尺寸不变`
-                  : "文件将按原样存储"}
-              </p>
+              {albums.length > 0 && (
+                <div className="flex items-center gap-2 lg:ml-auto">
+                  <span className="text-label-caps text-outline whitespace-nowrap">归入相册</span>
+                  <Select
+                    aria-label="上传目标相册"
+                    className="w-48"
+                    value={uploadAlbumId || "none"}
+                    onChange={(k) => setUploadAlbumId(k === "none" || k == null ? "" : String(k))}
+                  >
+                    <Select.Trigger>
+                      <Select.Value />
+                      <Select.Indicator />
+                    </Select.Trigger>
+                    <Select.Popover>
+                      <ListBox>
+                        <ListBox.Item id="none" textValue="不指定相册">不指定相册</ListBox.Item>
+                        {albumOptions.map((opt) => (
+                          <ListBox.Item key={opt.id} id={opt.id} textValue={opt.label}>
+                            {opt.label}
+                          </ListBox.Item>
+                        ))}
+                      </ListBox>
+                    </Select.Popover>
+                  </Select>
+                </div>
+              )}
             </Card>
 
             {files.length > 0 && (
-              <div className="mt-6">
+              <div>
                 <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3 mb-6">
                   {previews.map((preview, i) => (
-                    <div key={i} className="aspect-square border border-border-subtle overflow-hidden bg-surface-dim relative rounded-lg">
+                    <div key={i} className="aspect-square border border-border-subtle overflow-hidden bg-surface-dim relative rounded-xl">
                       <img src={preview} alt={`预览 ${i + 1}`} className="w-full h-full object-cover" />
+                      {files[i] && (
+                        <span className="absolute bottom-1.5 left-1.5 rounded-md bg-black/65 px-1.5 py-0.5 text-[10px] font-mono text-white">
+                          {(files[i].size / 1024 / 1024).toFixed(1)} MB
+                        </span>
+                      )}
                       <Button
                         isIconOnly
                         size="sm"
                         variant="danger"
-                        className="absolute top-1 right-1"
+                        className="absolute top-1.5 right-1.5"
                         isDisabled={uploading}
                         aria-label={`移出第 ${i + 1} 张`}
                         onPress={() => {
@@ -2147,8 +2330,19 @@ export default function AdminPage() {
                   ))}
                 </div>
 
-                {uploadProgress && (
-                  <p className="text-metadata-sm text-primary mb-3">{uploadProgress}</p>
+                {uploading && (
+                  <div className="mb-4">
+                    <div className="mb-1.5 flex items-center justify-between text-metadata-sm text-primary font-mono">
+                      <span>{uploadProgress}</span>
+                      <span>{uploadPercent}%</span>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-primary/10">
+                      <div
+                        className="h-full rounded-full bg-primary transition-all duration-300"
+                        style={{ width: `${uploadPercent}%` }}
+                      />
+                    </div>
+                  </div>
                 )}
 
                 <Button
@@ -2158,7 +2352,7 @@ export default function AdminPage() {
                   className="mx-auto block px-8"
                 >
                   <span className="material-symbols-outlined text-[16px]">publish</span>
-                  {uploading ? "上传中..." : `上传 ${files.length} 个文件`}
+                  {uploading ? "上传中..." : `开始上传 ${files.length} 张照片`}
                 </Button>
               </div>
             )}
@@ -2168,15 +2362,36 @@ export default function AdminPage() {
           {/* Photos */}
           {activeTab === "photos" && (
           <div>
-            <div className="flex items-center justify-between gap-6 flex-wrap mb-4">
-              <div className="flex items-center gap-4 flex-wrap">
-                <h2 className="text-headline-lg text-primary">照片管理</h2>
-                <span className="text-metadata-sm text-outline">
-                  {photos.length} 张 · {photos.filter((p) => p.is_published).length} 已发布 · {photos.filter((p) => !p.is_published).length} 草稿
+            <header className="mb-5 flex flex-wrap items-end justify-between gap-4 border-b border-border-subtle pb-4">
+              <div className="flex items-baseline gap-4 flex-wrap">
+                <h2 className="text-2xl text-primary" style={{ fontFamily: "var(--font-display)", fontWeight: 400 }}>
+                  照片管理
+                </h2>
+                <span className="text-[11px] font-mono text-outline">
+                  显示 {filteredPhotos.length} / {photos.length} · 已发布 {photos.filter((p) => p.is_published).length} · 草稿 {photos.filter((p) => !p.is_published).length}
                 </span>
               </div>
               <div className="flex items-center gap-2 shrink-0 ml-auto">
-                <span className="text-label-caps text-outline uppercase">排序方式</span>
+                <ToggleButtonGroup
+                  isDetached
+                  size="sm"
+                  aria-label="照片视图模式"
+                  className="**:data-[selected=true]:bg-primary **:data-[selected=true]:text-[var(--color-on-primary)]"
+                  selectionMode="single"
+                  selectedKeys={[photoView]}
+                  onSelectionChange={(keys) => {
+                    const k = [...keys][0];
+                    if (k === "grid" || k === "list") setPhotoView(k);
+                  }}
+                >
+                  <ToggleButton id="grid" aria-label="网格视图">
+                    <span className="material-symbols-outlined text-[16px]">grid_view</span>
+                  </ToggleButton>
+                  <ToggleButton id="list" aria-label="列表视图">
+                    <span className="material-symbols-outlined text-[16px]">view_list</span>
+                  </ToggleButton>
+                </ToggleButtonGroup>
+
                 <ToggleButtonGroup
                   isDetached
                   size="sm"
@@ -2193,18 +2408,18 @@ export default function AdminPage() {
                   <ToggleButton id="upload">上传时间</ToggleButton>
                 </ToggleButtonGroup>
               </div>
-            </div>
+            </header>
 
-            <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-4">
+            <div className="flex flex-wrap items-center gap-2.5 mb-4">
               <SearchField
-                className="w-full sm:max-w-sm"
+                className="w-full sm:w-64"
                 value={searchQuery}
                 onChange={setSearchQuery}
               >
-                <Label className="sr-only">按标题搜索</Label>
+                <Label className="sr-only">搜索照片</Label>
                 <SearchField.Group>
                   <SearchField.SearchIcon />
-                  <SearchField.Input placeholder="按标题搜索..." />
+                  <SearchField.Input placeholder="标题 / 地点 / 相机 / 镜头..." />
                   <SearchField.ClearButton />
                 </SearchField.Group>
               </SearchField>
@@ -2224,9 +2439,50 @@ export default function AdminPage() {
                 <ToggleButton id="published">已发布</ToggleButton>
                 <ToggleButton id="draft">草稿</ToggleButton>
               </ToggleButtonGroup>
+
+              <Select
+                aria-label="按相册筛选"
+                className="w-40"
+                value={albumFilter}
+                onChange={(k) => k != null && setAlbumFilter(String(k))}
+              >
+                <Select.Trigger>
+                  <Select.Value />
+                  <Select.Indicator />
+                </Select.Trigger>
+                <Select.Popover>
+                  <ListBox>
+                    <ListBox.Item id="all" textValue="全部相册">全部相册</ListBox.Item>
+                    <ListBox.Item id="none" textValue="未归相册">未归相册</ListBox.Item>
+                    {albumOptions.map((opt) => (
+                      <ListBox.Item key={opt.id} id={opt.id} textValue={opt.label}>
+                        {opt.label}
+                      </ListBox.Item>
+                    ))}
+                  </ListBox>
+                </Select.Popover>
+              </Select>
+
+              <ToggleButtonGroup
+                isDetached
+                size="sm"
+                aria-label="按坐标筛选"
+                className="**:data-[selected=true]:bg-primary **:data-[selected=true]:text-[var(--color-on-primary)]"
+                selectionMode="single"
+                selectedKeys={[gpsFilter]}
+                onSelectionChange={(keys) => {
+                  const k = [...keys][0];
+                  if (k != null) setGpsFilter(k as typeof gpsFilter);
+                }}
+              >
+                <ToggleButton id="all">全部坐标</ToggleButton>
+                <ToggleButton id="with">有坐标</ToggleButton>
+                <ToggleButton id="without">无坐标</ToggleButton>
+              </ToggleButtonGroup>
+
               <div className="flex items-center gap-1">
                 <DateRangePicker
-                  className="w-full sm:w-64"
+                  className="w-full sm:w-60"
                   aria-label="拍摄日期时间段"
                   startName="shoot_from"
                   endName="shoot_to"
@@ -2285,14 +2541,38 @@ export default function AdminPage() {
                   </Button>
                 )}
               </div>
+              {photoFiltering && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onPress={() => {
+                    setSearchQuery("");
+                    setStatusFilter("all");
+                    setAlbumFilter("all");
+                    setGpsFilter("all");
+                    setDateRange(null);
+                  }}
+                >
+                  重置筛选
+                </Button>
+              )}
             </div>
 
-            <div className={`flex flex-wrap items-center gap-3 mb-4 p-3 border rounded-lg transition-all ${
-              selected.size > 0 ? "border-[var(--accent)] bg-accent-soft/40" : "border-transparent"
+            <div className={`flex flex-wrap items-center gap-2.5 mb-4 px-4 py-2.5 border rounded-2xl transition-all ${
+              selected.size > 0
+                ? "border-primary/25 bg-surface shadow-sm"
+                : "border-border-subtle bg-surface/70"
             }`}>
-              <span className="text-label-caps text-primary uppercase">
-                {selected.size > 0 ? `已选择 ${selected.size} 项` : "未选择"}
-              </span>
+              <Checkbox isSelected={allVisibleSelected} onChange={toggleSelectAll}>
+                <Checkbox.Content>
+                  <Checkbox.Control>
+                    <Checkbox.Indicator />
+                  </Checkbox.Control>
+                  <span className="text-metadata-sm text-primary font-mono">
+                    {selected.size > 0 ? `已选 ${selected.size} 项` : `全选当前（${filteredPhotos.length}）`}
+                  </span>
+                </Checkbox.Content>
+              </Checkbox>
               {selected.size > 0 && (
                 <>
                   <Button size="sm" variant="secondary" isDisabled={batchBusy} onPress={() => handleBatchStatus(true)}>
@@ -2301,6 +2581,38 @@ export default function AdminPage() {
                   <Button size="sm" variant="tertiary" isDisabled={batchBusy} onPress={() => handleBatchStatus(false)}>
                     隐藏
                   </Button>
+                  {albums.length > 0 && (
+                    <div className="flex items-center gap-1.5">
+                      <Select
+                        aria-label="批量归入相册"
+                        className="w-40"
+                        placeholder="归入相册..."
+                        value={batchAlbumTarget || null}
+                        onChange={(k) => {
+                          if (k != null) {
+                            const val = String(k);
+                            setBatchAlbumTarget(val);
+                            handleBatchAlbum(val);
+                          }
+                        }}
+                      >
+                        <Select.Trigger>
+                          <Select.Value />
+                          <Select.Indicator />
+                        </Select.Trigger>
+                        <Select.Popover>
+                          <ListBox>
+                            <ListBox.Item id="none" textValue="移出相册">移出相册</ListBox.Item>
+                            {albumOptions.map((opt) => (
+                              <ListBox.Item key={opt.id} id={opt.id} textValue={opt.label}>
+                                {opt.label}
+                              </ListBox.Item>
+                            ))}
+                          </ListBox>
+                        </Select.Popover>
+                      </Select>
+                    </div>
+                  )}
                   {batchConfirmDelete ? (
                     <>
                       <Button size="sm" variant="danger" isDisabled={batchBusy} onPress={handleBatchDelete}>
@@ -2316,26 +2628,119 @@ export default function AdminPage() {
                     </Button>
                   )}
                   <Button size="sm" variant="ghost" onPress={() => setSelected(new Set())}>
-                    清除选择
+                    取消选择
                   </Button>
                 </>
               )}
             </div>
 
             {loading ? (
-              <div className="flex flex-col gap-2">
-                {[1, 2, 3].map((i) => (
-                  <Skeleton key={i} className="h-16 rounded-lg" />
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+                {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+                  <Skeleton key={i} className="aspect-[4/3] rounded-2xl" />
                 ))}
               </div>
             ) : filteredPhotos.length === 0 ? (
-              <EmptyState className="border border-border-subtle rounded-lg py-16 text-center">
-                {photoFiltering ? "没有符合筛选条件的照片" : "还没有照片"}
+              <EmptyState className="border border-border-subtle bg-surface rounded-2xl py-16 text-center">
+                {photoFiltering ? "无匹配照片" : "暂无照片"}
               </EmptyState>
+            ) : photoView === "grid" ? (
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+                {filteredPhotos.map((photo) => {
+                  const isSel = selected.has(photo.id);
+                  const albumTitle = photo.album_id ? albumNameById.get(photo.album_id) : "";
+                  return (
+                    <div
+                      key={photo.id}
+                      className={`group relative overflow-hidden rounded-2xl border bg-surface transition-all ${
+                        isSel
+                          ? "border-primary ring-2 ring-primary/25"
+                          : "border-border-subtle hover:border-primary/40"
+                      }`}
+                    >
+                      <div className="relative aspect-[4/3] w-full overflow-hidden bg-surface-container-low">
+                        <img
+                          src={adminPhotoThumb(photo)}
+                          alt={photo.title}
+                          loading="lazy"
+                          onClick={() => toggleSelect(photo.id)}
+                          className="h-full w-full object-cover cursor-pointer transition-transform duration-500 group-hover:scale-[1.03]"
+                        />
+                        <div className="absolute top-2 left-2 z-10">
+                          <Checkbox isSelected={isSel} onChange={() => toggleSelect(photo.id)}>
+                            <Checkbox.Content>
+                              <Checkbox.Control className="bg-white/90">
+                                <Checkbox.Indicator />
+                              </Checkbox.Control>
+                            </Checkbox.Content>
+                          </Checkbox>
+                        </div>
+                        <div className="absolute top-2 right-2 z-10 flex items-center gap-1">
+                          {photo.latitude != null && photo.longitude != null && (
+                            <span
+                              title={photo.location_name || "已定位"}
+                              className="flex h-6 w-6 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm"
+                            >
+                              <span className="material-symbols-outlined text-[13px]">location_on</span>
+                            </span>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => handleTogglePublish(photo)}
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-mono backdrop-blur-sm cursor-pointer ${
+                              photo.is_published
+                                ? "bg-black/55 text-white hover:bg-black/75"
+                                : "bg-tertiary text-white"
+                            }`}
+                          >
+                            {photo.is_published ? "已发" : "草稿"}
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="p-3">
+                        <div className="truncate text-[13px] font-medium text-primary" title={photo.title}>
+                          {photo.title || "无标题"}
+                        </div>
+                        <div className="mt-1 flex items-center justify-between gap-2 text-[10px] font-mono text-outline">
+                          <span className="truncate">{formatDate(photo.shoot_time) || "—"}</span>
+                          {albumTitle && <span className="truncate max-w-[90px] text-primary/70">{albumTitle}</span>}
+                        </div>
+                        <div className="mt-2.5 flex items-center justify-end gap-1 border-t border-border-subtle/70 pt-2">
+                          <Button isIconOnly size="sm" variant="ghost" onPress={() => startEdit(photo)} aria-label="编辑">
+                            <span className="material-symbols-outlined text-[16px]">edit</span>
+                          </Button>
+                          <HeroLink
+                            href={`/photo/${photo.id}`}
+                            aria-label="查看"
+                            className="w-8 h-8 flex items-center justify-center text-on-surface-variant hover:text-primary hover:no-underline transition-colors"
+                          >
+                            <span className="material-symbols-outlined text-[16px]">visibility</span>
+                          </HeroLink>
+                          {deleteConfirm === photo.id ? (
+                            <div className="flex gap-1">
+                              <Button size="sm" variant="danger" onPress={() => handleDelete(photo.id)}>
+                                确认
+                              </Button>
+                              <Button size="sm" variant="ghost" onPress={() => setDeleteConfirm(null)}>
+                                取消
+                              </Button>
+                            </div>
+                          ) : (
+                            <Button isIconOnly size="sm" variant="ghost" onPress={() => setDeleteConfirm(photo.id)} aria-label="删除">
+                              <span className="material-symbols-outlined text-[16px]">delete</span>
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             ) : (
               <>
-                <div className="hidden md:flex flex-col border border-border-subtle rounded-lg overflow-hidden">
-                  <div className="flex items-center gap-4 border-b border-border-subtle p-4 text-label-caps text-outline bg-surface-bright">
+                <div className="hidden md:flex flex-col border border-border-subtle bg-surface rounded-2xl overflow-hidden">
+                  <div className="flex items-center gap-4 border-b border-border-subtle p-4 text-label-caps text-outline bg-surface-container-low/60">
                     <div className={PHOTO_COL.check}>
                       <Checkbox isSelected={allVisibleSelected} onChange={toggleSelectAll}>
                         <Checkbox.Content>
@@ -2355,7 +2760,7 @@ export default function AdminPage() {
                   {filteredPhotos.map((photo) => (
                     <div
                       key={photo.id}
-                      className={`flex items-center gap-4 border-b border-border-subtle p-4 transition-colors ${
+                      className={`flex items-center gap-4 border-b border-border-subtle last:border-b-0 p-4 transition-colors ${
                         selected.has(photo.id) ? "bg-accent-soft/50" : "hover:bg-accent-soft/20"
                       }`}
                     >
@@ -2369,12 +2774,19 @@ export default function AdminPage() {
                         </Checkbox>
                       </div>
                       <div className={PHOTO_COL.preview}>
-                        <HeroLink href={`/photo/${photo.id}`} aria-label={photo.title} className="block w-16 h-16 bg-surface-container overflow-hidden border border-border-subtle rounded-lg hover:no-underline">
-                          <img src={adminPhotoUrl(photo.id)} alt={photo.title} className="w-full h-full object-cover" />
+                        <HeroLink href={`/photo/${photo.id}`} aria-label={photo.title} className="block w-16 h-16 bg-surface-container overflow-hidden border border-border-subtle rounded-xl hover:no-underline">
+                          <img src={adminPhotoThumb(photo)} alt={photo.title} loading="lazy" className="w-full h-full object-cover" />
                         </HeroLink>
                       </div>
-                      <div className={`${PHOTO_COL.title} text-body-md text-on-surface truncate`}>
-                        {photo.title || "无标题"}
+                      <div className={`${PHOTO_COL.title} min-w-0`}>
+                        <div className="text-body-md text-on-surface truncate">{photo.title || "无标题"}</div>
+                        <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] font-mono text-outline">
+                          {photo.camera_model && <span>{photo.camera_model}</span>}
+                          {photo.location_name && <span>· {photo.location_name}</span>}
+                          {photo.album_id && albumNameById.get(photo.album_id) && (
+                            <span className="text-primary/70">· {albumNameById.get(photo.album_id)}</span>
+                          )}
+                        </div>
                       </div>
                       <div className={`${PHOTO_COL.date} text-metadata-sm text-on-surface-variant`}>
                         {formatDate(photo.shoot_time) || "—"}
@@ -2420,7 +2832,7 @@ export default function AdminPage() {
 
                 <div className="md:hidden flex flex-col gap-3">
                   {filteredPhotos.map((photo) => (
-                    <Card key={photo.id} className="p-3 flex-row gap-3 items-center">
+                    <Card key={photo.id} className="p-3 rounded-2xl flex-row gap-3 items-center shadow-none">
                       <Checkbox isSelected={selected.has(photo.id)} onChange={() => toggleSelect(photo.id)}>
                         <Checkbox.Content>
                           <Checkbox.Control>
@@ -2431,9 +2843,9 @@ export default function AdminPage() {
                       <HeroLink
                         href={`/photo/${photo.id}`}
                         aria-label={photo.title}
-                        className="w-16 h-16 flex-shrink-0 bg-surface-container overflow-hidden border border-border-subtle block rounded-lg hover:no-underline"
+                        className="w-16 h-16 flex-shrink-0 bg-surface-container overflow-hidden border border-border-subtle block rounded-xl hover:no-underline"
                       >
-                        <img src={adminPhotoUrl(photo.id)} alt={photo.title} className="w-full h-full object-cover" />
+                        <img src={adminPhotoThumb(photo)} alt={photo.title} loading="lazy" className="w-full h-full object-cover" />
                       </HeroLink>
                       <div className="flex-1 min-w-0">
                         <div className="text-body-md text-on-surface truncate font-medium">
@@ -2467,57 +2879,83 @@ export default function AdminPage() {
           {/* Albums */}
           {activeTab === "albums" && (
           <div>
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-              <h2 className="text-headline-lg text-primary">相册</h2>
-              <Button onPress={() => openAlbumEditor()}>
+            <header className="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 border-b border-border-subtle pb-4">
+              <h2 className="text-2xl text-primary" style={{ fontFamily: "var(--font-display)", fontWeight: 400 }}>
+                相册
+              </h2>
+              <Button size="sm" onPress={() => openAlbumEditor()}>
                 <span className="material-symbols-outlined text-[16px]">add</span>
                 新建相册
               </Button>
-            </div>
+            </header>
 
             {albums.length === 0 ? (
-              <EmptyState className="flex flex-col items-center justify-center py-24 border border-dashed border-border-subtle rounded-lg text-on-surface-variant">
-                <span className="material-symbols-outlined text-6xl mb-4">photo_album</span>
-                <p className="text-headline-mobile text-on-surface-variant">暂无相册</p>
+              <EmptyState className="flex flex-col items-center justify-center py-24 border border-dashed border-border-subtle bg-surface rounded-2xl text-on-surface-variant">
+                <span className="material-symbols-outlined text-5xl mb-3 text-outline">photo_album</span>
+                <p className="text-body-md text-on-surface-variant">暂无相册</p>
               </EmptyState>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                 {albums.map((album) => (
-                  <div key={album.id} className="border border-border-subtle bg-surface overflow-hidden">
-                    <HeroLink href={`/album/${album.slug}`} aria-label={album.title} className="block aspect-[4/3] bg-surface-container relative hover:no-underline">
+                  <div key={album.id} className="overflow-hidden rounded-2xl border border-border-subtle bg-surface transition-colors hover:border-primary/40">
+                    <HeroLink href={`/album/${album.slug}`} aria-label={album.title} className="block aspect-[4/3] bg-surface-container relative hover:no-underline overflow-hidden">
                       {album.cover_photo_id ? (
-                        <img src={adminPhotoUrl(album.cover_photo_id)} alt="" className="w-full h-full object-cover" />
+                        <img
+                          src={album.cover_thumb_url || adminPhotoUrl(album.cover_photo_id)}
+                          alt=""
+                          loading="lazy"
+                          className="w-full h-full object-cover transition-transform duration-500 hover:scale-[1.03]"
+                        />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center">
                           <span className="material-symbols-outlined text-5xl text-outline">photo_album</span>
                         </div>
                       )}
-                      <span className="absolute bottom-2 right-2 text-metadata-sm text-white bg-primary/70 px-2 py-0.5" style={{ fontFamily: "'JetBrains Mono', 'Noto Serif SC', monospace" }}>
-                        {album.photo_count}
+                      <span className="absolute bottom-2.5 right-2.5 rounded-full bg-black/60 px-2.5 py-0.5 text-[11px] font-mono text-white backdrop-blur-sm">
+                        {album.photo_count} 张
                       </span>
                     </HeroLink>
-                    <div className="p-4 flex items-center justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="text-body-md text-on-surface truncate font-medium">{album.title}</div>
-                        <div className="text-metadata-sm text-outline truncate" style={{ fontFamily: "'JetBrains Mono', 'Noto Serif SC', monospace" }}>
-                          /album/{album.slug}
+                    <div className="p-4">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="text-[16px] text-primary truncate font-medium" style={{ fontFamily: "var(--font-display)" }}>
+                            {album.title}
+                          </div>
+                          <div className="mt-0.5 text-[11px] font-mono text-outline truncate">
+                            /album/{album.slug}
+                          </div>
                         </div>
-                      </div>
-                      <div className="flex gap-1 flex-shrink-0">
-                        <Button isIconOnly size="sm" variant="ghost" onPress={() => openAlbumEditor(album)} aria-label="编辑">
-                          <span className="material-symbols-outlined text-[18px]">edit</span>
+                        <Button size="sm" variant="ghost" className="px-1 shrink-0" onPress={() => handleToggleAlbumPublish(album)}>
+                          <Chip size="sm" color={album.is_published ? "success" : "default"} variant="soft">
+                            <Chip.Label>{album.is_published ? "已发布" : "草稿"}</Chip.Label>
+                          </Chip>
                         </Button>
+                      </div>
+                      <div className="mt-3 flex items-center justify-between gap-2 border-t border-border-subtle/70 pt-3">
                         <Button
-                          isIconOnly
                           size="sm"
                           variant="ghost"
-                          onPress={() => {
-                            if (window.confirm(`确定删除相册「${album.title}」吗？照片会保留。`)) handleDeleteAlbum(album.slug);
-                          }}
-                          aria-label="删除"
+                          onPress={() => handleTabSwitch("photos", { album: String(album.id), status: "all", gps: "all" })}
                         >
-                          <span className="material-symbols-outlined text-[18px]">delete</span>
+                          <span className="material-symbols-outlined text-[15px]">photo_library</span>
+                          管理成员
                         </Button>
+                        <div className="flex gap-1">
+                          <Button isIconOnly size="sm" variant="ghost" onPress={() => openAlbumEditor(album)} aria-label="编辑">
+                            <span className="material-symbols-outlined text-[18px]">edit</span>
+                          </Button>
+                          <Button
+                            isIconOnly
+                            size="sm"
+                            variant="ghost"
+                            onPress={() => {
+                              if (window.confirm(`确定删除相册「${album.title}」吗？照片会保留。`)) handleDeleteAlbum(album.slug);
+                            }}
+                            aria-label="删除"
+                          >
+                            <span className="material-symbols-outlined text-[18px]">delete</span>
+                          </Button>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -2666,62 +3104,55 @@ export default function AdminPage() {
                   ))}
                 </div>
 
-                <div>
-                  <h3 className="text-label-caps text-secondary tracking-widest border-b border-primary/15 pb-2 mb-3">最近 7 天</h3>
-                  <div className="flex items-end gap-2 h-32">
-                    {analytics.daily.map((d) => {
-                      const max = Math.max(...analytics.daily.map((x) => x.pv), 1);
-                      return (
-                        <div key={d.date} className="flex-1 flex flex-col items-center gap-1">
-                          <span className="text-metadata-sm text-on-surface-variant">{d.pv}</span>
-                          <div
-                            className="w-full bg-primary/70 hover:bg-primary transition-all rounded-t-md"
-                            style={{ height: `${Math.max((d.pv / max) * 100, 3)}%` }}
-                          />
-                          <span className="text-[9px] text-outline">{d.date.slice(5)}</span>
-                        </div>
-                      );
-                    })}
+                <Card className="rounded-2xl border border-border-subtle bg-surface p-6 shadow-none">
+                  <div className="mb-3 flex items-baseline justify-between border-b border-border-subtle/70 pb-3">
+                    <h3 className="text-[13px] font-medium tracking-[0.06em] text-primary">最近 7 天趋势</h3>
+                    <span className="text-[11px] font-mono text-outline">PV</span>
                   </div>
-                </div>
+                  <AreaTrendChart
+                    data={analytics.daily.map((d) => ({ name: d.date.slice(5), count: d.pv }))}
+                    height={172}
+                    unit="PV"
+                  />
+                </Card>
 
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                  <div>
-                    <h3 className="text-label-caps text-secondary tracking-widest border-b border-primary/15 pb-2 mb-3">热门页面（7 天）</h3>
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                  <Card className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-none gap-3">
+                    <h3 className="text-[12px] font-medium tracking-[0.06em] text-primary border-b border-border-subtle/70 pb-2.5">热门页面（7 天）</h3>
                     <div className="flex flex-col gap-2">
                       {analytics.top_pages.length === 0 && <EmptyState>暂无数据</EmptyState>}
                       {analytics.top_pages.map((p) => (
-                        <div key={p.path} className="flex items-center justify-between text-metadata-sm">
+                        <div key={p.path} className="flex items-center justify-between gap-2 text-metadata-sm">
                           <span className="text-on-surface truncate">{p.path}</span>
-                          <span className="text-primary">{p.count}</span>
+                          <span className="text-primary font-mono tabular-nums">{p.count}</span>
                         </div>
                       ))}
                     </div>
-                  </div>
-                  <div>
-                    <h3 className="text-label-caps text-secondary tracking-widest border-b border-primary/15 pb-2 mb-3">热门照片</h3>
+                  </Card>
+                  <Card className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-none gap-3">
+                    <h3 className="text-[12px] font-medium tracking-[0.06em] text-primary border-b border-border-subtle/70 pb-2.5">热门照片</h3>
                     <div className="flex flex-col gap-2">
                       {analytics.top_photos.length === 0 && <EmptyState>暂无数据</EmptyState>}
                       {analytics.top_photos.map((p) => (
-                        <HeroLink key={p.id} href={`/photo/${p.id}`} className="flex items-center justify-between text-metadata-sm">
+                        <HeroLink key={p.id} href={`/photo/${p.id}`} className="flex items-center justify-between gap-2 text-metadata-sm">
                           <span className="text-on-surface truncate">{p.title}</span>
-                          <span className="text-primary ml-2">{p.views}</span>
+                          <span className="text-primary font-mono tabular-nums">{p.views}</span>
                         </HeroLink>
                       ))}
                     </div>
-                  </div>
-                  <div>
-                    <h3 className="text-label-caps text-secondary tracking-widest border-b border-primary/15 pb-2 mb-3">热门文章</h3>
+                  </Card>
+                  <Card className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-none gap-3">
+                    <h3 className="text-[12px] font-medium tracking-[0.06em] text-primary border-b border-border-subtle/70 pb-2.5">热门文章</h3>
                     <div className="flex flex-col gap-2">
                       {analytics.top_articles.length === 0 && <EmptyState>暂无数据</EmptyState>}
                       {analytics.top_articles.map((a) => (
-                        <HeroLink key={a.slug} href={`/blog/${a.slug}`} className="flex items-center justify-between text-metadata-sm">
+                        <HeroLink key={a.slug} href={`/blog/${a.slug}`} className="flex items-center justify-between gap-2 text-metadata-sm">
                           <span className="text-on-surface truncate">{a.title}</span>
-                          <span className="text-primary ml-2">{a.views}</span>
+                          <span className="text-primary font-mono tabular-nums">{a.views}</span>
                         </HeroLink>
                       ))}
                     </div>
-                  </div>
+                  </Card>
                 </div>
               </div>
             )}

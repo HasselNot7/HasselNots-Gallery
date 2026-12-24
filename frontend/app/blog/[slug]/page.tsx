@@ -59,20 +59,23 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar />
-      <main className="flex-1 px-4 md:px-grid-margin py-12 max-w-3xl mx-auto w-full">
+      <main className="flex-1 mx-auto w-full max-w-3xl px-5 py-12 md:px-10 md:py-16">
         <Link
           href="/blog"
-          className="inline-flex items-center gap-2 text-label-caps text-on-surface-variant hover:text-primary transition-colors mb-8"
+          className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.16em] text-on-surface-variant hover:text-primary transition-colors mb-8"
         >
-          <span className="material-symbols-outlined text-[16px]">arrow_back</span>
-          Back to Blog
+          <span className="material-symbols-outlined text-[15px]">west</span>
+          返回笔记
         </Link>
 
-        <div className="mb-8">
-          <h1 className="text-headline-lg md:text-display-lg text-primary mb-4" style={{ fontFamily: "var(--font-display)" }}>
+        <header className="mb-10 border-b border-border-subtle pb-7">
+          <h1
+            className="text-2xl md:text-4xl text-primary leading-tight mb-4"
+            style={{ fontFamily: "var(--font-display)", fontWeight: 400 }}
+          >
             {article.title}
           </h1>
-          <div className="flex flex-wrap items-center gap-4 text-metadata-sm text-outline" style={{ fontFamily: "'JetBrains Mono', 'Noto Serif SC', monospace" }}>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] font-mono tracking-wider text-outline">
             <span>{formatDate(article.created_at)}</span>
             <span className="flex items-center gap-1">
               <span className="material-symbols-outlined text-[14px]">visibility</span>
@@ -81,18 +84,21 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
             {article.tags && (
               <div className="flex flex-wrap gap-2">
                 {article.tags.split(",").filter(Boolean).map((t) => (
-                  <span key={t} className="px-2 py-0.5 bg-mint-accent/20 border border-mint-accent text-label-caps text-primary rounded-md">
+                  <span
+                    key={t}
+                    className="rounded-full border border-border-subtle bg-surface-container-low px-2.5 py-0.5 text-[11px] font-mono text-on-surface-variant"
+                  >
                     {t.trim()}
                   </span>
                 ))}
               </div>
             )}
           </div>
-        </div>
+        </header>
 
         {coverUrl && (
-          <div className="border border-border-subtle overflow-hidden mb-8">
-            <img src={coverUrl} alt={article.title} className="w-full h-auto object-cover max-h-[420px]" />
+          <div className="mb-10 overflow-hidden rounded-2xl border border-border-subtle bg-surface-container-low">
+            <img src={coverUrl} alt={article.title} className="w-full h-auto object-cover max-h-[460px]" />
           </div>
         )}
 

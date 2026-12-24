@@ -2,7 +2,8 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 from database import get_db
 from models import Photo, Article
-from schemas import PhotoOut, ArticleOut
+from schemas import ArticleOut
+from routes.photos import photo_to_out
 
 router = APIRouter(prefix="/api/search", tags=["search"])
 
@@ -44,6 +45,6 @@ def search(q: str = Query(..., min_length=1, max_length=100), db: Session = Depe
     )
     return {
         "query": q.strip(),
-        "photos": [PhotoOut.model_validate(p) for p in photos],
+        "photos": [photo_to_out(p) for p in photos],
         "articles": [ArticleOut.model_validate(a) for a in articles],
     }

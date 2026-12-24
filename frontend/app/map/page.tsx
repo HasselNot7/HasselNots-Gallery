@@ -1,4 +1,4 @@
-import { fetchGeotaggedPhotos, fetchSettings, getPhotoImageUrl, hudDecorationsEnabled, Photo, SiteSettings } from "@/lib/api-server";
+import { fetchGeotaggedPhotos, fetchSettings, hudDecorationsEnabled, Photo, resolvePhotoUrl, SiteSettings } from "@/lib/api-server";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import MapExplorer from "@/components/MapExplorer";
@@ -21,8 +21,15 @@ export default async function MapPage() {
       latitude: p.latitude!,
       longitude: p.longitude!,
       title: p.title || "Untitled",
-      thumbnail: getPhotoImageUrl(p.id, true),
+      thumbnail: resolvePhotoUrl(p, true),
+      image_url: resolvePhotoUrl(p, false),
       camera: p.camera_model,
+      camera_make: p.camera_make || "",
+      lens_model: p.lens_model || "",
+      focal_length: p.focal_length || "",
+      aperture: p.aperture || "",
+      shutter_speed: p.shutter_speed || "",
+      iso: p.iso || "",
       shoot_time: p.shoot_time || "",
       location: p.location_name || "Unknown Location",
     }));

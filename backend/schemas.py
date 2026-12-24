@@ -53,6 +53,8 @@ class PhotoOut(BaseModel):
     views: int = 0
     album_id: Optional[int] = None
     is_published: bool
+    image_url: str = ""
+    thumb_url: str = ""
     created_at: datetime
     updated_at: datetime
 
@@ -83,6 +85,11 @@ class BatchDelete(BaseModel):
 class BatchStatus(BaseModel):
     ids: list[int]
     is_published: bool
+
+
+class BatchAlbum(BaseModel):
+    ids: list[int]
+    album_id: Optional[int] = None
 
 
 class PhotoLocationUpdate(BaseModel):
@@ -133,6 +140,7 @@ class AlbumOut(BaseModel):
     title: str
     description: str
     cover_photo_id: Optional[int] = None
+    cover_thumb_url: str = ""
     photo_count: int = 0
     is_published: bool
     created_at: datetime

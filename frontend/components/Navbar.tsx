@@ -44,8 +44,14 @@ export default function Navbar({ leadingSlot }: { leadingSlot?: ReactNode }) {
     router.push("/");
   };
 
+  const isActiveLink = (href: string) => {
+    if (href === "/") return pathname === "/";
+    if (href === "/albums") return pathname === "/albums" || pathname.startsWith("/album/");
+    return pathname === href || pathname.startsWith(`${href}/`);
+  };
+
   return (
-    <nav className="sticky top-0 z-50 isolate border-b border-border-subtle w-full glass-panel">
+    <nav className="sticky top-0 z-50 isolate border-b border-border-subtle w-full bg-white/82 backdrop-blur-xl">
       <div className="flex items-center justify-between h-[64px] md:h-[72px] pl-0 pr-4 md:pr-grid-margin">
         <div className="flex items-center self-stretch">
           {leadingSlot}
@@ -62,20 +68,23 @@ export default function Navbar({ leadingSlot }: { leadingSlot?: ReactNode }) {
         </div>
 
         <div className="hidden md:flex items-center gap-8">
-          {links.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              style={navFontStyle}
-              className={`text-label-caps text-[16px] pb-1 transition-colors ${
-                pathname === link.href
-                  ? "text-primary border-b-2 border-primary"
-                  : "text-on-surface-variant hover:text-primary"
-              }`}
-            >
-              {link.label}
-            </Link>
-          ))}
+          {links.map((link) => {
+            const active = isActiveLink(link.href);
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                style={navFontStyle}
+                className={`text-label-caps text-[15px] pb-1 transition-colors ${
+                  active
+                    ? "text-primary border-b-[1.5px] border-primary"
+                    : "text-on-surface-variant hover:text-primary"
+                }`}
+              >
+                {link.label}
+              </Link>
+            );
+          })}
 
           <Link
             href="/search"

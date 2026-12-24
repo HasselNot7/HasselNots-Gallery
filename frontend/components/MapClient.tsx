@@ -16,7 +16,14 @@ export interface MapMarker {
   longitude: number;
   title: string;
   thumbnail: string;
+  image_url?: string;
   camera: string;
+  camera_make?: string;
+  lens_model?: string;
+  focal_length?: string;
+  aperture?: string;
+  shutter_speed?: string;
+  iso?: string;
   shoot_time?: string;
   location?: string;
 }

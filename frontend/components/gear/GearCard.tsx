@@ -1,7 +1,9 @@
+import Link from "next/link";
 import { Card, Separator } from "@heroui/react";
 import { GearUsage } from "@/lib/api-server";
 import { getGearImageUrl } from "@/lib/api";
 import { BrandChip, Sparkline } from "@/components/gear/Charts";
+import { CameraBodyBlueprint, CineLensBlueprint } from "@/components/OpticalBlueprints";
 
 const MONO = "'JetBrains Mono', 'Noto Serif SC', monospace";
 
@@ -36,23 +38,21 @@ function Tile({ icon, label, value, hint }: { icon: string; label: string; value
   );
 }
 
-/** 没有封面时的占位：把品牌名排成大字，比塞一个灰色破图标体面，也提醒后台去传图 */
+/** 没有封面时的光学工程蓝图占位：暖纸底细墨线，自动把真实焦段/光圈/型号刻进 CAD 线稿 */
 function CoverPlaceholder({ gear }: { gear: GearUsage }) {
   return (
-    <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-surface-container-low">
-      <span
-        aria-hidden="true"
-        className="material-symbols-outlined text-[30px] text-outline/70"
-      >
-        {gear.kind === "camera" ? "photo_camera" : "center_focus_strong"}
-      </span>
-      <span
-        className="max-w-[85%] truncate text-label-caps uppercase tracking-[0.14em] text-outline"
-        style={{ fontFamily: MONO }}
-      >
-        {gear.brand || "未命名"}
-      </span>
-      <span className="text-[9px] text-outline/70">封面待上传</span>
+    <div className="flex h-full w-full items-center justify-center overflow-hidden bg-[#f6f5f0] p-3 text-primary/55">
+      {gear.kind === "camera" ? (
+        <CameraBodyBlueprint model={gear.model || gear.brand} className="h-full w-full max-w-[230px]" />
+      ) : (
+        <CineLensBlueprint
+          focal={gear.focal_range || "35"}
+          aperture={gear.max_aperture || "F1.4"}
+          label={gear.brand || "OPTICAL"}
+          showDimensions={false}
+          className="h-full w-auto max-h-full"
+        />
+      )}
     </div>
   );
 }
@@ -68,16 +68,26 @@ export default function GearCard({ gear }: { gear: GearUsage }) {
   // 瓷砖只有 ~76px 内容宽，「2024-05 → 2025-12」必被截断，所以只显示末次月份，整段区间挂 title
   const latest = (gear.last_shot || gear.first_shot).slice(0, 7);
   const peak = Math.max(...gear.series, 1);
+  const filterHref =
+    gear.photos > 0 && gear.model
+      ? `/gallery?${gear.kind === "camera" ? "camera" : "lens"}=${encodeURIComponent(gear.model)}`
+      : null;
 
-  return (
-    <Card className="gap-0 overflow-hidden rounded-xl border border-border-subtle bg-surface p-0 shadow-[0_6px_14px_rgba(0,0,0,0.06)]">
+  const cardBody = (
+    <Card
+      className={`gap-0 overflow-hidden rounded-2xl border border-border-subtle bg-surface p-0 shadow-none ${
+        filterHref
+          ? "transition-all duration-300 ease-out group-hover:-translate-y-0.5 group-hover:border-primary/40 group-hover:shadow-[0_10px_28px_rgba(20,20,20,0.08)]"
+          : ""
+      }`}
+    >
       <div className="relative aspect-[4/3] w-full overflow-hidden">
         {gear.has_image ? (
           <img
             src={getGearImageUrl(gear.id)}
             alt={name}
             loading="lazy"
-            className="h-full w-full object-cover"
+            className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
             onError={(e) => {
               // 图挂了（R2 对象被删、后台还没重传）就退回占位，别留一个浏览器破图标
               e.currentTarget.style.display = "none";
@@ -92,19 +102,29 @@ export default function GearCard({ gear }: { gear: GearUsage }) {
       </div>
 
       <div className="flex flex-col gap-3 p-4">
-        <div className="min-w-0">
-          <h3
-            className="truncate text-headline-mobile text-primary"
-            style={{ fontFamily: "var(--font-display)", fontSize: 16 }}
-            title={name}
-          >
-            {name}
-          </h3>
-          {/* 型号原文只在后台另起了展示名时才补一行，否则标题就是它，重复一遍没意义 */}
-          {gear.label && (
-            <p className="mt-0.5 truncate text-metadata-sm text-outline" title={gear.model} style={{ fontFamily: MONO }}>
-              {gear.model}
-            </p>
+        <div className="flex items-start justify-between gap-2 min-w-0">
+          <div className="min-w-0">
+            <h3
+              className="truncate text-headline-mobile text-primary"
+              style={{ fontFamily: "var(--font-display)", fontSize: 16 }}
+              title={name}
+            >
+              {name}
+            </h3>
+            {/* 型号原文只在后台另起了展示名时才补一行，否则标题就是它，重复一遍没意义 */}
+            {gear.label && (
+              <p className="mt-0.5 truncate text-metadata-sm text-outline" title={gear.model} style={{ fontFamily: MONO }}>
+                {gear.model}
+              </p>
+            )}
+          </div>
+          {filterHref && (
+            <span
+              aria-hidden="true"
+              className="material-symbols-outlined shrink-0 text-[16px] text-outline transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary"
+            >
+              arrow_outward
+            </span>
           )}
         </div>
 
@@ -129,4 +149,18 @@ export default function GearCard({ gear }: { gear: GearUsage }) {
       </div>
     </Card>
   );
+
+  if (filterHref) {
+    return (
+      <Link
+        href={filterHref}
+        className="group block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary rounded-xl"
+        aria-label={`查看 ${name} 拍摄的 ${gear.photos} 张照片`}
+      >
+        {cardBody}
+      </Link>
+    );
+  }
+
+  return cardBody;
 }
