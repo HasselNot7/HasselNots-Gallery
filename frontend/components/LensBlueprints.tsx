@@ -1418,6 +1418,197 @@ export function SonyPowerZoomBlueprint({
 }
 
 /**
+ * 7. SG-image 25mm F1.8 AF 金属饼干头工程蓝图（SgImagePancakeBlueprint）
+ * 1:1 复刻深光 25mm F1.8 AF 银色超薄饼干定焦：
+ * 扁平超薄轮廓（宽矮 2:1 比例）、前口卡槽与顶部居中红点、全宽精密竖纹金属滚花对焦环、
+ * 阶梯斜收下镜筒（25mm F1.8 AF ▮ SG-image  0.3m-∞）与紧凑金属卡口。
+ */
+export function SgImagePancakeBlueprint({
+  focal = "25mm",
+  aperture = "F1.8",
+  brandText = "SG-image",
+  minFocus = "0.3m-∞",
+  showDimensions = false,
+  className = "",
+}: {
+  focal?: string;
+  aperture?: string;
+  brandText?: string;
+  minFocus?: string;
+  showDimensions?: boolean;
+  className?: string;
+}) {
+  const uid = useId();
+  const arrowId = `sgp-arr-${uid}`;
+  const cx = 180;
+
+  const focusRibs = cylindricalRibs(cx, 110, 66);
+  const specLeft = `${focal} ${aperture} AF`;
+
+  return (
+    <svg
+      viewBox={showDimensions ? "0 0 368 256" : "52 60 256 154"}
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-hidden="true"
+    >
+      <defs>
+        <CadArrowDef id={arrowId} />
+      </defs>
+
+      {showDimensions && (
+        <g stroke="currentColor" strokeWidth="0.58" opacity="0.72">
+          <line x1={cx - 112} y1="22" x2={cx - 112} y2="96" />
+          <line x1={cx + 112} y1="22" x2={cx + 112} y2="96" />
+          <line
+            x1={cx - 110.5}
+            y1="28"
+            x2={cx + 110.5}
+            y2="28"
+            markerStart={`url(#${arrowId})`}
+            markerEnd={`url(#${arrowId})`}
+          />
+          <text x={cx} y="23" textAnchor="middle" fill="currentColor" stroke="none" fontSize="8" fontFamily={CAD_MONO}>
+            Ø63 · PANCAKE AF
+          </text>
+
+          <line x1={cx + 112} y1="74" x2="334" y2="74" />
+          <line x1={cx + 76} y1="186" x2="334" y2="186" />
+          <line
+            x1="326"
+            y1="75.5"
+            x2="326"
+            y2="184.5"
+            markerStart={`url(#${arrowId})`}
+            markerEnd={`url(#${arrowId})`}
+          />
+          <text
+            x="332"
+            y="130"
+            transform="rotate(90 332 130)"
+            textAnchor="middle"
+            fill="currentColor"
+            stroke="none"
+            fontSize="7.6"
+            fontFamily={CAD_MONO}
+          >
+            32.0
+          </text>
+        </g>
+      )}
+
+      <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
+        {/* 1. 前镜口卡口唇与遮光罩微槽 */}
+        <path
+          d={`M ${cx - 93} 74 H ${cx + 93} L ${cx + 96} 77 V 84 H ${cx - 96} V 77 Z`}
+          strokeWidth="1.25"
+        />
+        <line x1={cx - 88} y1="77.5" x2={cx + 88} y2="77.5" strokeWidth="0.55" opacity="0.6" />
+        {/* 左右微小前口卡槽缺口 */}
+        <line x1={cx - 96} y1="80.5" x2={cx - 72} y2="80.5" strokeWidth="0.7" opacity="0.7" />
+        <line x1={cx + 72} y1="80.5" x2={cx + 96} y2="80.5" strokeWidth="0.7" opacity="0.7" />
+
+        {/* 2. 上肩斜面倒角 + 标志性居中红点 */}
+        <path
+          d={`M ${cx - 96} 84 L ${cx - 110} 92 V 104 H ${cx + 110} V 92 L ${cx + 96} 84`}
+          strokeWidth="1.35"
+        />
+        <line x1={cx - 110} y1="92" x2={cx + 110} y2="92" strokeWidth="0.65" opacity="0.62" />
+        {/* 标志性居中 Ember 红点 */}
+        <circle cx={cx} cy="97.5" r="2.6" fill="#d3542e" stroke="none" />
+
+        {/* 3. 全宽金属精密竖纹滚花对焦环（上下双倒角） */}
+        <path
+          d={`M ${cx - 110} 104 H ${cx + 110} L ${cx + 112.5} 107.5 V 144.5 L ${cx + 110} 148 H ${cx - 110} L ${cx - 112.5} 144.5 V 107.5 Z`}
+          strokeWidth="1.4"
+        />
+        <line x1={cx - 112} y1="107.5" x2={cx + 112} y2="107.5" strokeWidth="0.55" opacity="0.68" />
+        <line x1={cx - 112} y1="144.5" x2={cx + 112} y2="144.5" strokeWidth="0.55" opacity="0.68" />
+        <g strokeWidth="0.56" opacity="0.76">
+          {focusRibs.map((x, i) => (
+            <line key={`pr-${i}`} x1={x} y1="107.8" x2={x} y2="144.2" />
+          ))}
+        </g>
+
+        {/* 滚花下方过渡斜面肩 */}
+        <path
+          d={`M ${cx - 110} 148 L ${cx - 103} 156 H ${cx + 103} L ${cx + 110} 148`}
+          strokeWidth="1.25"
+        />
+
+        {/* 4. 下镜筒铭文环：25mm F1.8 AF ▮ SG-image   0.3m-∞ */}
+        <path
+          d={`M ${cx - 103} 156 H ${cx + 103} L ${cx + 98} 182 L ${cx + 93} 186 H ${cx - 93} L ${cx - 98} 182 Z`}
+          strokeWidth="1.4"
+        />
+        <line x1={cx - 98} y1="182" x2={cx + 98} y2="182" strokeWidth="0.55" opacity="0.55" />
+
+        {/* 居中竖向黑胶囊分隔条 */}
+        <rect x={cx - 1.7} y="164.5" width="3.4" height="11" rx="1.6" fill="currentColor" stroke="none" />
+
+        {/* 左侧焦段光圈 + 右侧 SG-image + 最右对焦距离 */}
+        <text
+          x={cx - 7}
+          y="173"
+          textAnchor="end"
+          fill="currentColor"
+          stroke="none"
+          fontSize="9.6"
+          fontWeight="500"
+          letterSpacing="0.02em"
+          fontFamily={CAD_MONO}
+        >
+          {specLeft}
+        </text>
+        <text
+          x={cx + 7}
+          y="173"
+          textAnchor="start"
+          fill="currentColor"
+          stroke="none"
+          fontSize="9.6"
+          fontWeight="500"
+          letterSpacing="0.02em"
+          fontFamily={CAD_MONO}
+        >
+          {brandText}
+        </text>
+        <text
+          x={cx + 87}
+          y="173"
+          textAnchor="end"
+          fill="currentColor"
+          stroke="none"
+          fontSize="6.4"
+          fontFamily={CAD_MONO}
+          opacity="0.82"
+        >
+          {minFocus}
+        </text>
+
+        {/* 5. 紧凑金属卡口底环 */}
+        <path
+          d={`M ${cx - 75} 186 H ${cx + 75} V 192 H ${cx - 75} Z`}
+          strokeWidth="1.15"
+        />
+        <path
+          d={`M ${cx - 72} 192 H ${cx + 72} V 200 L ${cx + 68} 202.5 H ${cx - 68} L ${cx - 72} 200 Z`}
+          strokeWidth="1.3"
+        />
+        {/* 卡口两侧微小锁耳 */}
+        <line x1={cx - 76} y1="197.5" x2={cx - 72} y2="197.5" strokeWidth="1.05" />
+        <line x1={cx + 72} y1="197.5" x2={cx + 76} y2="197.5" strokeWidth="1.05" />
+        <g strokeWidth="0.65" opacity="0.78">
+          <rect x={cx - 56} y="195.5" width="3.5" height="3" rx="0.5" fill="currentColor" stroke="none" opacity="0.65" />
+          <rect x={cx + 52.5} y="195.5" width="3.5" height="3" rx="0.5" fill="currentColor" stroke="none" opacity="0.65" />
+        </g>
+      </g>
+    </svg>
+  );
+}
+
+/**
  * 智能镜头蓝图分发器（LensBlueprint）：
  * 按品牌、型号、焦段自动匹配最贴合的真实物理 CAD 蓝图，并把具体焦段/光圈/型号刻进线稿。
  */
@@ -1510,11 +1701,24 @@ export function LensBlueprint({
     );
   }
 
-  // 5. Viltrox / 粗筒无罩金属大光圈定焦（Viltrox 27/1.2 Pro、35/1.4 Pro、SG-image、TTArtisan、GF80）
+  // 5. SG-image 深光超薄金属饼干头（SG 25/1.8 XF 等）
+  if (b.includes("sg-image") || m.includes("sg 25") || m.includes("sg-image")) {
+    return (
+      <SgImagePancakeBlueprint
+        focal={cleanFocal}
+        aperture={aperture || "F1.8"}
+        brandText="SG-image"
+        minFocus="0.3m-∞"
+        showDimensions={showDimensions}
+        className={className}
+      />
+    );
+  }
+
+  // 6. Viltrox Pro / 无罩粗筒金属大光圈定焦（Viltrox 27/1.2 E、35/1.4 Pro FE、TTArtisan、GF80）
   if (
     b.includes("viltrox") ||
     b.includes("ttartisan") ||
-    b.includes("sg-image") ||
     full.includes("gf80")
   ) {
     const isViltrox = b.includes("viltrox");
