@@ -97,6 +97,8 @@ class Comment(Base):
     article_id = Column(Integer, default=None)
     author = Column(String, nullable=False)
     content = Column(String, nullable=False)
+    ip_address = Column(String, default="")
+    ip_location = Column(String, default="")
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
 
 

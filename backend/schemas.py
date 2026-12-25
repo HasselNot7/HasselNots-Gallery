@@ -178,6 +178,8 @@ class CommentOut(BaseModel):
     article_id: Optional[int] = None
     author: str
     content: str
+    ip_masked: str = ""
+    ip_location: str = ""
     created_at: datetime
 
     model_config = {"from_attributes": True}

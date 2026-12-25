@@ -31,11 +31,19 @@ def _ensure_visit_geo_columns() -> None:
         "CREATE INDEX IF NOT EXISTS ix_comments_photo ON comments (photo_id)",
         "CREATE INDEX IF NOT EXISTS ix_comments_article ON comments (article_id)",
     ]
+    comment_wanted = {
+        "ip_address": "TEXT DEFAULT ''",
+        "ip_location": "TEXT DEFAULT ''",
+    }
     with engine.begin() as conn:
         cols = {row[1] for row in conn.execute(text("PRAGMA table_info(visit_logs)")).fetchall()}
         for col, ddl in wanted.items():
             if col not in cols:
                 conn.execute(text(f"ALTER TABLE visit_logs ADD COLUMN {col} {ddl}"))
+        comment_cols = {row[1] for row in conn.execute(text("PRAGMA table_info(comments)")).fetchall()}
+        for col, ddl in comment_wanted.items():
+            if col not in comment_cols:
+                conn.execute(text(f"ALTER TABLE comments ADD COLUMN {col} {ddl}"))
         for ddl in indexes:
             conn.execute(text(ddl))
 

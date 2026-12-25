@@ -15,6 +15,8 @@ interface CommentItem {
   article_id: number | null;
   author: string;
   content: string;
+  ip_masked?: string;
+  ip_location?: string;
   created_at: string;
 }
 
@@ -115,24 +117,40 @@ export default function CommentSection({
         <p className="text-metadata-sm text-outline mb-6">暂无评论</p>
       ) : (
         <div className="flex flex-col gap-4 mb-8">
-          {comments.map((c) => (
-            <Card key={c.id} className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-none">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-label-caps text-primary font-bold">{c.author}</span>
-                <div className="flex items-center gap-3">
-                  <span className="text-metadata-sm text-outline font-mono">
-                    {new Date(c.created_at).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })}
-                  </span>
-                  {authed && (
-                    <Button size="sm" variant="ghost" className="text-outline hover:text-[var(--danger)]" onPress={() => removeComment(c.id)} aria-label="删除评论">
-                      <span className="material-symbols-outlined text-[16px]">delete</span>
-                    </Button>
-                  )}
+          {comments.map((c) => {
+            const ipMeta = [c.ip_masked, c.ip_location].filter(Boolean).join(" · ");
+            return (
+              <Card key={c.id} className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-none">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0">
+                    <span className="text-label-caps text-primary font-bold">{c.author}</span>
+                    {ipMeta && (
+                      <span
+                        className="inline-flex items-center gap-1 rounded-full border border-border-subtle/80 bg-surface-container-low/80 px-2 py-0.5 text-[11px] tabular-nums text-outline"
+                        style={{ fontFamily: "'JetBrains Mono', 'Noto Serif SC', monospace" }}
+                      >
+                        <span aria-hidden className="material-symbols-outlined text-[12px] opacity-70">
+                          public
+                        </span>
+                        {ipMeta}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="text-metadata-sm text-outline font-mono">
+                      {new Date(c.created_at).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })}
+                    </span>
+                    {authed && (
+                      <Button size="sm" variant="ghost" className="text-outline hover:text-[var(--danger)]" onPress={() => removeComment(c.id)} aria-label="删除评论">
+                        <span className="material-symbols-outlined text-[16px]">delete</span>
+                      </Button>
+                    )}
+                  </div>
                 </div>
-              </div>
-              <p className="text-body-md text-on-surface whitespace-pre-wrap">{c.content}</p>
-            </Card>
-          ))}
+                <p className="text-body-md text-on-surface whitespace-pre-wrap">{c.content}</p>
+              </Card>
+            );
+          })}
         </div>
       )}
 

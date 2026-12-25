@@ -27,6 +27,19 @@ def _client_ip(request: Request) -> str:
     return geoip.extract_client_ip(request) or "unknown"
 
 
+def _serialize_public_comment(c: Comment) -> dict:
+    return {
+        "id": c.id,
+        "photo_id": c.photo_id,
+        "article_id": c.article_id,
+        "author": c.author,
+        "content": c.content,
+        "ip_masked": geoip.mask_ip(c.ip_address),
+        "ip_location": c.ip_location or "",
+        "created_at": c.created_at,
+    }
+
+
 @router.get("/comments/admin")
 def list_all_comments_admin(
     db: Session = Depends(get_db),
@@ -81,6 +94,8 @@ def list_all_comments_admin(
                 "article_id": c.article_id,
                 "author": c.author,
                 "content": c.content,
+                "ip_address": c.ip_address or "",
+                "ip_location": c.ip_location or "",
                 "created_at": c.created_at.isoformat() + "Z" if c.created_at else "",
                 "target_type": target_type,
                 "target_title": target_title,
@@ -102,7 +117,7 @@ def list_comments(
         query = query.filter(Comment.photo_id == photo_id)
     if article_id is not None:
         query = query.filter(Comment.article_id == article_id)
-    return query.order_by(Comment.created_at.asc()).all()
+    return [_serialize_public_comment(c) for c in query.order_by(Comment.created_at.asc()).all()]
 
 
 @router.post("/comments", response_model=CommentOut)
@@ -128,17 +143,22 @@ def create_comment(payload: CommentCreate, request: Request, db: Session = Depen
     if payload.article_id is not None:
         if not db.query(Article).filter(Article.id == payload.article_id).first():
             raise HTTPException(status_code=404, detail="Article not found")
+    stored_ip = "" if ip == "unknown" else ip
+    ip_hash = hashlib.sha256(stored_ip.encode()).hexdigest()[:16] if stored_ip else ""
+    ip_location = geoip.resolve_ip_location_sync(stored_ip, ip_hash, db) if stored_ip else ""
     comment = Comment(
         photo_id=payload.photo_id,
         article_id=payload.article_id,
         author=payload.author.strip()[:50],
         content=payload.content.strip(),
+        ip_address=stored_ip,
+        ip_location=ip_location,
     )
     ratelimit.record(key, _COMMENT_WINDOW)
     db.add(comment)
     db.commit()
     db.refresh(comment)
-    return comment
+    return _serialize_public_comment(comment)
 
 
 @router.delete("/comments/{comment_id}")

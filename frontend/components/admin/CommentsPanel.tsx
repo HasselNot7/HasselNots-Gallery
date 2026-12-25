@@ -11,6 +11,8 @@ export interface AdminComment {
   article_id: number | null;
   author: string;
   content: string;
+  ip_address?: string;
+  ip_location?: string;
   created_at: string;
   target_type: "photo" | "article" | "other";
   target_title: string;
@@ -126,7 +128,9 @@ export default function CommentsPanel({
       return (
         c.author.toLowerCase().includes(q) ||
         c.content.toLowerCase().includes(q) ||
-        c.target_title.toLowerCase().includes(q)
+        c.target_title.toLowerCase().includes(q) ||
+        (c.ip_address || "").toLowerCase().includes(q) ||
+        (c.ip_location || "").toLowerCase().includes(q)
       );
     });
   }, [comments, kindFilter, query]);
@@ -184,7 +188,7 @@ export default function CommentsPanel({
         >
           <SearchField.Group>
             <SearchField.SearchIcon />
-            <SearchField.Input placeholder="搜作者、内容、作品名..." />
+            <SearchField.Input placeholder="搜作者、内容、作品名、IP 或属地..." />
             <SearchField.ClearButton />
           </SearchField.Group>
         </SearchField>
@@ -238,6 +242,15 @@ export default function CommentsPanel({
                         </span>
                         <span className="truncate">{c.target_title}</span>
                       </Link>
+                      {(c.ip_address || c.ip_location) && (
+                        <span
+                          className="inline-flex items-center gap-1 rounded-full border border-border-subtle/80 bg-surface-container-low px-2.5 py-0.5 text-[11px] font-mono tabular-nums text-outline"
+                          title="管理员可见完整 IP 与属地"
+                        >
+                          <span className="material-symbols-outlined text-[12px] opacity-75">public</span>
+                          {[c.ip_address, c.ip_location].filter(Boolean).join(" · ")}
+                        </span>
+                      )}
                     </div>
                     <span className="text-[11px] font-mono tabular-nums text-outline">
                       {formatDate(c.created_at)}
