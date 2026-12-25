@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { getOpticalPreset, solveOpticalLayout } from "@/lib/opticalEngine";
 
 const CAD_MONO = "'JetBrains Mono', ui-monospace, monospace";
 
@@ -548,25 +549,73 @@ export function CineLensBlueprint({
 }
 
 /**
- * 2. 多片式镜头光学结构剖面蓝图（OpticalSectionBlueprint）
- * 经典双高斯 / Art 系列 11 片镜片剖面 + 45° ED 镜片剖面影线 + 中心光轴 + 光圈叶片 + 全画幅像面。
+ * 2. 真实物理光学结构剖面与斯涅尔光路追迹蓝图（OpticalSectionBlueprint）
+ * 基于偶次非球面矢高方程 + 矢量斯涅尔光线追迹实时计算生成：
+ * - 精准呈现球面/非球面（含无反后组海鸥翼非球面）、胶合双合镜、45° ED/FLD 低色散影线
+ * - 实时按 F 值缩放机械光阑（IRIS）叶片并重算轴上 + 离轴多视场折射光路
+ * - 兼容静态图纸（首页/登录页/后台预览）与交互光具座（器材页）
  */
-export function OpticalSectionBlueprint({ className = "" }: { className?: string }) {
+export function OpticalSectionBlueprint({
+  presetId = "art-35-14",
+  fNumber,
+  showOffAxis = true,
+  accentRays = false,
+  className = "",
+}: {
+  presetId?: string;
+  fNumber?: number;
+  showOffAxis?: boolean;
+  accentRays?: boolean;
+  className?: string;
+}) {
   const uid = useId();
-  const hatchId = `ed-hatch-${uid}`;
+  const edHatchId = `ed-hatch-${uid}`;
+  const asphHatchId = `asph-hatch-${uid}`;
   const arrId = `opt-arr-${uid}`;
+
+  const preset = getOpticalPreset(presetId);
+  const layout = solveOpticalLayout(preset, {
+    fNumber: fNumber ?? preset.minFNumber,
+    includeOffAxis: showOffAxis,
+    width: 680,
+    height: 280,
+  });
+
+  const { viewBox } = layout;
+  const toX = (zMm: number) => Number((viewBox.offsetX + zMm * viewBox.scale).toFixed(2));
+  const toY = (yMm: number) => Number((viewBox.centerY - yMm * viewBox.scale).toFixed(2));
+
+  const stopX = toX(layout.stopZ);
+  const stopOuterYTop = toY(layout.stopMaxSd * 1.48);
+  const stopOuterYBot = toY(-layout.stopMaxSd * 1.48);
+  const stopOpenYTop = toY(layout.stopOpenSd);
+  const stopOpenYBot = toY(-layout.stopOpenSd);
+
+  const imgX = toX(layout.imageZ);
+  const imgHalfPx = Math.min(viewBox.height * 0.34, preset.imageHalfHeight * viewBox.scale);
+  const imgYTop = Number((viewBox.centerY - imgHalfPx).toFixed(2));
+  const imgYBot = Number((viewBox.centerY + imgHalfPx).toFixed(2));
+
+  const firstGlassX = toX(Math.min(0, layout.elements[0]?.zFront ?? 0));
+  const lastGlassX = toX(layout.elements[layout.elements.length - 1]?.zBack ?? layout.imageZ - layout.bfd);
+  const dimY = viewBox.height - 16;
 
   return (
     <svg
-      viewBox="0 0 640 260"
+      viewBox={`0 0 ${viewBox.width} ${viewBox.height}`}
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
       aria-hidden="true"
     >
       <defs>
-        <pattern id={hatchId} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-          <line x1="0" y1="0" x2="0" y2="6" stroke="currentColor" strokeWidth="0.6" opacity="0.42" />
+        {/* ED / FLD / SLD 超低色散玻璃 45° 工程剖面影线 */}
+        <pattern id={edHatchId} width="5.5" height="5.5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <line x1="0" y1="0" x2="0" y2="5.5" stroke="currentColor" strokeWidth="0.65" opacity="0.45" />
+        </pattern>
+        {/* 非球面镜片细密点阵标识 */}
+        <pattern id={asphHatchId} width="5" height="5" patternUnits="userSpaceOnUse">
+          <circle cx="2.5" cy="2.5" r="0.55" fill="currentColor" opacity="0.28" />
         </pattern>
         <marker
           id={arrId}
@@ -581,97 +630,189 @@ export function OpticalSectionBlueprint({ className = "" }: { className?: string
         </marker>
       </defs>
 
-      {/* 光学中心轴线 */}
+      {/* 光学中心轴线（长短点划线） */}
       <line
-        x1="20"
-        y1="130"
-        x2="615"
-        y2="130"
+        x1="14"
+        y1={viewBox.centerY}
+        x2={Math.min(viewBox.width - 14, imgX + 54)}
+        y2={viewBox.centerY}
         stroke="currentColor"
-        strokeWidth="0.65"
+        strokeWidth="0.6"
         strokeDasharray="14 4 2 4"
-        opacity="0.55"
+        opacity="0.42"
       />
 
-      {/* 镜筒上下外廓剖面线 */}
-      <g stroke="currentColor" strokeWidth="1" opacity="0.65">
-        <path d="M 64 38 H 396 L 418 54 H 492 V 76 H 512" />
-        <path d="M 64 222 H 396 L 418 206 H 492 V 184 H 512" />
-        <line x1="64" y1="38" x2="64" y2="54" />
-        <line x1="64" y1="222" x2="64" y2="206" />
-        {/* 镜筒内壁阶梯 */}
-        <path d="M 78 46 H 384 L 408 62 H 482" strokeWidth="0.6" opacity="0.55" />
-        <path d="M 78 214 H 384 L 408 198 H 482" strokeWidth="0.6" opacity="0.55" />
+      {/* 贴合镜组包络的镜筒剖面外廓 */}
+      <g stroke="currentColor" strokeWidth="0.85" opacity="0.46" strokeLinecap="round" strokeLinejoin="round">
+        <path d={layout.barrelTopD} />
+        <path d={layout.barrelBottomD} />
       </g>
 
-      {/* 入射与汇聚主光线 */}
-      <g stroke="currentColor" strokeWidth="0.55" strokeDasharray="3 3" opacity="0.4">
-        <polyline points="24,68 92,68 156,76 238,88 308,106 376,94 446,102 566,130" />
-        <polyline points="24,192 92,192 156,184 238,172 308,154 376,166 446,158 566,130" />
+      {/* 斯涅尔定律实时追迹光路（先画光线，叠在镜片内部呈玻璃透射感） */}
+      <g strokeLinecap="round" strokeLinejoin="round">
+        {layout.rays.map((ray, idx) => {
+          const ptsStr = ray.points.map(([x, y]) => `${x},${y}`).join(" ");
+          const isOff = ray.field === "offAxis";
+          const rayStroke = isOff && accentRays ? "#d3542e" : "currentColor";
+          return (
+            <polyline
+              key={`ray-${idx}`}
+              points={ptsStr}
+              stroke={rayStroke}
+              strokeWidth={ray.isChief ? (isOff ? "0.78" : "0.65") : isOff ? "0.62" : "0.68"}
+              strokeDasharray={isOff && !accentRays ? "3.5 2.5" : undefined}
+              opacity={
+                isOff
+                  ? accentRays
+                    ? ray.isChief
+                      ? 0.72
+                      : 0.46
+                    : 0.34
+                  : accentRays
+                    ? ray.isChief
+                      ? 0.52
+                      : 0.38
+                    : 0.34
+              }
+            />
+          );
+        })}
       </g>
 
-      {/* 光学镜片组（11 片精密剖面） */}
-      <g stroke="currentColor" strokeWidth="1.1">
-        {/* L1 大口径前组新月凸镜 */}
-        <path d="M 88 52 Q 66 130 88 208 H 106 Q 88 130 106 52 Z" />
-        {/* L2 负新月镜（ED 影线） */}
-        <path d="M 122 58 Q 108 130 122 202 H 135 Q 146 130 135 58 Z" fill={`url(#${hatchId})`} />
-        {/* L3 双凸镜 */}
-        <path d="M 154 64 Q 140 130 154 196 H 174 Q 190 130 174 64 Z" />
-        {/* L4+L5 胶合双合镜 */}
-        <path d="M 198 70 Q 186 130 198 190 H 214 Q 204 130 214 70 Z" fill={`url(#${hatchId})`} />
-        <path d="M 214 70 Q 204 130 214 190 H 236 Q 252 130 236 70 Z" />
-        {/* L6 负弯月校正镜 */}
-        <path d="M 258 78 Q 272 130 258 182 H 271 Q 282 130 271 78 Z" />
-
-        {/* 中央光圈叶片（IRIS） */}
-        <g strokeWidth="1.4">
-          <line x1="308" y1="62" x2="308" y2="104" />
-          <line x1="308" y1="156" x2="308" y2="198" />
-          <line x1="303" y1="104" x2="313" y2="104" strokeWidth="1.1" />
-          <line x1="303" y1="156" x2="313" y2="156" strokeWidth="1.1" />
-        </g>
-
-        {/* L7+L8 后组胶合双合镜 */}
-        <path d="M 334 74 Q 320 130 334 186 H 352 Q 362 130 352 74 Z" />
-        <path d="M 352 74 Q 362 130 352 186 H 366 Q 354 130 366 74 Z" fill={`url(#${hatchId})`} />
-        {/* L9 双凸非球面 */}
-        <path d="M 386 70 Q 370 130 386 190 H 408 Q 422 130 408 70 Z" />
-        {/* L10 后组凹面镜 */}
-        <path d="M 432 76 Q 442 130 432 184 H 445 Q 438 130 445 76 Z" fill={`url(#${hatchId})`} />
-        {/* L11 靠近卡口平凸场曲校正镜 */}
-        <path d="M 460 80 Q 450 130 460 180 H 474 V 80 Z" />
+      {/* 真实矢高方程生成的光学镜片组 */}
+      <g stroke="currentColor" strokeLinejoin="round">
+        {layout.elements.map((el) => {
+          const fill =
+            el.glassKind === "ed"
+              ? `url(#${edHatchId})`
+              : el.glassKind === "asph"
+                ? `url(#${asphHatchId})`
+                : "currentColor";
+          const fillOpacity =
+            el.glassKind === "ed" || el.glassKind === "asph"
+              ? 1
+              : el.glassKind === "hr"
+                ? 0.06
+                : 0.024;
+          return (
+            <path
+              key={`el-${el.index}`}
+              d={el.pathD}
+              fill={fill}
+              fillOpacity={fillOpacity}
+              strokeWidth={el.isAspheric ? "1.18" : "0.98"}
+            />
+          );
+        })}
       </g>
 
-      {/* 全画幅 CMOS 像面（36×24mm） */}
+      {/* 机械光阑（IRIS）：上下叶片随光圈 F 值实时开合 */}
+      <g stroke="currentColor" strokeLinecap="round">
+        <line x1={stopX} y1={stopOuterYTop} x2={stopX} y2={stopOpenYTop} strokeWidth="1.45" />
+        <line x1={stopX} y1={stopOpenYBot} x2={stopX} y2={stopOuterYBot} strokeWidth="1.45" />
+        <line x1={stopX - 4.5} y1={stopOpenYTop} x2={stopX + 4.5} y2={stopOpenYTop} strokeWidth="1.15" />
+        <line x1={stopX - 4.5} y1={stopOpenYBot} x2={stopX + 4.5} y2={stopOpenYBot} strokeWidth="1.15" />
+        <text
+          x={stopX}
+          y={Math.max(14, stopOuterYTop - 8)}
+          textAnchor="middle"
+          fill="currentColor"
+          stroke="none"
+          fontSize="6.8"
+          letterSpacing="0.1em"
+          fontFamily={CAD_MONO}
+          opacity="0.72"
+        >
+          IRIS f/{layout.fNumber}
+        </text>
+      </g>
+
+      {/* 传感器像面（36×24MM 全画幅 / 44×33MM 中画幅） */}
       <g stroke="currentColor">
-        <line x1="566" y1="84" x2="566" y2="176" strokeWidth="1.8" />
-        <line x1="572" y1="92" x2="572" y2="168" strokeWidth="0.6" opacity="0.55" />
-        <text x="582" y="108" fill="currentColor" stroke="none" fontSize="7.5" fontFamily={CAD_MONO} opacity="0.72">
+        <line x1={imgX} y1={imgYTop} x2={imgX} y2={imgYBot} strokeWidth="1.8" />
+        <line x1={imgX + 5} y1={imgYTop + 6} x2={imgX + 5} y2={imgYBot - 6} strokeWidth="0.55" opacity="0.5" />
+        <text
+          x={imgX + 12}
+          y={viewBox.centerY - 12}
+          fill="currentColor"
+          stroke="none"
+          fontSize="7"
+          letterSpacing="0.06em"
+          fontFamily={CAD_MONO}
+          opacity="0.76"
+        >
           IMAGE PLANE
         </text>
-        <text x="582" y="120" fill="currentColor" stroke="none" fontSize="7" fontFamily={CAD_MONO} opacity="0.55">
-          36×24MM
+        <text
+          x={imgX + 12}
+          y={viewBox.centerY}
+          fill="currentColor"
+          stroke="none"
+          fontSize="6.6"
+          letterSpacing="0.06em"
+          fontFamily={CAD_MONO}
+          opacity="0.58"
+        >
+          {preset.formatLabel}
+        </text>
+        <text
+          x={imgX + 12}
+          y={viewBox.centerY + 12}
+          fill="currentColor"
+          stroke="none"
+          fontSize="6.4"
+          fontFamily={CAD_MONO}
+          opacity="0.5"
+        >
+          EFL {layout.efl.toFixed(1)}
         </text>
       </g>
 
-      {/* 底部工程标尺 */}
-      <g stroke="currentColor" strokeWidth="0.55" opacity="0.65">
-        <line x1="64" y1="226" x2="64" y2="248" />
-        <line x1="492" y1="210" x2="492" y2="248" />
-        <line x1="566" y1="180" x2="566" y2="248" />
+      {/* 底部工程标尺链：镜组总长 + 后截距 BFD */}
+      <g stroke="currentColor" strokeWidth="0.55" opacity="0.62">
+        <line x1={firstGlassX} y1={dimY - 12} x2={firstGlassX} y2={dimY + 5} />
+        <line x1={lastGlassX} y1={dimY - 12} x2={lastGlassX} y2={dimY + 5} />
+        <line x1={imgX} y1={imgYBot + 4} x2={imgX} y2={dimY + 5} />
 
-        <line x1="66" y1="242" x2="490" y2="242" markerStart={`url(#${arrId})`} markerEnd={`url(#${arrId})`} />
-        <line x1="494" y1="242" x2="564" y2="242" markerStart={`url(#${arrId})`} markerEnd={`url(#${arrId})`} />
+        <line
+          x1={firstGlassX + 1.5}
+          y1={dimY}
+          x2={lastGlassX - 1.5}
+          y2={dimY}
+          markerStart={`url(#${arrId})`}
+          markerEnd={`url(#${arrId})`}
+        />
+        <line
+          x1={lastGlassX + 1.5}
+          y1={dimY}
+          x2={imgX - 1.5}
+          y2={dimY}
+          markerStart={`url(#${arrId})`}
+          markerEnd={`url(#${arrId})`}
+        />
 
-        <text x="278" y="238" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.5" fontFamily={CAD_MONO}>
-          11 ELEMENTS IN 9 GROUPS
+        <text
+          x={(firstGlassX + lastGlassX) / 2}
+          y={dimY - 4.5}
+          textAnchor="middle"
+          fill="currentColor"
+          stroke="none"
+          fontSize="7"
+          letterSpacing="0.06em"
+          fontFamily={CAD_MONO}
+        >
+          {layout.elementCount} ELEMENTS IN {layout.groupCount} GROUPS
         </text>
-        <text x="529" y="238" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7" fontFamily={CAD_MONO}>
-          FFD 18.0
-        </text>
-        <text x="308" y="28" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7" fontFamily={CAD_MONO}>
-          IRIS
+        <text
+          x={(lastGlassX + imgX) / 2}
+          y={dimY - 4.5}
+          textAnchor="middle"
+          fill="currentColor"
+          stroke="none"
+          fontSize="6.6"
+          fontFamily={CAD_MONO}
+        >
+          BFD {layout.bfd.toFixed(1)}
         </text>
       </g>
     </svg>

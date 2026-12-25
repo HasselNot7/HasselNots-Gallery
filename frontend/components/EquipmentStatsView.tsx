@@ -8,7 +8,7 @@ import CountUp from "@/components/reactbits/CountUp";
 import Reveal from "@/components/reactbits/Reveal";
 import GearCard from "@/components/gear/GearCard";
 import { AreaTrendChart, BarRows, ColumnChart, DonutChart, SectionTitle } from "@/components/gear/Charts";
-import { OpticalSectionBlueprint } from "@/components/OpticalBlueprints";
+import OpticalBench from "@/components/OpticalBench";
 import { LensBlueprint } from "@/components/LensBlueprints";
 import { SpotlightSurface } from "@/components/MotionPrimitives";
 import { EquipmentStats, GearUsage } from "@/lib/api-server";
@@ -150,17 +150,17 @@ export default function EquipmentStatsView({ stats }: { stats: EquipmentStats })
           <Metric value={span} sub="Span" label="跨度" suffix="YRS" />
         </div>
 
-        {/* 轻盈无黑底的纸面墨线光学蓝图带：光桌漫射微光 + 桌面三联 / 移动端横向吸附 */}
+        {/* 轻盈无黑底的纸面墨线光学蓝图带：实时物理光具座 + 主力镜头 CAD 三联 */}
         <SpotlightSurface
           tint="rgba(211, 84, 46, 0.055)"
           className="mt-6 rounded-2xl border border-border-subtle/80 bg-[#f8f7f3]/75 backdrop-blur-sm"
         >
-        <div className="grid grid-cols-1 items-center gap-5 px-4 py-5 md:gap-6 md:px-8 md:py-6 lg:grid-cols-12">
-          <div className="lg:col-span-4 flex items-center justify-center">
-            <OpticalSectionBlueprint className="w-full max-w-[340px] sm:max-w-[380px] text-primary/40" />
+        <div className="grid grid-cols-1 items-center gap-6 px-4 py-5 md:gap-7 md:px-7 md:py-6 lg:grid-cols-12">
+          <div className="lg:col-span-5">
+            <OpticalBench />
           </div>
           <div
-            className="lg:col-span-8 flex overflow-x-auto snap-x snap-mandatory gap-4 pb-1 sm:grid sm:grid-cols-3 sm:gap-5 sm:overflow-visible sm:pb-0 items-center"
+            className="lg:col-span-7 flex overflow-x-auto snap-x snap-mandatory gap-4 pb-1 sm:grid sm:grid-cols-3 sm:gap-5 sm:overflow-visible sm:pb-0 items-center lg:border-l lg:border-border-subtle/70 lg:pl-6"
             style={{ scrollbarWidth: "none" }}
           >
             {blueprintSpecs.map((spec, idx) => {

@@ -454,3 +454,53 @@
   z-index: 120;
 }
 
+/* SIGMA 品牌片同款：文字从极细矢量线框勾勒过渡到实心字标（Stroke-to-Fill） */
+@keyframes sigmaStrokeToFill {
+  0% {
+    stroke-dashoffset: 460;
+    stroke-opacity: 0;
+    fill-opacity: 0;
+  }
+  10% {
+    stroke-opacity: 0.86;
+  }
+  56% {
+    stroke-dashoffset: 0;
+    stroke-opacity: 0.94;
+    fill-opacity: 0;
+  }
+  68% {
+    stroke-dashoffset: 0;
+    stroke-opacity: 0.84;
+    fill-opacity: 0.14;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    stroke-opacity: 0;
+    fill-opacity: 1;
+  }
+}
+
+.sigma-stroke-fill-text {
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 0.019em;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  paint-order: stroke fill;
+  stroke-dasharray: 460;
+  stroke-dashoffset: 460;
+  fill-opacity: 0;
+  stroke-opacity: 0;
+  animation: sigmaStrokeToFill 2.25s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sigma-stroke-fill-text {
+    animation: none;
+    stroke-dashoffset: 0;
+    stroke-opacity: 0;
+    fill-opacity: 1;
+  }
+}
+

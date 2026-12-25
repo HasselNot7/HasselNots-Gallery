@@ -7,6 +7,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { resolvePhotoUrl, type Photo, type SpotlightData } from "@/lib/api-server";
 import { OpticalSectionBlueprint } from "@/components/OpticalBlueprints";
 import { OPTICAL_EASE } from "@/components/MotionPrimitives";
+import StrokeToFillTitle from "@/components/StrokeToFillTitle";
 
 const ShaderHeroBackground = dynamic(() => import("@/components/ShaderHeroBackground"), {
   ssr: false,
@@ -98,7 +99,6 @@ export default function HeroSection({
   }, [deck.length, paused, autoplaySec]);
 
   const activePhoto = deck[activeIdx] ?? null;
-  const titleLines = heroTitle.split("\n");
   const sideLabelText = sideLabel?.trim() ? sideLabel : "Collection";
   const sideBrandText = sideBrand?.trim() ? sideBrand : "HasselNot";
 
@@ -246,31 +246,20 @@ export default function HeroSection({
 
         {/* 中央主版面：1px 细竖线分隔左右，极致留白与克制 */}
         <div className="my-auto grid grid-cols-1 items-center gap-5 py-4 sm:gap-7 sm:py-6 lg:grid-cols-12 lg:gap-0 lg:py-12">
-          {/* 左区：纯文字排版 + 简洁方框动作（逐行遮罩升起） */}
+          {/* 左区：纯文字排版 + 简洁方框动作（SIGMA 描边勾勒转实心显影） */}
           <div className={`lg:col-span-6 lg:pr-12 lg:border-r ${lineClass}`}>
-            <h1
-              className="text-[28px] leading-[1.12] tracking-[0.01em] sm:text-5xl lg:text-[54px] uppercase"
+            <StrokeToFillTitle
+              text={heroTitle}
+              uppercase
+              className="text-[28px] leading-[1.12] tracking-[0.01em] sm:text-5xl lg:text-[54px]"
               style={{ fontFamily: "var(--font-display)", fontWeight: 400 }}
-            >
-              {titleLines.map((line, i) => (
-                <span key={i} className="block overflow-hidden pb-[0.06em]">
-                  <motion.span
-                    className="block"
-                    initial={reduced ? false : { y: "105%", opacity: 0 }}
-                    animate={{ y: "0%", opacity: 1 }}
-                    transition={{ duration: 0.78, delay: 0.06 + i * 0.09, ease: OPTICAL_EASE }}
-                  >
-                    {line}
-                  </motion.span>
-                </span>
-              ))}
-            </h1>
+            />
 
             {heroDescription.trim() !== "" && (
               <motion.p
                 initial={reduced ? false : { opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.68, delay: 0.24, ease: OPTICAL_EASE }}
+                transition={{ duration: 0.72, delay: 0.95, ease: OPTICAL_EASE }}
                 className={`mt-4 max-w-md text-[13.5px] leading-[1.8] sm:mt-7 sm:text-[14px] sm:leading-[1.85] ${mutedText}`}
               >
                 {heroDescription}
@@ -281,7 +270,7 @@ export default function HeroSection({
             <motion.div
               initial={reduced ? false : { opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.68, delay: 0.34, ease: OPTICAL_EASE }}
+              transition={{ duration: 0.72, delay: 1.12, ease: OPTICAL_EASE }}
               className="mt-5 flex flex-wrap items-center gap-4 sm:mt-10 sm:gap-6"
             >
               <Link
