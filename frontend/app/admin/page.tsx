@@ -2279,16 +2279,16 @@ export default function AdminPage() {
                 </button>
               )}
 
-              <div className="flex items-center gap-1">
+              <div className="flex w-full items-center gap-1 sm:w-auto">
                 <DateRangePicker
-                  className="w-full sm:w-60"
+                  className="w-full sm:w-auto sm:min-w-[304px]"
                   aria-label="拍摄日期时间段"
                   startName="shoot_from"
                   endName="shoot_to"
                   value={dateRange}
                   onChange={setDateRange}
                 >
-                  <DateField.Group fullWidth>
+                  <DateField.Group fullWidth className="text-xs whitespace-nowrap">
                     <DateField.Input slot="start">
                       {(segment) => <DateField.Segment segment={segment} />}
                     </DateField.Input>
@@ -2296,7 +2296,7 @@ export default function AdminPage() {
                     <DateField.Input slot="end">
                       {(segment) => <DateField.Segment segment={segment} />}
                     </DateField.Input>
-                    <DateField.Suffix>
+                    <DateField.Suffix className="shrink-0">
                       <DateRangePicker.Trigger>
                         <DateRangePicker.TriggerIndicator />
                       </DateRangePicker.Trigger>
