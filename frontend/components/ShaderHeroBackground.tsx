@@ -15,6 +15,8 @@ export interface ShaderColors {
   speed?: number;
   color1Weight?: number;
   color2Weight?: number;
+  grainEnabled?: boolean;
+  grainIntensity?: number;
 }
 
 function hexToVec3(hex: string): [number, number, number] {
@@ -40,6 +42,8 @@ const DEFAULT_COLORS: ShaderColors = {
   speed: 1.1,
   color1Weight: 1.0,
   color2Weight: 1.3,
+  grainEnabled: true,
+  grainIntensity: 0.018,
 };
 
 export default function ShaderHeroBackground({ colors }: { colors?: Partial<ShaderColors> }) {
@@ -326,7 +330,12 @@ export default function ShaderHeroBackground({ colors }: { colors?: Partial<Shad
           uSpeed: { value: colorsRef.current.speed ?? 1.1 },
           uIntensity: { value: 1.3 },
           uTouchTexture: { value: texture },
-          uGrainIntensity: { value: 0.018 },
+          uGrainIntensity: {
+            value:
+              colorsRef.current.grainEnabled === false
+                ? 0
+                : (colorsRef.current.grainIntensity ?? 0.018),
+          },
           uBase: { value: new THREE_LIB.Vector3(...hexToVec3(colorsRef.current.base)) },
           uGradientSize: { value: colorsRef.current.gradientSize ?? 0.85 },
           uGradientCount: { value: colorsRef.current.gradientCount ?? 12.0 },
@@ -453,6 +462,10 @@ export default function ShaderHeroBackground({ colors }: { colors?: Partial<Shad
     mat.uniforms.uSpeed.value = colorsRef.current.speed ?? 1.1;
     mat.uniforms.uColor1Weight.value = colorsRef.current.color1Weight ?? 1.0;
     mat.uniforms.uColor2Weight.value = colorsRef.current.color2Weight ?? 1.3;
+    mat.uniforms.uGrainIntensity.value =
+      colorsRef.current.grainEnabled === false
+        ? 0
+        : (colorsRef.current.grainIntensity ?? 0.018);
   }, [colors]);
 
   return (

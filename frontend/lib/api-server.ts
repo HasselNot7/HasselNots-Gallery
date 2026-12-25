@@ -325,6 +325,8 @@ export interface SiteSettings {
   hero_speed: string;
   hero_color1_weight: string;
   hero_color2_weight: string;
+  show_hero_grain: string;
+  hero_grain_intensity: string;
   show_hero_decorations: string;
   show_hero_shader: string;
   show_water_ripple: string;
@@ -372,6 +374,8 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   hero_speed: "1.1",
   hero_color1_weight: "1.0",
   hero_color2_weight: "1.3",
+  show_hero_grain: "true",
+  hero_grain_intensity: "0.018",
   show_hero_decorations: "true",
   show_hero_shader: "true",
   show_water_ripple: "true",

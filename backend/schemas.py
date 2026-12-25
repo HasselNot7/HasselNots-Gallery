@@ -258,6 +258,8 @@ class SettingsOut(BaseModel):
     hero_speed: str = Field(default=DEFAULTS["hero_speed"])
     hero_color1_weight: str = Field(default=DEFAULTS["hero_color1_weight"])
     hero_color2_weight: str = Field(default=DEFAULTS["hero_color2_weight"])
+    show_hero_grain: str = Field(default=DEFAULTS["show_hero_grain"])
+    hero_grain_intensity: str = Field(default=DEFAULTS["hero_grain_intensity"])
     show_hero_decorations: str = Field(default=DEFAULTS["show_hero_decorations"])
     show_hero_shader: str = Field(default=DEFAULTS["show_hero_shader"])
     show_water_ripple: str = Field(default=DEFAULTS["show_water_ripple"])
@@ -301,6 +303,8 @@ class SettingsUpdate(BaseModel):
     hero_speed: Optional[str] = None
     hero_color1_weight: Optional[str] = None
     hero_color2_weight: Optional[str] = None
+    show_hero_grain: Optional[str] = None
+    hero_grain_intensity: Optional[str] = None
     show_hero_decorations: Optional[str] = None
     show_hero_shader: Optional[str] = None
     show_water_ripple: Optional[str] = None

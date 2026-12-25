@@ -87,6 +87,8 @@ export default async function HomePage() {
             speed: settings?.hero_speed ? parseFloat(settings.hero_speed) : undefined,
             color1Weight: settings?.hero_color1_weight ? parseFloat(settings.hero_color1_weight) : undefined,
             color2Weight: settings?.hero_color2_weight ? parseFloat(settings.hero_color2_weight) : undefined,
+            grainEnabled: isOn(settings?.show_hero_grain),
+            grainIntensity: settings?.hero_grain_intensity ? parseFloat(settings.hero_grain_intensity) : undefined,
           }}
         />
         <HomeShowcase

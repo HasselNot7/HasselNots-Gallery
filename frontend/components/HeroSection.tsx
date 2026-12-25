@@ -69,6 +69,8 @@ export default function HeroSection({
     speed?: number;
     color1Weight?: number;
     color2Weight?: number;
+    grainEnabled?: boolean;
+    grainIntensity?: number;
   };
   showDecorations?: boolean;
   showShader?: boolean;

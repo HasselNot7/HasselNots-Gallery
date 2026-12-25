@@ -1,11 +1,21 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { motion } from "motion/react";
+import dynamic from "next/dynamic";
+import { AnimatePresence, motion } from "motion/react";
 import { Button, Card, Input, Label, Slider, Switch, TextArea, TextField } from "@heroui/react";
 import { DEFAULT_SETTINGS, type SiteSettings } from "@/lib/api-server";
+import { OPTICAL_EASE } from "@/components/MotionPrimitives";
 
-type SectionFilter = "all" | "identity" | "hero" | "shader" | "water" | "features";
+const ShaderHeroBackground = dynamic(() => import("@/components/ShaderHeroBackground"), {
+  ssr: false,
+});
+
+type ModuleId = "identity" | "hero" | "shader" | "water" | "features";
+type SectionFilter = "all" | ModuleId;
+type PresetCategory = "all" | "dark" | "light" | "film";
+
+const ALL_MODULES: ModuleId[] = ["identity", "hero", "shader", "water", "features"];
 
 const SECTION_TABS: { id: SectionFilter; label: string; icon: string }[] = [
   { id: "all", label: "全部", icon: "grid_view" },
@@ -43,46 +53,112 @@ const PROGRESS_COLOR_PRESETS = [
   { name: "银灰", hex: "#737373" },
 ];
 
-const BG_PRESETS: { name: string; colors: Partial<SiteSettings> }[] = [
+interface ShaderPreset {
+  name: string;
+  category: Exclude<PresetCategory, "all">;
+  colors: Partial<SiteSettings>;
+}
+
+const BG_PRESETS: ShaderPreset[] = [
+  // 暗调画廊
   {
-    name: "Monochrome · Ember",
-    colors: { bg_color1: "#141414", bg_color2: "#141414", bg_color3: "#2b2b2b", bg_color4: "#262626", bg_color5: "#3a3a3a", bg_color6: "#1c1c1c", bg_base: "#141414" },
+    name: "适马墨黑",
+    category: "dark",
+    colors: { bg_color1: "#141414", bg_color2: "#141414", bg_color3: "#2b2b2b", bg_color4: "#262626", bg_color5: "#3a3a3a", bg_color6: "#1c1c1c", bg_base: "#141414", hero_gradient_size: "0.85", hero_gradient_count: "12.0", hero_speed: "1.1", hero_color1_weight: "1.0", hero_color2_weight: "1.3" },
   },
   {
-    name: "Charcoal · Paper",
-    colors: { bg_color1: "#f5f5f5", bg_color2: "#e8e8e8", bg_color3: "#d4d4d4", bg_color4: "#ffffff", bg_color5: "#c9c9c9", bg_color6: "#efefef", bg_base: "#f2f2f2" },
-  },
-  {
-    name: "Ink Wash",
-    colors: { bg_color1: "#1a1a1a", bg_color2: "#0d0d0d", bg_color3: "#2e2e2e", bg_color4: "#4a4a4a", bg_color5: "#1f1f1f", bg_color6: "#333333", bg_base: "#111111" },
-  },
-  {
-    name: "Graphite",
-    colors: { bg_color1: "#262626", bg_color2: "#171717", bg_color3: "#3f3f3f", bg_color4: "#2b2b2b", bg_color5: "#4d4d4d", bg_color6: "#1a1a1a", bg_base: "#202020" },
-  },
-  {
-    name: "Porcelain",
-    colors: { bg_color1: "#fafafa", bg_color2: "#f0f0f0", bg_color3: "#e0e0e0", bg_color4: "#d9d9d9", bg_color5: "#ececec", bg_color6: "#f7f7f7", bg_base: "#f5f5f5" },
-  },
-  {
-    name: "Carbon",
+    name: "深碳黑曜",
+    category: "dark",
     colors: { bg_color1: "#0d0d0d", bg_color2: "#1f1f1f", bg_color3: "#262626", bg_color4: "#000000", bg_color5: "#2b2b2b", bg_color6: "#141414", bg_base: "#0a0a0a" },
   },
   {
-    name: "Orange · Navy",
+    name: "石墨冷灰",
+    category: "dark",
+    colors: { bg_color1: "#262626", bg_color2: "#171717", bg_color3: "#3f3f3f", bg_color4: "#2b2b2b", bg_color5: "#4d4d4d", bg_color6: "#1a1a1a", bg_base: "#202020" },
+  },
+  {
+    name: "水墨浓烟",
+    category: "dark",
+    colors: { bg_color1: "#1a1a1a", bg_color2: "#0d0d0d", bg_color3: "#2e2e2e", bg_color4: "#4a4a4a", bg_color5: "#1f1f1f", bg_color6: "#333333", bg_base: "#111111" },
+  },
+  {
+    name: "子夜靛蓝",
+    category: "dark",
+    colors: { bg_color1: "#1b365d", bg_color2: "#0b132b", bg_color3: "#2c5385", bg_color4: "#111d3a", bg_color5: "#3a6ea5", bg_color6: "#090f21", bg_base: "#090d1a", hero_gradient_size: "0.8", hero_gradient_count: "10.0", hero_speed: "0.9" },
+  },
+  {
+    name: "松林暗翠",
+    category: "dark",
+    colors: { bg_color1: "#14453d", bg_color2: "#091c18", bg_color3: "#246a5d", bg_color4: "#0e2b25", bg_color5: "#3d8b7a", bg_color6: "#081714", bg_base: "#081512", hero_gradient_size: "0.85", hero_gradient_count: "10.0", hero_speed: "0.8" },
+  },
+  {
+    name: "暗夜酒红",
+    category: "dark",
+    colors: { bg_color1: "#6b1d2f", bg_color2: "#1c090e", bg_color3: "#8f2c42", bg_color4: "#2d0e17", bg_color5: "#a83e54", bg_color6: "#14070a", bg_base: "#14080b", hero_gradient_size: "0.8", hero_gradient_count: "10.0", hero_speed: "1.0" },
+  },
+  {
+    name: "黑金徕卡",
+    category: "dark",
+    colors: { bg_color1: "#8f6928", bg_color2: "#14110b", bg_color3: "#b88a3b", bg_color4: "#241e12", bg_color5: "#6b4f1f", bg_color6: "#100d08", bg_base: "#100e0a", hero_gradient_size: "0.75", hero_gradient_count: "8.0", hero_speed: "0.9", hero_color1_weight: "0.9", hero_color2_weight: "1.4" },
+  },
+
+  // 浅色宣纸
+  {
+    name: "宣纸素白",
+    category: "light",
+    colors: { bg_color1: "#fafafa", bg_color2: "#f0f0f0", bg_color3: "#e0e0e0", bg_color4: "#d9d9d9", bg_color5: "#ececec", bg_color6: "#f7f7f7", bg_base: "#f5f5f5" },
+  },
+  {
+    name: "碳素微灰",
+    category: "light",
+    colors: { bg_color1: "#f5f5f5", bg_color2: "#e8e8e8", bg_color3: "#d4d4d4", bg_color4: "#ffffff", bg_color5: "#c9c9c9", bg_color6: "#efefef", bg_base: "#f2f2f2" },
+  },
+  {
+    name: "侘寂暖砂",
+    category: "light",
+    colors: { bg_color1: "#ede3d4", bg_color2: "#f6f1e8", bg_color3: "#d8c3a5", bg_color4: "#efe6d8", bg_color5: "#c9b08e", bg_color6: "#f4efe6", bg_base: "#f4efe6", hero_gradient_size: "0.9", hero_gradient_count: "8.0", hero_speed: "0.8" },
+  },
+  {
+    name: "雪域微青",
+    category: "light",
+    colors: { bg_color1: "#dce7ec", bg_color2: "#f3f7f9", bg_color3: "#c3d7e0", bg_color4: "#e8f0f3", bg_color5: "#b1cad6", bg_color6: "#eff4f6", bg_base: "#f1f5f7", hero_gradient_size: "0.9", hero_gradient_count: "8.0", hero_speed: "0.8" },
+  },
+  {
+    name: "樱雾淡粉",
+    category: "light",
+    colors: { bg_color1: "#f0dce1", bg_color2: "#faf4f5", bg_color3: "#e2c2cb", bg_color4: "#f4e6ea", bg_color5: "#d6aeb9", bg_color6: "#f7f0f2", bg_base: "#f7f1f2", hero_gradient_size: "0.85", hero_gradient_count: "8.0", hero_speed: "0.8" },
+  },
+
+  // 胶片电影
+  {
+    name: "青橙电影",
+    category: "film",
+    colors: { bg_color1: "#e85d2a", bg_color2: "#0d2b36", bg_color3: "#d94e1f", bg_color4: "#1c5a63", bg_color5: "#f08a4b", bg_color6: "#091b22", bg_base: "#0a1a22", hero_gradient_size: "0.65", hero_gradient_count: "10.0", hero_speed: "1.2", hero_color1_weight: "0.8", hero_color2_weight: "1.5" },
+  },
+  {
+    name: "落日琥珀",
+    category: "film",
+    colors: { bg_color1: "#e85a24", bg_color2: "#26120c", bg_color3: "#f29f38", bg_color4: "#421d13", bg_color5: "#c93b1a", bg_color6: "#1a0c08", bg_base: "#1a0e0a", hero_gradient_size: "0.75", hero_gradient_count: "10.0", hero_speed: "1.1", hero_color1_weight: "0.9", hero_color2_weight: "1.3" },
+  },
+  {
+    name: "富士蓝调",
+    category: "film",
+    colors: { bg_color1: "#335c81", bg_color2: "#0c1324", bg_color3: "#5c86a8", bg_color4: "#182842", bg_color5: "#8ab0c9", bg_color6: "#0d1629", bg_base: "#0c1324", hero_gradient_size: "0.85", hero_gradient_count: "8.0", hero_speed: "0.9", hero_color1_weight: "1.0", hero_color2_weight: "1.2" },
+  },
+  {
+    name: "橙焰深海",
+    category: "film",
     colors: { bg_color1: "#F15A22", bg_color2: "#0a0e27", bg_color3: "#F15A22", bg_color4: "#0a0e27", bg_color5: "#F15A22", bg_color6: "#0a0e27", bg_base: "#0a0e27", hero_gradient_size: "0.45", hero_gradient_count: "12.0", hero_speed: "1.5", hero_color1_weight: "0.5", hero_color2_weight: "1.8" },
   },
   {
-    name: "Coral · Turquoise",
+    name: "珊瑚青碧",
+    category: "film",
     colors: { bg_color1: "#FF6C50", bg_color2: "#40E0D0", bg_color3: "#FF6C50", bg_color4: "#40E0D0", bg_color5: "#FF6C50", bg_color6: "#40E0D0", bg_base: "#0a0e27", hero_gradient_size: "1.0", hero_gradient_count: "6.0", hero_speed: "1.2", hero_color1_weight: "1.0", hero_color2_weight: "1.0" },
   },
   {
-    name: "Coral · Teal · Beige",
+    name: "陶土青瓷",
+    category: "film",
     colors: { bg_color1: "#F26633", bg_color2: "#2D6B6D", bg_color3: "#D1AF9C", bg_color4: "#F26633", bg_color5: "#2D6B6D", bg_color6: "#D1AF9C", bg_base: "#2D6B6D", hero_gradient_size: "1.0", hero_gradient_count: "6.0", hero_speed: "1.2", hero_color1_weight: "1.0", hero_color2_weight: "1.0" },
-  },
-  {
-    name: "Orange · Dark Teal",
-    colors: { bg_color1: "#F15A22", bg_color2: "#004238", bg_color3: "#F15A22", bg_color4: "#000000", bg_color5: "#F15A22", bg_color6: "#000000", bg_base: "#004238", hero_gradient_size: "0.45", hero_gradient_count: "12.0", hero_speed: "1.5", hero_color1_weight: "0.5", hero_color2_weight: "1.8" },
   },
 ];
 
@@ -94,6 +170,18 @@ function isDarkHex(hex?: string): boolean {
   const g = parseInt(m[2], 16) / 255;
   const b = parseInt(m[3], 16) / 255;
   return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.45;
+}
+
+/** 轻量调整十六进制亮度（delta 为 -1 ~ 1），用于「三色快配」自动推导和谐色阶 */
+function shiftHex(hex: string, delta: number): string {
+  const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec((hex || "").trim());
+  if (!m) return hex || "#141414";
+  const clamp = (n: number) => Math.max(0, Math.min(255, Math.round(n)));
+  const adj = (ch: number) => (delta >= 0 ? clamp(ch + (255 - ch) * delta) : clamp(ch * (1 + delta)));
+  const r = adj(parseInt(m[1], 16));
+  const g = adj(parseInt(m[2], 16));
+  const b = adj(parseInt(m[3], 16));
+  return `#${[r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
 }
 
 function ParamSlider({
@@ -138,33 +226,90 @@ function ParamSlider({
   );
 }
 
-function ModuleHeader({
+/**
+ * 可折叠设置模块卡片：折叠态在顶栏内嵌直观状态摘要，展开时顺滑展开内容区。
+ */
+function CollapsibleModule({
   index,
   title,
-  action,
+  summary,
+  expanded,
+  onToggle,
+  headerRight,
+  children,
 }: {
   index: string;
   title: string;
-  action?: React.ReactNode;
+  summary: React.ReactNode;
+  expanded: boolean;
+  onToggle: () => void;
+  headerRight?: React.ReactNode;
+  children: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle/80 pb-3.5">
-      <div className="flex items-baseline gap-2.5">
-        <span
-          className="text-[11px] tracking-[0.16em] text-outline tabular-nums"
-          style={{ fontFamily: "var(--font-display)" }}
+    <Card className="gap-0 overflow-hidden rounded-2xl border border-border-subtle bg-surface p-0 shadow-none transition-colors hover:border-primary/25">
+      <div className="flex items-center justify-between gap-3 px-5 py-4 sm:px-6">
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={expanded}
+          className="group flex min-w-0 flex-1 items-center gap-3 text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary rounded-lg"
         >
-          {index}
-        </span>
-        <h3
-          className="text-[17px] text-primary"
-          style={{ fontFamily: "var(--font-display)", fontWeight: 400 }}
-        >
-          {title}
-        </h3>
+          <span
+            className="shrink-0 text-[11px] tracking-[0.16em] text-outline tabular-nums"
+            style={{ fontFamily: "var(--font-display)" }}
+          >
+            {index}
+          </span>
+          <h3
+            className="shrink-0 text-[16px] sm:text-[17px] text-primary"
+            style={{ fontFamily: "var(--font-display)", fontWeight: 400 }}
+          >
+            {title}
+          </h3>
+          {!expanded && (
+            <div className="hidden sm:flex min-w-0 items-center gap-2 pl-2 text-xs text-outline truncate">
+              {summary}
+            </div>
+          )}
+        </button>
+
+        <div className="flex shrink-0 items-center gap-2">
+          {headerRight}
+          <button
+            type="button"
+            onClick={onToggle}
+            aria-label={expanded ? `收起${title}` : `展开${title}`}
+            className="flex h-8 w-8 items-center justify-center rounded-full text-outline transition-colors hover:bg-primary/[0.06] hover:text-primary cursor-pointer"
+          >
+            <span
+              className={`material-symbols-outlined text-[20px] transition-transform duration-300 ${
+                expanded ? "rotate-180" : ""
+              }`}
+            >
+              expand_more
+            </span>
+          </button>
+        </div>
       </div>
-      {action}
-    </div>
+
+      <AnimatePresence initial={false}>
+        {expanded && (
+          <motion.div
+            key="body"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.26, ease: OPTICAL_EASE }}
+            className="overflow-hidden"
+          >
+            <div className="border-t border-border-subtle/75 px-5 py-5 sm:px-6 sm:py-6 space-y-6">
+              {children}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </Card>
   );
 }
 
@@ -190,6 +335,15 @@ export default function SiteSettingsPanel({
   onIconDelete: () => void;
 }) {
   const [section, setSection] = useState<SectionFilter>("all");
+  const [openMap, setOpenMap] = useState<Record<ModuleId, boolean>>({
+    identity: true,
+    hero: false,
+    shader: false,
+    water: false,
+    features: false,
+  });
+  const [presetCategory, setPresetCategory] = useState<PresetCategory>("all");
+  const [advancedColors, setAdvancedColors] = useState(false);
   const iconInputRef = useRef<HTMLInputElement>(null);
 
   const patch = (partial: Partial<SiteSettings>) => onChange({ ...settings, ...partial });
@@ -203,11 +357,41 @@ export default function SiteSettingsPanel({
     return n;
   }, [settings, savedSettings]);
 
-  const show = (id: Exclude<SectionFilter, "all">) => section === "all" || section === id;
+  const isExpanded = (id: ModuleId) => (section === id ? true : openMap[id]);
+  const toggleModule = (id: ModuleId) => {
+    if (section === id) {
+      setSection("all");
+      setOpenMap((prev) => ({ ...prev, [id]: false }));
+      return;
+    }
+    setOpenMap((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  const allExpanded = ALL_MODULES.every((m) => openMap[m]);
+  const toggleAll = () => {
+    const nextVal = !allExpanded;
+    setSection("all");
+    setOpenMap({
+      identity: nextVal,
+      hero: nextVal,
+      shader: nextVal,
+      water: nextVal,
+      features: nextVal,
+    });
+  };
+
+  const handleSelectTab = (tab: SectionFilter) => {
+    setSection(tab);
+    if (tab !== "all") {
+      setOpenMap((prev) => ({ ...prev, [tab]: true }));
+    }
+  };
+
+  const show = (id: ModuleId) => section === "all" || section === id;
   const shaderEnabled = settings.show_hero_shader !== "false";
+  const grainEnabled = settings.show_hero_grain !== "false";
   const waterEnabled = settings.show_water_ripple !== "false";
   const heroDark = shaderEnabled && isDarkHex(settings.bg_base);
-
   const yearNow = new Date().getFullYear();
   const renderedCopyright = (settings.footer_copyright || DEFAULT_SETTINGS.footer_copyright).replace(
     /\{year\}/g,
@@ -215,9 +399,83 @@ export default function SiteSettingsPanel({
   );
   const autoplaySec = Number.parseInt(settings.hero_autoplay_sec || "7", 10);
 
+  const enabledFeaturesCount = [
+    settings.show_hero_decorations !== "false",
+    settings.allow_comments !== "false",
+    settings.show_download_button !== "false",
+    settings.show_frame_button !== "false",
+    settings.show_scroll_progress !== "false",
+  ].filter(Boolean).length;
+
+  const filteredPresets =
+    presetCategory === "all"
+      ? BG_PRESETS
+      : BG_PRESETS.filter((p) => p.category === presetCategory);
+
+  // 三色快配：改动底色/主光色/辅光色时自动生成和谐的 6 色阶
+  const applyTriad = (base: string, primary: string, secondary: string) => {
+    patch({
+      bg_base: base,
+      bg_color1: primary,
+      bg_color3: shiftHex(primary, 0.14),
+      bg_color5: shiftHex(primary, -0.14),
+      bg_color2: secondary,
+      bg_color4: shiftHex(secondary, 0.14),
+      bg_color6: shiftHex(secondary, -0.18),
+    });
+  };
+
+  const generateMonochromeFromBase = () => {
+    const dark = isDarkHex(settings.bg_base);
+    const p = dark ? shiftHex(settings.bg_base, 0.16) : shiftHex(settings.bg_base, -0.08);
+    const s = dark ? shiftHex(settings.bg_base, 0.08) : shiftHex(settings.bg_base, -0.16);
+    applyTriad(settings.bg_base, p, s);
+  };
+
+  const pickRandomPreset = () => {
+    const pool = filteredPresets.length > 0 ? filteredPresets : BG_PRESETS;
+    const chosen = pool[Math.floor(Math.random() * pool.length)];
+    if (chosen) patch(chosen.colors);
+  };
+
+  const shaderLiveColors = useMemo(
+    () => ({
+      color1: settings.bg_color1,
+      color2: settings.bg_color2,
+      color3: settings.bg_color3,
+      color4: settings.bg_color4,
+      color5: settings.bg_color5,
+      color6: settings.bg_color6,
+      base: settings.bg_base,
+      gradientSize: parseFloat(settings.hero_gradient_size) || 0.85,
+      gradientCount: parseFloat(settings.hero_gradient_count) || 12,
+      speed: parseFloat(settings.hero_speed) || 1.1,
+      color1Weight: parseFloat(settings.hero_color1_weight) || 1.0,
+      color2Weight: parseFloat(settings.hero_color2_weight) || 1.3,
+      grainEnabled,
+      grainIntensity: parseFloat(settings.hero_grain_intensity) || 0.018,
+    }),
+    [
+      settings.bg_color1,
+      settings.bg_color2,
+      settings.bg_color3,
+      settings.bg_color4,
+      settings.bg_color5,
+      settings.bg_color6,
+      settings.bg_base,
+      settings.hero_gradient_size,
+      settings.hero_gradient_count,
+      settings.hero_speed,
+      settings.hero_color1_weight,
+      settings.hero_color2_weight,
+      grainEnabled,
+      settings.hero_grain_intensity,
+    ],
+  );
+
   return (
-    <div className="flex flex-col gap-6 pb-8">
-      {/* 顶栏 + 解构子模块筛选 */}
+    <div className="flex flex-col gap-4 pb-8">
+      {/* 顶栏 + 模块筛选 + 全部展开/收起 */}
       <header className="flex flex-col gap-4 border-b border-border-subtle pb-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -242,10 +500,18 @@ export default function SiteSettingsPanel({
                 {changedCount} 项未保存
               </span>
             )}
+            {section === "all" && (
+              <Button size="sm" variant="tertiary" onPress={toggleAll}>
+                <span className="material-symbols-outlined text-[15px]">
+                  {allExpanded ? "unfold_less" : "unfold_more"}
+                </span>
+                {allExpanded ? "全部收起" : "全部展开"}
+              </Button>
+            )}
           </div>
         </div>
 
-        {/* 模块导航胶囊 */}
+        {/* 模块快捷导航胶囊 */}
         <div className="flex flex-wrap items-center gap-1.5">
           {SECTION_TABS.map((tab) => {
             const active = section === tab.id;
@@ -253,7 +519,7 @@ export default function SiteSettingsPanel({
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => setSection(tab.id)}
+                onClick={() => handleSelectTab(tab.id)}
                 className={`relative inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs transition-colors cursor-pointer ${
                   active
                     ? "text-white"
@@ -279,11 +545,18 @@ export default function SiteSettingsPanel({
 
       {/* 01 · 品牌与页脚 */}
       {show("identity") && (
-        <Card className="gap-6 rounded-2xl border border-border-subtle bg-surface p-6 shadow-none">
-          <ModuleHeader
-            index="01"
-            title="品牌与页脚"
-            action={
+        <CollapsibleModule
+          index="01"
+          title="品牌与页脚"
+          expanded={isExpanded("identity")}
+          onToggle={() => toggleModule("identity")}
+          summary={
+            <span className="truncate font-mono text-[11px]">
+              {settings.site_name || DEFAULT_SETTINGS.site_name} · {settings.site_title || DEFAULT_SETTINGS.site_title}
+            </span>
+          }
+          headerRight={
+            isExpanded("identity") ? (
               <Button
                 size="sm"
                 variant="ghost"
@@ -300,11 +573,11 @@ export default function SiteSettingsPanel({
                   })
                 }
               >
-                重置本组
+                重置
               </Button>
-            }
-          />
-
+            ) : null
+          }
+        >
           {/* 实时品牌与页脚微缩预览 */}
           <div className="rounded-xl border border-border-subtle bg-[#f8f7f3] overflow-hidden">
             <div className="flex items-center justify-between border-b border-border-subtle bg-white/85 px-4 py-2.5">
@@ -320,7 +593,7 @@ export default function SiteSettingsPanel({
                 </span>
               </div>
               <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-outline">
-                LIVE PREVIEW
+                PREVIEW
               </span>
             </div>
             <div className="px-4 py-4 flex flex-col gap-2">
@@ -400,16 +673,25 @@ export default function SiteSettingsPanel({
               </TextField>
             </div>
           </div>
-        </Card>
+        </CollapsibleModule>
       )}
 
       {/* 02 · 首页 Hero 策展 */}
       {show("hero") && (
-        <Card className="gap-6 rounded-2xl border border-border-subtle bg-surface p-6 shadow-none">
-          <ModuleHeader
-            index="02"
-            title="首页 Hero 策展"
-            action={
+        <CollapsibleModule
+          index="02"
+          title="首页 Hero 策展"
+          expanded={isExpanded("hero")}
+          onToggle={() => toggleModule("hero")}
+          summary={
+            <span className="inline-flex items-center gap-2 font-mono text-[11px]">
+              <span className="truncate max-w-[180px]">{settings.hero_title.replace(/\n/g, " ")}</span>
+              <span>·</span>
+              <span>{settings.hero_deck_count} 张 / {autoplaySec > 0 ? `${autoplaySec}s` : "手动"}</span>
+            </span>
+          }
+          headerRight={
+            isExpanded("hero") ? (
               <Button
                 size="sm"
                 variant="ghost"
@@ -425,11 +707,11 @@ export default function SiteSettingsPanel({
                   })
                 }
               >
-                重置本组
+                重置
               </Button>
-            }
-          />
-
+            ) : null
+          }
+        >
           {/* 实时 Hero 视觉预览卡 */}
           <div
             className={`relative overflow-hidden rounded-xl border p-5 transition-colors ${
@@ -585,28 +867,46 @@ export default function SiteSettingsPanel({
               onChange={(v) => patch({ hero_deck_count: v })}
             />
           </div>
-        </Card>
+        </CollapsibleModule>
       )}
 
-      {/* 03 · Hero 光斑着色器 */}
+      {/* 03 · Hero 光斑着色器（实时 WebGL 预览 + 分类预设画廊 + 三色快配 + 胶片噪点开关） */}
       {show("shader") && (
-        <Card className="gap-6 rounded-2xl border border-border-subtle bg-surface p-6 shadow-none">
-          <ModuleHeader
-            index="03"
-            title="Hero 光斑着色器"
-            action={
-              <div className="flex items-center gap-3">
-                <Switch
-                  isSelected={shaderEnabled}
-                  onChange={(v) => setToggle("show_hero_shader", v)}
-                >
-                  <Switch.Content>
-                    <Switch.Control>
-                      <Switch.Thumb />
-                    </Switch.Control>
-                    <span className="text-xs text-primary">{shaderEnabled ? "已开启" : "已关闭"}</span>
-                  </Switch.Content>
-                </Switch>
+        <CollapsibleModule
+          index="03"
+          title="Hero 光斑着色器"
+          expanded={isExpanded("shader")}
+          onToggle={() => toggleModule("shader")}
+          summary={
+            <div className="inline-flex items-center gap-2">
+              <span className="flex -space-x-1">
+                {[settings.bg_base, settings.bg_color1, settings.bg_color2, settings.bg_color3].map((c, i) => (
+                  <span
+                    key={i}
+                    className="h-3.5 w-3.5 rounded-full border border-white/80 shadow-xs"
+                    style={{ background: c }}
+                  />
+                ))}
+              </span>
+              <span className="font-mono text-[11px]">
+                {shaderEnabled ? (grainEnabled ? "开启 · 含噪点" : "开启 · 纯净无噪点") : "已关闭"}
+              </span>
+            </div>
+          }
+          headerRight={
+            <div className="flex items-center gap-2">
+              <Switch
+                isSelected={shaderEnabled}
+                onChange={(v) => setToggle("show_hero_shader", v)}
+                aria-label="开关 Hero 光斑着色器"
+              >
+                <Switch.Content>
+                  <Switch.Control>
+                    <Switch.Thumb />
+                  </Switch.Control>
+                </Switch.Content>
+              </Switch>
+              {isExpanded("shader") && (
                 <Button
                   size="sm"
                   variant="ghost"
@@ -624,81 +924,269 @@ export default function SiteSettingsPanel({
                       hero_speed: DEFAULT_SETTINGS.hero_speed,
                       hero_color1_weight: DEFAULT_SETTINGS.hero_color1_weight,
                       hero_color2_weight: DEFAULT_SETTINGS.hero_color2_weight,
+                      show_hero_grain: DEFAULT_SETTINGS.show_hero_grain,
+                      hero_grain_intensity: DEFAULT_SETTINGS.hero_grain_intensity,
                     })
                   }
                 >
-                  重置本组
+                  重置
+                </Button>
+              )}
+            </div>
+          }
+        >
+          <div className={`space-y-6 transition-opacity duration-200 ${shaderEnabled ? "opacity-100" : "opacity-45 pointer-events-none"}`}>
+            {/* 实时交互式 WebGL 光斑预览窗 */}
+            <div className="relative h-36 sm:h-40 w-full overflow-hidden rounded-xl border border-border-subtle">
+              {shaderEnabled ? (
+                <ShaderHeroBackground colors={shaderLiveColors} />
+              ) : (
+                <div className="h-full w-full bg-[#f5f4ef]" />
+              )}
+              <div className="pointer-events-none relative z-10 flex h-full flex-col justify-between p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-mono backdrop-blur-md ${
+                      heroDark ? "bg-black/35 text-white/85" : "bg-white/75 text-primary"
+                    }`}
+                  >
+                    LIVE SHADER · {heroDark ? "深底浅字" : "浅底深字"}
+                  </span>
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-mono backdrop-blur-md ${
+                      heroDark ? "bg-black/35 text-white/80" : "bg-white/75 text-primary/80"
+                    }`}
+                  >
+                    {grainEnabled ? `噪点 ${settings.hero_grain_intensity}` : "噪点已关"}
+                  </span>
+                </div>
+                <div
+                  className={`text-lg leading-tight ${heroDark ? "text-white" : "text-primary"}`}
+                  style={{ fontFamily: "var(--font-display)" }}
+                >
+                  {settings.hero_title.split("\n")[0] || "Precision Capture."}
+                </div>
+              </div>
+            </div>
+
+            {/* 分类配色预设画廊（19 组精选摄影配色） */}
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="inline-flex items-center rounded-full border border-border-subtle bg-surface-container-low/60 p-0.5 text-xs">
+                  {(
+                    [
+                      { id: "all", label: `全部 (${BG_PRESETS.length})` },
+                      { id: "dark", label: "暗调画廊" },
+                      { id: "light", label: "浅色宣纸" },
+                      { id: "film", label: "胶片电影" },
+                    ] as const
+                  ).map((cat) => (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setPresetCategory(cat.id)}
+                      className={`rounded-full px-3 py-1 transition-colors cursor-pointer ${
+                        presetCategory === cat.id
+                          ? "bg-primary text-white"
+                          : "text-on-surface-variant hover:text-primary"
+                      }`}
+                    >
+                      {cat.label}
+                    </button>
+                  ))}
+                </div>
+                <Button size="sm" variant="tertiary" onPress={pickRandomPreset}>
+                  <span className="material-symbols-outlined text-[15px]">casino</span>
+                  随机灵感
                 </Button>
               </div>
-            }
-          />
 
-          <div className={`space-y-6 transition-opacity duration-200 ${shaderEnabled ? "opacity-100" : "opacity-45 pointer-events-none"}`}>
-            {/* 实时调色盘光带预览 */}
-            <div
-              className="h-12 w-full rounded-xl border border-border-subtle"
-              style={{
-                background: `linear-gradient(105deg, ${settings.bg_base}, ${settings.bg_color1}, ${settings.bg_color2}, ${settings.bg_color3}, ${settings.bg_color4}, ${settings.bg_color5}, ${settings.bg_color6})`,
-              }}
-            />
-
-            {/* 配色预设 */}
-            <div className="flex flex-wrap gap-2">
-              {BG_PRESETS.map((preset) => (
-                <button
-                  key={preset.name}
-                  type="button"
-                  onClick={() => patch(preset.colors)}
-                  className="inline-flex items-center gap-2 rounded-full border border-border-subtle bg-surface-container-low/70 px-3 py-1.5 text-xs text-primary transition-colors hover:border-primary/45 hover:bg-surface cursor-pointer"
-                >
-                  <span className="flex -space-x-1">
-                    {[preset.colors.bg_color1, preset.colors.bg_color2, preset.colors.bg_color3].map((c, i) => (
-                      <span
-                        key={i}
-                        className="h-3.5 w-3.5 rounded-full border border-white/70"
-                        style={{ background: c }}
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+                {filteredPresets.map((preset) => {
+                  const isCurrent =
+                    preset.colors.bg_base?.toLowerCase() === settings.bg_base.toLowerCase() &&
+                    preset.colors.bg_color1?.toLowerCase() === settings.bg_color1.toLowerCase();
+                  return (
+                    <button
+                      key={preset.name}
+                      type="button"
+                      onClick={() => patch(preset.colors)}
+                      className={`group flex flex-col overflow-hidden rounded-xl border text-left transition-all cursor-pointer ${
+                        isCurrent
+                          ? "border-primary ring-1 ring-primary/40 shadow-xs"
+                          : "border-border-subtle hover:border-primary/45 hover:-translate-y-0.5"
+                      }`}
+                    >
+                      <div
+                        className="h-9 w-full"
+                        style={{
+                          background: `linear-gradient(115deg, ${preset.colors.bg_base} 0%, ${preset.colors.bg_color1} 38%, ${preset.colors.bg_color2} 70%, ${preset.colors.bg_color3} 100%)`,
+                        }}
                       />
-                    ))}
-                  </span>
-                  {preset.name}
-                </button>
-              ))}
+                      <div className="flex items-center justify-between gap-1 bg-surface px-2.5 py-1.5">
+                        <span className="truncate text-[11px] font-medium text-primary">
+                          {preset.name}
+                        </span>
+                        {isCurrent && (
+                          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-tertiary" />
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
-            {/* 7 色色卡 */}
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-7">
-              {(
-                [
-                  { key: "bg_base", label: "底色" },
-                  { key: "bg_color1", label: "色 1" },
-                  { key: "bg_color2", label: "色 2" },
-                  { key: "bg_color3", label: "色 3" },
-                  { key: "bg_color4", label: "色 4" },
-                  { key: "bg_color5", label: "色 5" },
-                  { key: "bg_color6", label: "色 6" },
-                ] as const
-              ).map((field) => (
-                <label
-                  key={field.key}
-                  className="flex items-center gap-2 rounded-xl border border-border-subtle bg-surface-container-low/60 p-2 cursor-pointer hover:border-primary/35 transition-colors"
-                >
-                  <input
-                    type="color"
-                    value={settings[field.key] || "#000000"}
-                    onChange={(e) => patch({ [field.key]: e.target.value })}
-                    className="h-7 w-7 shrink-0 cursor-pointer rounded border-0 bg-transparent p-0"
-                  />
-                  <div className="min-w-0">
-                    <div className="text-[10px] text-outline">{field.label}</div>
-                    <div className="truncate text-[11px] font-mono uppercase text-primary">
-                      {settings[field.key]}
-                    </div>
+            {/* 三色快配 vs 7 色精细调节 */}
+            <div className="rounded-xl border border-border-subtle/80 bg-surface-container-low/40 p-4 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-medium text-primary">自定义配色</span>
+                  <div className="inline-flex items-center rounded-full border border-border-subtle bg-surface p-0.5 text-[11px]">
+                    <button
+                      type="button"
+                      onClick={() => setAdvancedColors(false)}
+                      className={`rounded-full px-2.5 py-0.5 transition-colors cursor-pointer ${
+                        !advancedColors ? "bg-primary text-white" : "text-on-surface-variant hover:text-primary"
+                      }`}
+                    >
+                      三色快配
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAdvancedColors(true)}
+                      className={`rounded-full px-2.5 py-0.5 transition-colors cursor-pointer ${
+                        advancedColors ? "bg-primary text-white" : "text-on-surface-variant hover:text-primary"
+                      }`}
+                    >
+                      7 色精调
+                    </button>
                   </div>
-                </label>
-              ))}
+                </div>
+                {!advancedColors && (
+                  <Button size="sm" variant="ghost" onPress={generateMonochromeFromBase}>
+                    从底色生成同色系
+                  </Button>
+                )}
+              </div>
+
+              {!advancedColors ? (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  {(
+                    [
+                      {
+                        label: "底色（决定深/浅字）",
+                        value: settings.bg_base,
+                        onPick: (v: string) => applyTriad(v, settings.bg_color1, settings.bg_color2),
+                      },
+                      {
+                        label: "主光色（联动色 1/3/5）",
+                        value: settings.bg_color1,
+                        onPick: (v: string) => applyTriad(settings.bg_base, v, settings.bg_color2),
+                      },
+                      {
+                        label: "辅光色（联动色 2/4/6）",
+                        value: settings.bg_color2,
+                        onPick: (v: string) => applyTriad(settings.bg_base, settings.bg_color1, v),
+                      },
+                    ] as const
+                  ).map((item) => (
+                    <div
+                      key={item.label}
+                      className="flex items-center gap-3 rounded-xl border border-border-subtle bg-surface p-2.5"
+                    >
+                      <input
+                        type="color"
+                        value={/^#[0-9a-fA-F]{6}$/.test(item.value) ? item.value : "#141414"}
+                        onChange={(e) => item.onPick(e.target.value)}
+                        className="h-9 w-10 shrink-0 cursor-pointer rounded-lg border border-border-subtle bg-transparent p-0"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[11px] text-outline truncate">{item.label}</div>
+                        <input
+                          type="text"
+                          value={item.value}
+                          onChange={(e) => item.onPick(e.target.value)}
+                          className="mt-0.5 w-full bg-transparent font-mono text-xs uppercase text-primary outline-none"
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-7">
+                  {(
+                    [
+                      { key: "bg_base", label: "底色" },
+                      { key: "bg_color1", label: "色 1" },
+                      { key: "bg_color2", label: "色 2" },
+                      { key: "bg_color3", label: "色 3" },
+                      { key: "bg_color4", label: "色 4" },
+                      { key: "bg_color5", label: "色 5" },
+                      { key: "bg_color6", label: "色 6" },
+                    ] as const
+                  ).map((field) => (
+                    <label
+                      key={field.key}
+                      className="flex items-center gap-2 rounded-xl border border-border-subtle bg-surface p-2 cursor-pointer hover:border-primary/35 transition-colors"
+                    >
+                      <input
+                        type="color"
+                        value={/^#[0-9a-fA-F]{6}$/.test(settings[field.key] || "") ? settings[field.key] : "#000000"}
+                        onChange={(e) => patch({ [field.key]: e.target.value })}
+                        className="h-7 w-7 shrink-0 cursor-pointer rounded border-0 bg-transparent p-0"
+                      />
+                      <div className="min-w-0">
+                        <div className="text-[10px] text-outline">{field.label}</div>
+                        <div className="truncate text-[11px] font-mono uppercase text-primary">
+                          {settings[field.key]}
+                        </div>
+                      </div>
+                    </label>
+                  ))}
+                </div>
+              )}
             </div>
 
-            {/* 着色器参数 */}
+            {/* 胶片噪点（颗粒）开关与强度 */}
+            <div className="rounded-xl border border-border-subtle/80 bg-surface-container-low/40 p-4 space-y-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-border-subtle bg-surface text-primary">
+                    <span className="material-symbols-outlined text-[17px]">grain</span>
+                  </span>
+                  <div>
+                    <div className="text-xs font-medium text-primary">光斑胶片噪点（Film Grain）</div>
+                    <div className="text-[11px] text-outline">关闭后呈现极致顺滑的纯净渐变，开启则保留胶片颗粒质感</div>
+                  </div>
+                </div>
+                <Switch
+                  isSelected={grainEnabled}
+                  onChange={(v) => setToggle("show_hero_grain", v)}
+                  aria-label="开启光斑噪点"
+                >
+                  <Switch.Content>
+                    <Switch.Control>
+                      <Switch.Thumb />
+                    </Switch.Control>
+                  </Switch.Content>
+                </Switch>
+              </div>
+              {grainEnabled && (
+                <div className="max-w-sm pt-1">
+                  <ParamSlider
+                    label="噪点颗粒强度"
+                    min={0.004}
+                    max={0.06}
+                    step={0.002}
+                    value={settings.hero_grain_intensity}
+                    onChange={(v) => patch({ hero_grain_intensity: v })}
+                  />
+                </div>
+              )}
+            </div>
+
+            {/* 光斑形态与运动参数 */}
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
               <ParamSlider label="渐变大小" min={0.2} max={1.5} step={0.05} value={settings.hero_gradient_size} onChange={(v) => patch({ hero_gradient_size: v })} />
               <ParamSlider label="渐变数量" min={2} max={14} step={1} value={settings.hero_gradient_count} onChange={(v) => patch({ hero_gradient_count: v })} />
@@ -707,28 +1195,39 @@ export default function SiteSettingsPanel({
               <ParamSlider label="颜色 2 权重" min={0.1} max={3.0} step={0.1} value={settings.hero_color2_weight} onChange={(v) => patch({ hero_color2_weight: v })} />
             </div>
           </div>
-        </Card>
+        </CollapsibleModule>
       )}
 
       {/* 04 · 页面水波纹背景 */}
       {show("water") && (
-        <Card className="gap-6 rounded-2xl border border-border-subtle bg-surface p-6 shadow-none">
-          <ModuleHeader
-            index="04"
-            title="页面水波纹背景"
-            action={
-              <div className="flex items-center gap-3">
-                <Switch
-                  isSelected={waterEnabled}
-                  onChange={(v) => setToggle("show_water_ripple", v)}
-                >
-                  <Switch.Content>
-                    <Switch.Control>
-                      <Switch.Thumb />
-                    </Switch.Control>
-                    <span className="text-xs text-primary">{waterEnabled ? "已开启" : "已关闭"}</span>
-                  </Switch.Content>
-                </Switch>
+        <CollapsibleModule
+          index="04"
+          title="页面水波纹背景"
+          expanded={isExpanded("water")}
+          onToggle={() => toggleModule("water")}
+          summary={
+            <div className="inline-flex items-center gap-2">
+              <span className="flex -space-x-1">
+                <span className="h-3.5 w-3.5 rounded-full border border-white/80" style={{ background: settings.water_ink1 }} />
+                <span className="h-3.5 w-3.5 rounded-full border border-white/80" style={{ background: settings.water_ink2 }} />
+              </span>
+              <span className="font-mono text-[11px]">{waterEnabled ? "已开启" : "已关闭"}</span>
+            </div>
+          }
+          headerRight={
+            <div className="flex items-center gap-2">
+              <Switch
+                isSelected={waterEnabled}
+                onChange={(v) => setToggle("show_water_ripple", v)}
+                aria-label="开关水波纹背景"
+              >
+                <Switch.Content>
+                  <Switch.Control>
+                    <Switch.Thumb />
+                  </Switch.Control>
+                </Switch.Content>
+              </Switch>
+              {isExpanded("water") && (
                 <Button
                   size="sm"
                   variant="ghost"
@@ -741,12 +1240,12 @@ export default function SiteSettingsPanel({
                     })
                   }
                 >
-                  重置本组
+                  重置
                 </Button>
-              </div>
-            }
-          />
-
+              )}
+            </div>
+          }
+        >
           <div className={`space-y-5 transition-opacity duration-200 ${waterEnabled ? "opacity-100" : "opacity-45 pointer-events-none"}`}>
             {/* 墨韵氛围预设 + 宣纸晕染预览 */}
             <div className="grid grid-cols-1 gap-4 md:grid-cols-12 items-center">
@@ -826,16 +1325,27 @@ export default function SiteSettingsPanel({
               />
             </div>
           </div>
-        </Card>
+        </CollapsibleModule>
       )}
 
       {/* 05 · 站内功能开关 */}
       {show("features") && (
-        <Card className="gap-5 rounded-2xl border border-border-subtle bg-surface p-6 shadow-none">
-          <ModuleHeader
-            index="05"
-            title="功能与交互开关"
-            action={
+        <CollapsibleModule
+          index="05"
+          title="功能与交互开关"
+          expanded={isExpanded("features")}
+          onToggle={() => toggleModule("features")}
+          summary={
+            <div className="inline-flex items-center gap-2 font-mono text-[11px]">
+              <span>{enabledFeaturesCount} / 5 已开启</span>
+              <span
+                className="h-2.5 w-2.5 rounded-full border border-white/80"
+                style={{ background: settings.scroll_progress_color || DEFAULT_SETTINGS.scroll_progress_color }}
+              />
+            </div>
+          }
+          headerRight={
+            isExpanded("features") ? (
               <Button
                 size="sm"
                 variant="ghost"
@@ -850,11 +1360,11 @@ export default function SiteSettingsPanel({
                   })
                 }
               >
-                重置本组
+                重置
               </Button>
-            }
-          />
-
+            ) : null
+          }
+        >
           <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
             {(
               [
@@ -880,7 +1390,7 @@ export default function SiteSettingsPanel({
                   key: "show_frame_button",
                   icon: "filter_frames",
                   title: "EXIF 展框生成",
-                  note: "控制照片详情页的一键拍立得 / 画框装裱按钮",
+                  note: "控制照片详情页与灯箱的画框装裱按钮",
                 },
               ] as const
             ).map((item) => {
@@ -947,7 +1457,6 @@ export default function SiteSettingsPanel({
                 </div>
 
                 <div className={`space-y-3 transition-opacity ${progressOn ? "opacity-100" : "opacity-40 pointer-events-none"}`}>
-                  {/* 实时微缩导航栏进度线预览 */}
                   <div className="relative overflow-hidden rounded-lg border border-border-subtle bg-white px-4 py-2.5">
                     <div className="flex items-center justify-between text-[11px] text-outline">
                       <span style={{ fontFamily: "var(--font-sigma)" }} className="text-primary">
@@ -1010,7 +1519,7 @@ export default function SiteSettingsPanel({
               </div>
             );
           })()}
-        </Card>
+        </CollapsibleModule>
       )}
 
       {/* 底部吸附保存条 */}
