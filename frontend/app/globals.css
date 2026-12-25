@@ -462,16 +462,16 @@
     fill-opacity: 0;
   }
   7% {
-    stroke-opacity: 0.46;
+    stroke-opacity: 0.34;
   }
   64% {
     stroke-dashoffset: 0;
-    stroke-opacity: 0.52;
+    stroke-opacity: 0.38;
     fill-opacity: 0;
   }
   74% {
     stroke-dashoffset: 0;
-    stroke-opacity: 0.42;
+    stroke-opacity: 0.32;
     fill-opacity: 0.1;
   }
   100% {
@@ -484,10 +484,9 @@
 .sigma-stroke-fill-text {
   fill: currentColor;
   stroke: currentColor;
-  stroke-width: 0.42px;
+  stroke-width: 0.2px;
   stroke-linecap: round;
   stroke-linejoin: round;
-  paint-order: stroke fill;
   stroke-dasharray: 380;
   stroke-dashoffset: 380;
   fill-opacity: 0;
