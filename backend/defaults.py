@@ -46,6 +46,14 @@ DEFAULTS = {
     "show_frame_button": "true",
     "show_scroll_progress": "true",
     "scroll_progress_color": "#d3542e",
+    # 首页 02 Index 索引卡片工程蓝图配置（支持开源用户自由定制）
+    "home_footprints_blueprint_mode": "auto",
+    "home_footprints_landmarks": "",
+    "home_equipment_blueprint": "cine_dzofilm",
+    "home_equipment_blueprint_brand": "DZOFILM",
+    "home_equipment_blueprint_focal": "45",
+    "home_equipment_blueprint_aperture": "T2.1",
+    "home_blueprint_opacity": "0.16",
     # 可选社交 / 联系外链（留空则不在页脚展示）
     "social_github": "",
     "social_instagram": "",

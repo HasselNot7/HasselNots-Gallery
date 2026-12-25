@@ -97,6 +97,15 @@ export default async function HomePage() {
           albums={albums}
           cities={cities}
           equipment={equipment}
+          blueprints={{
+            footprintsMode: settings?.home_footprints_blueprint_mode,
+            footprintsLandmarks: settings?.home_footprints_landmarks,
+            equipmentBlueprint: settings?.home_equipment_blueprint,
+            equipmentBrand: settings?.home_equipment_blueprint_brand,
+            equipmentFocal: settings?.home_equipment_blueprint_focal,
+            equipmentAperture: settings?.home_equipment_blueprint_aperture,
+            opacity: settings?.home_blueprint_opacity,
+          }}
         />
       </main>
       <Footer />

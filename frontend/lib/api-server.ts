@@ -337,6 +337,13 @@ export interface SiteSettings {
   show_frame_button: string;
   show_scroll_progress: string;
   scroll_progress_color: string;
+  home_footprints_blueprint_mode: string;
+  home_footprints_landmarks: string;
+  home_equipment_blueprint: string;
+  home_equipment_blueprint_brand: string;
+  home_equipment_blueprint_focal: string;
+  home_equipment_blueprint_aperture: string;
+  home_blueprint_opacity: string;
   social_github: string;
   social_instagram: string;
   social_email: string;
@@ -386,6 +393,13 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   show_frame_button: "true",
   show_scroll_progress: "true",
   scroll_progress_color: "#d3542e",
+  home_footprints_blueprint_mode: "auto",
+  home_footprints_landmarks: "",
+  home_equipment_blueprint: "cine_dzofilm",
+  home_equipment_blueprint_brand: "DZOFILM",
+  home_equipment_blueprint_focal: "45",
+  home_equipment_blueprint_aperture: "T2.1",
+  home_blueprint_opacity: "0.16",
   social_github: "",
   social_instagram: "",
   social_email: "",

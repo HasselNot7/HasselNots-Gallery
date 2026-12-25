@@ -8,8 +8,12 @@ import {
 } from "@/lib/api-server";
 import Reveal from "@/components/reactbits/Reveal";
 import { CurtainReveal, SpotlightSurface } from "@/components/MotionPrimitives";
-import { CineLensBlueprint } from "@/components/OpticalBlueprints";
-import { CityLandmarksBlueprint } from "@/components/CityLandmarksBlueprint";
+import {
+  EquipmentCardBlueprint,
+  FootprintsCardBlueprint,
+  parseBlueprintOpacity,
+  type HomeBlueprintsConfig,
+} from "@/components/HomeIndexBlueprints";
 
 function isRawCameraTitle(t?: string): boolean {
   const s = (t || "").trim();
@@ -29,16 +33,19 @@ export default function HomeShowcase({
   albums,
   cities,
   equipment,
+  blueprints,
 }: {
   photos: Photo[];
   totalPhotos: number;
   albums: Album[];
   cities: { name: string; count: number }[];
   equipment: EquipmentStats;
+  blueprints?: HomeBlueprintsConfig;
 }) {
   const curated = photos.slice(0, 6);
   const topCameras = equipment.cameras.slice(0, 3).map((c) => c.name);
   const topCities = cities.slice(0, 4).map((c) => c.name.split(",")[0]);
+  const bpOpacity = parseBlueprintOpacity(blueprints?.opacity);
 
   return (
     <div className="bg-background text-primary">
@@ -204,9 +211,11 @@ export default function HomeShowcase({
               href="/map"
               className="group relative flex h-full min-h-[210px] flex-col justify-between overflow-hidden p-5 sm:min-h-[250px] sm:p-7"
             >
-              <CityLandmarksBlueprint
+              <FootprintsCardBlueprint
                 cities={topCities}
-                className="pointer-events-none absolute bottom-[66px] right-1.5 w-[162px] text-primary/[0.12] transition-all duration-700 ease-out group-hover:-translate-y-0.5 group-hover:text-primary/[0.24] sm:bottom-[58px] sm:right-4 sm:w-[278px] sm:text-primary/[0.16] md:w-[292px]"
+                mode={blueprints?.footprintsMode}
+                landmarks={blueprints?.footprintsLandmarks}
+                opacity={bpOpacity}
               />
               <div className="relative z-10">
                 <div
@@ -243,13 +252,12 @@ export default function HomeShowcase({
               href="/equipment"
               className="group relative flex h-full min-h-[210px] flex-col justify-between overflow-hidden p-5 sm:min-h-[250px] sm:p-7"
             >
-              <CineLensBlueprint
-                label="DZOFILM"
-                focal="45"
-                aperture="T2.1"
-                variant={1}
-                showDimensions
-                className="pointer-events-none absolute -bottom-6 -right-6 h-[164px] w-auto text-primary/[0.11] transition-all duration-700 ease-out group-hover:-translate-y-1 group-hover:text-primary/[0.24] sm:-bottom-5 sm:right-1.5 sm:h-[222px] sm:text-primary/[0.16]"
+              <EquipmentCardBlueprint
+                blueprintId={blueprints?.equipmentBlueprint}
+                brand={blueprints?.equipmentBrand}
+                focal={blueprints?.equipmentFocal}
+                aperture={blueprints?.equipmentAperture}
+                opacity={bpOpacity}
               />
               <div className="relative z-10">
                 <div

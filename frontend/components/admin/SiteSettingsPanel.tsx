@@ -6,16 +6,29 @@ import { AnimatePresence, motion } from "motion/react";
 import { Button, Card, Input, Label, Slider, Switch, TextArea, TextField } from "@heroui/react";
 import { DEFAULT_SETTINGS, type SiteSettings } from "@/lib/api-server";
 import { OPTICAL_EASE } from "@/components/MotionPrimitives";
+import {
+  LANDMARK_CATALOG,
+  parseLandmarkKeys,
+  type LandmarkKey,
+} from "@/components/CityLandmarksBlueprint";
+import {
+  EQUIPMENT_BLUEPRINT_CATALOG,
+  EquipmentCardBlueprint,
+  FootprintsCardBlueprint,
+  normalizeEquipmentBlueprintId,
+  normalizeFootprintsMode,
+  parseBlueprintOpacity,
+} from "@/components/HomeIndexBlueprints";
 
 const ShaderHeroBackground = dynamic(() => import("@/components/ShaderHeroBackground"), {
   ssr: false,
 });
 
-type ModuleId = "identity" | "hero" | "shader" | "water" | "features";
+type ModuleId = "identity" | "hero" | "shader" | "water" | "blueprints" | "features";
 type SectionFilter = "all" | ModuleId;
 type PresetCategory = "all" | "dark" | "light" | "film";
 
-const ALL_MODULES: ModuleId[] = ["identity", "hero", "shader", "water", "features"];
+const ALL_MODULES: ModuleId[] = ["identity", "hero", "shader", "water", "blueprints", "features"];
 
 const SECTION_TABS: { id: SectionFilter; label: string; icon: string }[] = [
   { id: "all", label: "全部", icon: "grid_view" },
@@ -23,7 +36,16 @@ const SECTION_TABS: { id: SectionFilter; label: string; icon: string }[] = [
   { id: "hero", label: "首页 Hero", icon: "view_carousel" },
   { id: "shader", label: "光斑着色器", icon: "gradient" },
   { id: "water", label: "水波背景", icon: "water" },
+  { id: "blueprints", label: "索引蓝图", icon: "architecture" },
   { id: "features", label: "功能开关", icon: "tune" },
+];
+
+const LANDMARK_COMBO_PRESETS: { name: string; keys: LandmarkKey[] }[] = [
+  { name: "默认四城", keys: ["ulanqab", "jinan", "beijing", "wuhan"] },
+  { name: "京沪杭广", keys: ["beijing", "hangzhou", "shanghai", "guangzhou"] },
+  { name: "古都巡礼", keys: ["beijing", "xian", "wuhan", "nanjing"] },
+  { name: "北国风物", keys: ["ulanqab", "beijing", "harbin", "jinan"] },
+  { name: "世界经典", keys: ["london", "paris", "tokyo", "newyork"] },
 ];
 
 const HERO_ICON_PRESETS = [
@@ -340,6 +362,7 @@ export default function SiteSettingsPanel({
     hero: false,
     shader: false,
     water: false,
+    blueprints: false,
     features: false,
   });
   const [presetCategory, setPresetCategory] = useState<PresetCategory>("all");
@@ -376,6 +399,7 @@ export default function SiteSettingsPanel({
       hero: nextVal,
       shader: nextVal,
       water: nextVal,
+      blueprints: nextVal,
       features: nextVal,
     });
   };
@@ -1328,10 +1352,361 @@ export default function SiteSettingsPanel({
         </CollapsibleModule>
       )}
 
-      {/* 05 · 站内功能开关 */}
+      {/* 05 · 首页索引蓝图 */}
+      {show("blueprints") && (() => {
+        const fpMode = normalizeFootprintsMode(settings.home_footprints_blueprint_mode);
+        const selectedLandmarks = parseLandmarkKeys(settings.home_footprints_landmarks);
+        const eqId = normalizeEquipmentBlueprintId(settings.home_equipment_blueprint);
+        const eqMeta =
+          EQUIPMENT_BLUEPRINT_CATALOG.find((item) => item.id === eqId) ||
+          EQUIPMENT_BLUEPRINT_CATALOG[0];
+        const bpOpacity = parseBlueprintOpacity(settings.home_blueprint_opacity);
+        const cnLandmarks = LANDMARK_CATALOG.filter((l) => l.region === "cn");
+        const worldLandmarks = LANDMARK_CATALOG.filter((l) => l.region === "world");
+
+        const fpSummaryLabel =
+          fpMode === "auto"
+            ? "自动匹配"
+            : fpMode === "world"
+              ? "世界天际线"
+              : fpMode === "none"
+                ? "隐藏"
+                : `自选 ${selectedLandmarks.length || 4} 座`;
+
+        const toggleLandmark = (key: LandmarkKey) => {
+          const exists = selectedLandmarks.includes(key);
+          let next: LandmarkKey[];
+          if (exists) {
+            next = selectedLandmarks.filter((k) => k !== key);
+          } else {
+            next = selectedLandmarks.length >= 4 ? [...selectedLandmarks.slice(1), key] : [...selectedLandmarks, key];
+          }
+          patch({
+            home_footprints_blueprint_mode: "custom",
+            home_footprints_landmarks: next.join(","),
+          });
+        };
+
+        const previewCities =
+          fpMode === "world"
+            ? ["London", "Paris", "Tokyo", "New York"]
+            : fpMode === "custom" && selectedLandmarks.length > 0
+              ? selectedLandmarks.map((k) => LANDMARK_CATALOG.find((c) => c.key === k)?.cityZh || k)
+              : ["Beijing", "Jinan", "Wuhan", "Ulanqab"];
+
+        return (
+          <CollapsibleModule
+            index="05"
+            title="首页索引蓝图"
+            expanded={isExpanded("blueprints")}
+            onToggle={() => toggleModule("blueprints")}
+            summary={
+              <div className="inline-flex items-center gap-2 font-mono text-[11px]">
+                <span>{fpSummaryLabel}</span>
+                <span className="opacity-40">·</span>
+                <span>{eqMeta.name}</span>
+                <span className="opacity-40">·</span>
+                <span>{Math.round(bpOpacity * 100)}%</span>
+              </div>
+            }
+            headerRight={
+              isExpanded("blueprints") ? (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onPress={() =>
+                    patch({
+                      home_footprints_blueprint_mode: DEFAULT_SETTINGS.home_footprints_blueprint_mode,
+                      home_footprints_landmarks: DEFAULT_SETTINGS.home_footprints_landmarks,
+                      home_equipment_blueprint: DEFAULT_SETTINGS.home_equipment_blueprint,
+                      home_equipment_blueprint_brand: DEFAULT_SETTINGS.home_equipment_blueprint_brand,
+                      home_equipment_blueprint_focal: DEFAULT_SETTINGS.home_equipment_blueprint_focal,
+                      home_equipment_blueprint_aperture: DEFAULT_SETTINGS.home_equipment_blueprint_aperture,
+                      home_blueprint_opacity: DEFAULT_SETTINGS.home_blueprint_opacity,
+                    })
+                  }
+                >
+                  重置
+                </Button>
+              ) : null
+            }
+          >
+            {/* 实时双卡预览 */}
+            <div className="rounded-xl border border-border-subtle bg-[#f8f7f3] p-4 sm:p-5">
+              <div className="mb-3 flex items-center justify-between text-[11px] font-mono text-outline">
+                <span>LIVE PREVIEW · 02 INDEX CARDS</span>
+                <span>HOVER TO INSPECT</span>
+              </div>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div className="group relative flex min-h-[205px] flex-col justify-between overflow-hidden rounded-2xl border border-border-subtle bg-white p-5">
+                  <FootprintsCardBlueprint
+                    cities={previewCities}
+                    mode={fpMode}
+                    landmarks={settings.home_footprints_landmarks}
+                    opacity={bpOpacity}
+                    compact
+                  />
+                  <div className="relative z-10">
+                    <div
+                      className="flex items-center justify-between text-[11px] uppercase tracking-[0.18em] text-outline"
+                      style={{ fontFamily: "var(--font-display)" }}
+                    >
+                      <span>Footprints</span>
+                      <span className="material-symbols-outlined text-[14px]">east</span>
+                    </div>
+                    <div
+                      className="mt-3 text-3xl font-normal tabular-nums text-primary"
+                      style={{ fontFamily: "var(--font-display)" }}
+                    >
+                      21
+                    </div>
+                  </div>
+                  <p className="relative z-10 mt-6 truncate text-xs text-on-surface-variant">
+                    {previewCities.join(" · ")}
+                  </p>
+                </div>
+
+                <div className="group relative flex min-h-[205px] flex-col justify-between overflow-hidden rounded-2xl border border-border-subtle bg-white p-5">
+                  <EquipmentCardBlueprint
+                    blueprintId={eqId}
+                    brand={settings.home_equipment_blueprint_brand}
+                    focal={settings.home_equipment_blueprint_focal}
+                    aperture={settings.home_equipment_blueprint_aperture}
+                    opacity={bpOpacity}
+                    compact
+                  />
+                  <div className="relative z-10">
+                    <div
+                      className="flex items-center justify-between text-[11px] uppercase tracking-[0.18em] text-outline"
+                      style={{ fontFamily: "var(--font-display)" }}
+                    >
+                      <span>Equipment</span>
+                      <span className="material-symbols-outlined text-[14px]">east</span>
+                    </div>
+                    <div
+                      className="mt-3 text-3xl font-normal tabular-nums text-primary"
+                      style={{ fontFamily: "var(--font-display)" }}
+                    >
+                      32
+                    </div>
+                  </div>
+                  <ul className="relative z-10 mt-6 space-y-0.5 text-[11px] font-mono text-on-surface-variant">
+                    <li>ILCE-7CM2</li>
+                    <li>X-E4</li>
+                    <li>Xiaomi 15</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+
+            {/* 1. 足迹卡片地标配置 */}
+            <div className="rounded-xl border border-border-subtle bg-surface-container-low/40 p-4 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="text-sm font-medium text-primary">足迹卡片 · 城市地标建筑立面</div>
+                  <div className="mt-0.5 text-xs text-outline">
+                    自动模式按照片热门城市从内置 14 座地标库匹配；也可自选最多 4 座地标或切换世界天际线
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {(
+                  [
+                    { id: "auto", label: "智能匹配", desc: "按照片城市自动生成" },
+                    { id: "custom", label: "自选地标", desc: "从 14 座地标任选 1–4 座" },
+                    { id: "world", label: "世界天际线", desc: "伦敦·巴黎·东京·纽约" },
+                    { id: "none", label: "隐藏蓝图", desc: "极简纯文字卡片" },
+                  ] as const
+                ).map((item) => {
+                  const active = fpMode === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => patch({ home_footprints_blueprint_mode: item.id })}
+                      className={`rounded-xl border px-3 py-2.5 text-left transition-all cursor-pointer ${
+                        active
+                          ? "border-primary bg-primary text-white shadow-sm"
+                          : "border-border-subtle bg-surface text-primary hover:border-primary/40"
+                      }`}
+                    >
+                      <div className="text-xs font-medium">{item.label}</div>
+                      <div className={`mt-0.5 text-[11px] ${active ? "text-white/75" : "text-outline"}`}>
+                        {item.desc}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {fpMode === "custom" && (
+                <div className="space-y-3 border-t border-border-subtle/70 pt-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[11px] text-outline">快速组合：</span>
+                      {LANDMARK_COMBO_PRESETS.map((combo) => (
+                        <button
+                          key={combo.name}
+                          type="button"
+                          onClick={() => patch({ home_footprints_landmarks: combo.keys.join(",") })}
+                          className="rounded-full border border-border-subtle bg-surface px-2.5 py-0.5 text-[11px] text-on-surface-variant transition-colors hover:border-primary/40 hover:text-primary cursor-pointer"
+                        >
+                          {combo.name}
+                        </button>
+                      ))}
+                    </div>
+                    <span className="font-mono text-[11px] text-outline">
+                      已选 {selectedLandmarks.length} / 4
+                    </span>
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="text-[11px] font-medium text-outline">中国地标（{cnLandmarks.length}）</div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {cnLandmarks.map((item) => {
+                        const active = selectedLandmarks.includes(item.key);
+                        return (
+                          <button
+                            key={item.key}
+                            type="button"
+                            onClick={() => toggleLandmark(item.key)}
+                            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition-colors cursor-pointer ${
+                              active
+                                ? "border-primary bg-primary text-white"
+                                : "border-border-subtle bg-surface text-on-surface-variant hover:border-primary/40 hover:text-primary"
+                            }`}
+                          >
+                            <span className="font-medium">{item.cityZh}</span>
+                            <span className={`text-[11px] ${active ? "text-white/75" : "text-outline"}`}>
+                              {item.landmarkZh}
+                            </span>
+                            <span className={`font-mono text-[10px] ${active ? "text-white/60" : "text-outline/70"}`}>
+                              {item.code}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="text-[11px] font-medium text-outline">世界地标（{worldLandmarks.length}）</div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {worldLandmarks.map((item) => {
+                        const active = selectedLandmarks.includes(item.key);
+                        return (
+                          <button
+                            key={item.key}
+                            type="button"
+                            onClick={() => toggleLandmark(item.key)}
+                            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition-colors cursor-pointer ${
+                              active
+                                ? "border-primary bg-primary text-white"
+                                : "border-border-subtle bg-surface text-on-surface-variant hover:border-primary/40 hover:text-primary"
+                            }`}
+                          >
+                            <span className="font-medium">{item.cityZh}</span>
+                            <span className={`text-[11px] ${active ? "text-white/75" : "text-outline"}`}>
+                              {item.landmarkZh}
+                            </span>
+                            <span className={`font-mono text-[10px] ${active ? "text-white/60" : "text-outline/70"}`}>
+                              {item.code}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* 2. 器材卡片蓝图选择与铭文定制 */}
+            <div className="rounded-xl border border-border-subtle bg-surface-container-low/40 p-4 space-y-4">
+              <div>
+                <div className="text-sm font-medium text-primary">器材卡片 · 光学工程蓝图</div>
+                <div className="mt-0.5 text-xs text-outline">
+                  选择展示的电影镜头、摄影镜头、光学剖面或相机机身 CAD 蓝图，并可自定义镜筒铭文
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+                {EQUIPMENT_BLUEPRINT_CATALOG.map((item) => {
+                  const active = eqId === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => patch({ home_equipment_blueprint: item.id })}
+                      className={`rounded-xl border px-3 py-2 text-left transition-all cursor-pointer ${
+                        active
+                          ? "border-primary bg-primary text-white shadow-sm"
+                          : "border-border-subtle bg-surface text-primary hover:border-primary/40"
+                      }`}
+                    >
+                      <div className="truncate text-xs font-medium">{item.name}</div>
+                      <div className={`mt-0.5 truncate text-[11px] ${active ? "text-white/75" : "text-outline"}`}>
+                        {item.subtitle}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {(eqMeta.engraving.brand || eqMeta.engraving.focal || eqMeta.engraving.aperture) && (
+                <div className="grid grid-cols-1 gap-3 border-t border-border-subtle/70 pt-3 sm:grid-cols-3">
+                  {eqMeta.engraving.brand && (
+                    <TextField
+                      value={settings.home_equipment_blueprint_brand}
+                      onChange={(v) => patch({ home_equipment_blueprint_brand: v })}
+                    >
+                      <Label>{eqId === "camera_body" ? "机身型号铭文" : "镜筒品牌铭文"}</Label>
+                      <Input placeholder="DZOFILM" className="font-mono text-xs uppercase" />
+                    </TextField>
+                  )}
+                  {eqMeta.engraving.focal && (
+                    <TextField
+                      value={settings.home_equipment_blueprint_focal}
+                      onChange={(v) => patch({ home_equipment_blueprint_focal: v })}
+                    >
+                      <Label>焦段铭文</Label>
+                      <Input placeholder="45" className="font-mono text-xs" />
+                    </TextField>
+                  )}
+                  {eqMeta.engraving.aperture && (
+                    <TextField
+                      value={settings.home_equipment_blueprint_aperture}
+                      onChange={(v) => patch({ home_equipment_blueprint_aperture: v })}
+                    >
+                      <Label>光圈 / T 档铭文</Label>
+                      <Input placeholder="T2.1" className="font-mono text-xs" />
+                    </TextField>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* 3. 统一线条浓度 */}
+            <div className="rounded-xl border border-border-subtle bg-surface-container-low/40 p-4">
+              <ParamSlider
+                label="蓝图线条浓度（悬停自动加深）"
+                min={0.06}
+                max={0.35}
+                step={0.01}
+                value={settings.home_blueprint_opacity || DEFAULT_SETTINGS.home_blueprint_opacity}
+                displayValue={`${Math.round(bpOpacity * 100)}%`}
+                onChange={(v) => patch({ home_blueprint_opacity: v })}
+              />
+            </div>
+          </CollapsibleModule>
+        );
+      })()}
+
+      {/* 06 · 站内功能开关 */}
       {show("features") && (
         <CollapsibleModule
-          index="05"
+          index="06"
           title="功能与交互开关"
           expanded={isExpanded("features")}
           onToggle={() => toggleModule("features")}

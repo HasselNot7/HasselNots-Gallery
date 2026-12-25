@@ -270,6 +270,13 @@ class SettingsOut(BaseModel):
     show_frame_button: str = Field(default=DEFAULTS["show_frame_button"])
     show_scroll_progress: str = Field(default=DEFAULTS["show_scroll_progress"])
     scroll_progress_color: str = Field(default=DEFAULTS["scroll_progress_color"])
+    home_footprints_blueprint_mode: str = Field(default=DEFAULTS["home_footprints_blueprint_mode"])
+    home_footprints_landmarks: str = Field(default=DEFAULTS["home_footprints_landmarks"])
+    home_equipment_blueprint: str = Field(default=DEFAULTS["home_equipment_blueprint"])
+    home_equipment_blueprint_brand: str = Field(default=DEFAULTS["home_equipment_blueprint_brand"])
+    home_equipment_blueprint_focal: str = Field(default=DEFAULTS["home_equipment_blueprint_focal"])
+    home_equipment_blueprint_aperture: str = Field(default=DEFAULTS["home_equipment_blueprint_aperture"])
+    home_blueprint_opacity: str = Field(default=DEFAULTS["home_blueprint_opacity"])
     social_github: str = Field(default=DEFAULTS["social_github"])
     social_instagram: str = Field(default=DEFAULTS["social_instagram"])
     social_email: str = Field(default=DEFAULTS["social_email"])
@@ -315,6 +322,13 @@ class SettingsUpdate(BaseModel):
     show_frame_button: Optional[str] = None
     show_scroll_progress: Optional[str] = None
     scroll_progress_color: Optional[str] = None
+    home_footprints_blueprint_mode: Optional[str] = None
+    home_footprints_landmarks: Optional[str] = None
+    home_equipment_blueprint: Optional[str] = None
+    home_equipment_blueprint_brand: Optional[str] = None
+    home_equipment_blueprint_focal: Optional[str] = None
+    home_equipment_blueprint_aperture: Optional[str] = None
+    home_blueprint_opacity: Optional[str] = None
     social_github: Optional[str] = None
     social_instagram: Optional[str] = None
     social_email: Optional[str] = None
