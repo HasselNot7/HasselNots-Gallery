@@ -314,17 +314,18 @@ def _search_arcgis(q: str) -> list[dict[str, Any]]:
             continue
 
         low = sub_type.lower() in _ARCGIS_LOW_TYPES or "food" in sub_type.lower()
-        if addr_type in ("Locality", "Subadmin", "Admin", "Country"):
-            kind = "admin" if addr_type in ("Admin", "Country") else "city"
-            zoom = 6 if addr_type == "Country" else 8 if addr_type == "Admin" else 11
-            rank = 0
+        sub_lower = sub_type.lower()
+        if addr_type in ("Admin", "Country"):
+            kind, zoom, rank = "admin", (6 if addr_type == "Country" else 8), 0
+        elif addr_type in ("Locality", "Subadmin") and sub_lower in ("city", "district", "subregion", "municipality", "county"):
+            kind, zoom, rank = "city", 11, 0
+        elif addr_type == "Locality":
+            # 小村庄 / 社区（Neighborhood/Hamlet）不当作城市级置顶，避免「外滩村」「究院村」压过知名地标
+            kind, zoom, rank = "poi", 14, 2.2
         elif addr_type in ("StreetName", "StreetAddress", "StreetInt"):
-            kind = "street"
-            zoom = 15
-            rank = 2
+            kind, zoom, rank = "street", 15, 2.5
         else:
-            kind = "poi"
-            zoom = 15
+            kind, zoom = "poi", 15
             rank = 4 if low else 1
 
         out.append(
@@ -507,6 +508,73 @@ def _search_open_meteo(q: str) -> list[dict[str, Any]]:
     return out
 
 
+# ---- 6. 中文维基百科地标 + 简称/别名全称扩展（免费，专治海外引擎中文不切词盲区） ----
+_WIKI_SKIP_DESC = (
+    "人物", "学者", "教授", "院士", "科学家", "专家", "演员", "歌手", "导演",
+    "作家", "画家", "政治", "官员", "企业家", "运动员", "事件", "事故", "战役",
+    "电影", "电视剧", "歌曲", "专辑", "消歧义", "小说", "游戏",
+)
+
+
+def _search_zh_wiki(q: str) -> tuple[list[dict[str, Any]], list[str]]:
+    """返回 (直接带坐标的维基地标列表, 可用于全称二次检索的官方标准名列表)。"""
+    url = "https://zh.wikipedia.org/w/api.php?" + urllib.parse.urlencode(
+        {
+            "action": "query",
+            "generator": "search",
+            "gsrsearch": q,
+            "gsrlimit": 6,
+            "prop": "coordinates|description",
+            "format": "json",
+            "utf8": 1,
+        }
+    )
+    data = _fetch_json(url, timeout=3.5)
+    pages = (data.get("query") or {}).get("pages") or {}
+    ordered = sorted(pages.values(), key=lambda x: x.get("index", 99))
+
+    geo_hits: list[dict[str, Any]] = []
+    aliases: list[str] = []
+    ql = q.strip().lower()
+
+    for p in ordered:
+        title = str(p.get("title") or "").strip()
+        desc = str(p.get("description") or "").strip()
+        if not title:
+            continue
+        if any(bad in desc for bad in _WIKI_SKIP_DESC) or any(bad in title for bad in ("事件", "事故", "踩踏", "消歧义")):
+            continue
+
+        clean_title = re.sub(r"\s*[（(][^）)]*[）)]\s*$", "", title).strip()
+        coords = p.get("coordinates") or []
+        if coords and isinstance(coords, list):
+            c0 = coords[0]
+            lat, lng = c0.get("lat"), c0.get("lon")
+            if lat is not None and lng is not None:
+                geo_hits.append(
+                    {
+                        "name": title,
+                        "address": desc[:48] if desc else "维基百科地标坐标",
+                        "latitude": round(float(lat), 6),
+                        "longitude": round(float(lng), 6),
+                        "country": "",
+                        "admin1": "",
+                        "city": "",
+                        "district": "",
+                        "kind": "poi",
+                        "zoom": 15,
+                        "source": "wiki",
+                        "_rank": 0.7,
+                    }
+                )
+        elif clean_title and clean_title.lower() != ql and (ql in clean_title.lower() or len(aliases) == 0):
+            # 典型场景：搜「空天信息创新研究院」→ 命中无坐标条目「中国科学院空天信息创新研究院」
+            if clean_title not in aliases:
+                aliases.append(clean_title)
+
+    return geo_hits, aliases[:2]
+
+
 def _name_match_bonus(query: str, name: str) -> float:
     ql = query.strip().lower()
     nl = name.strip().lower()
@@ -515,7 +583,10 @@ def _name_match_bonus(query: str, name: str) -> float:
     if nl == ql:
         return -1.8
     if ql in nl:
-        return -0.9
+        return -1.0
+    # 过滤「空天信息创新研究院 → 究院」「清华西门 → 清华村」这类超短碎片误命中
+    if len(ql) >= 4 and len(nl) <= 2:
+        return 3.0
     if nl in ql and len(nl) >= len(ql) * 0.65:
         return -0.35
     return 0.0
@@ -553,22 +624,50 @@ def search_places(
     }
     if amap_key:
         tasks["amap"] = lambda: _search_amap(query, amap_key)
+    if has_cjk:
+        tasks["wiki"] = lambda: _search_zh_wiki(query)
 
     by_source: dict[str, list[dict[str, Any]]] = {}
+    wiki_aliases: list[str] = []
     with ThreadPoolExecutor(max_workers=len(tasks)) as pool:
         futs = {pool.submit(fn): name for name, fn in tasks.items()}
         for fut in as_completed(futs):
             src = futs[fut]
             try:
-                by_source[src] = fut.result() or []
+                res = fut.result()
+                if src == "wiki" and isinstance(res, tuple):
+                    by_source["wiki"] = res[0] or []
+                    wiki_aliases = res[1] or []
+                else:
+                    by_source[src] = res or []
             except Exception:
                 by_source[src] = []
 
-    # 合并顺序决定邻近坐标去重时的优先级（中文优先高德 > Nominatim > ArcGIS > Open-Meteo > Photon）
+    # 阶段二全称兜底：若用户搜的是中文简称（如「空天信息创新研究院」），
+    # 海外引擎因不做中文分词而返回极少结果，则自动用维基识别出的官方全称再查一次 Nominatim/Photon/ArcGIS。
+    direct_count = sum(len(by_source.get(s, [])) for s in ("amap", "nominatim", "arcgis", "photon", "openmeteo"))
+    if has_cjk and direct_count < 2 and wiki_aliases:
+        alias = wiki_aliases[0]
+        alias_tasks = {
+            "nominatim": lambda: _search_nominatim(alias),
+            "photon": lambda: _search_photon(alias),
+            "arcgis": lambda: _search_arcgis(alias),
+        }
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            futs = {pool.submit(fn): name for name, fn in alias_tasks.items()}
+            for fut in as_completed(futs):
+                src = futs[fut]
+                try:
+                    extra = fut.result() or []
+                    by_source.setdefault(src, []).extend(extra)
+                except Exception:
+                    pass
+
+    # 合并顺序决定邻近坐标去重时的优先级（中文优先高德 > Nominatim > ArcGIS > 维基 > Open-Meteo > Photon）
     source_order = (
-        ["amap", "nominatim", "arcgis", "openmeteo", "photon"]
+        ["amap", "nominatim", "arcgis", "wiki", "openmeteo", "photon"]
         if has_cjk
-        else ["nominatim", "openmeteo", "photon", "arcgis", "amap"]
+        else ["nominatim", "openmeteo", "photon", "arcgis", "amap", "wiki"]
     )
 
     merged: list[dict[str, Any]] = []

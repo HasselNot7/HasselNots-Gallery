@@ -9,7 +9,7 @@ export interface GeoResult {
   district?: string;
   kind?: "coord" | "poi" | "street" | "city" | "admin" | string;
   zoom?: number;
-  source?: "coord" | "amap" | "arcgis" | "nominatim" | "photon" | "openmeteo" | string;
+  source?: "coord" | "amap" | "arcgis" | "nominatim" | "photon" | "openmeteo" | "wiki" | string;
 }
 
 const SOURCE_LABELS: Record<string, string> = {
@@ -19,6 +19,7 @@ const SOURCE_LABELS: Record<string, string> = {
   nominatim: "OSM",
   photon: "OSM",
   openmeteo: "地名库",
+  wiki: "维基",
 };
 
 export const placeSourceLabel = (source?: string): string =>
