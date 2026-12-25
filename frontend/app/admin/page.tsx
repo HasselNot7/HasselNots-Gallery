@@ -3686,32 +3686,32 @@ export default function AdminPage() {
                       value={editForm.title || ""}
                       onChange={(v) => setEditForm({ ...editForm, title: v })}
                     />
-                    <Select
-                      fullWidth
-                      placeholder="不属于任何相册"
-                      value={editForm.album_id || null}
-                      onChange={(v) => setEditForm({ ...editForm, album_id: (v as string) || "" })}
-                    >
-                      <Label>相册</Label>
-                      <Select.Trigger>
-                        <Select.Value />
-                        <Select.Indicator />
-                      </Select.Trigger>
-                      <Select.Popover>
-                        <ListBox>
-                          <ListBox.Item id="" textValue="不属于任何相册">
-                            不属于任何相册
-                            <ListBox.ItemIndicator />
-                          </ListBox.Item>
+                    <div className="space-y-1.5">
+                      <label htmlFor="edit-photo-album" className="block text-label-caps text-outline">
+                        相册
+                      </label>
+                      <div className="relative">
+                        <select
+                          id="edit-photo-album"
+                          value={editForm.album_id || ""}
+                          onChange={(e) => setEditForm({ ...editForm, album_id: e.target.value })}
+                          className="h-10 w-full appearance-none rounded-xl border border-border-subtle bg-surface px-3 pr-9 text-sm text-primary outline-none transition-colors focus:border-primary/60 cursor-pointer"
+                        >
+                          <option value="">不属于任何相册</option>
                           {albumOptions.map((a) => (
-                            <ListBox.Item key={a.id} id={a.id} textValue={a.label}>
+                            <option key={a.id} value={a.id}>
                               {a.label}
-                              <ListBox.ItemIndicator />
-                            </ListBox.Item>
+                            </option>
                           ))}
-                        </ListBox>
-                      </Select.Popover>
-                    </Select>
+                        </select>
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-[18px] text-outline"
+                        >
+                          expand_more
+                        </span>
+                      </div>
+                    </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -3755,34 +3755,35 @@ export default function AdminPage() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                       <div className="space-y-2">
                         {cameraGearOptions.length > 0 && (
-                          <Select
-                            fullWidth
-                            aria-label="从器材库选择相机"
-                            placeholder="从器材库选择机身..."
-                            value={
-                              cameraGearOptions.some((c) => c.model === editForm.camera_model)
-                                ? editForm.camera_model
-                                : null
-                            }
-                            onChange={(k) => {
-                              if (k != null) setEditForm((prev) => ({ ...prev, camera_model: String(k) }));
-                            }}
-                          >
-                            <Select.Trigger>
-                              <Select.Value />
-                              <Select.Indicator />
-                            </Select.Trigger>
-                            <Select.Popover>
-                              <ListBox>
-                                {cameraGearOptions.map((c) => (
-                                  <ListBox.Item key={c.model} id={c.model} textValue={c.display}>
-                                    {c.display}
-                                    <ListBox.ItemIndicator />
-                                  </ListBox.Item>
-                                ))}
-                              </ListBox>
-                            </Select.Popover>
-                          </Select>
+                          <div className="relative">
+                            <select
+                              aria-label="从器材库选择机身"
+                              value={
+                                cameraGearOptions.some((c) => c.model === editForm.camera_model)
+                                  ? editForm.camera_model
+                                  : ""
+                              }
+                              onChange={(e) => {
+                                if (e.target.value) {
+                                  setEditForm((prev) => ({ ...prev, camera_model: e.target.value }));
+                                }
+                              }}
+                              className="h-9 w-full appearance-none rounded-xl border border-border-subtle bg-surface px-3 pr-9 text-xs text-primary outline-none transition-colors focus:border-primary/60 cursor-pointer"
+                            >
+                              <option value="">从器材库选择机身…</option>
+                              {cameraGearOptions.map((c) => (
+                                <option key={c.model} value={c.model}>
+                                  {c.display}
+                                </option>
+                              ))}
+                            </select>
+                            <span
+                              aria-hidden="true"
+                              className="pointer-events-none material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-[17px] text-outline"
+                            >
+                              expand_more
+                            </span>
+                          </div>
                         )}
                         <LabeledInput
                           label="相机型号"
@@ -3793,34 +3794,33 @@ export default function AdminPage() {
 
                       <div className="space-y-2">
                         {lensGearOptions.length > 0 && (
-                          <Select
-                            fullWidth
-                            aria-label="从器材库选择镜头"
-                            placeholder="从器材库选择镜头..."
-                            value={
-                              lensGearOptions.some((l) => l.model === editForm.lens_model)
-                                ? editForm.lens_model
-                                : null
-                            }
-                            onChange={(k) => {
-                              if (k != null) pickLensFromGear(String(k));
-                            }}
-                          >
-                            <Select.Trigger>
-                              <Select.Value />
-                              <Select.Indicator />
-                            </Select.Trigger>
-                            <Select.Popover>
-                              <ListBox>
-                                {lensGearOptions.map((l) => (
-                                  <ListBox.Item key={l.model} id={l.model} textValue={l.display}>
-                                    {l.display}
-                                    <ListBox.ItemIndicator />
-                                  </ListBox.Item>
-                                ))}
-                              </ListBox>
-                            </Select.Popover>
-                          </Select>
+                          <div className="relative">
+                            <select
+                              aria-label="从器材库选择镜头"
+                              value={
+                                lensGearOptions.some((l) => l.model === editForm.lens_model)
+                                  ? editForm.lens_model
+                                  : ""
+                              }
+                              onChange={(e) => {
+                                if (e.target.value) pickLensFromGear(e.target.value);
+                              }}
+                              className="h-9 w-full appearance-none rounded-xl border border-border-subtle bg-surface px-3 pr-9 text-xs text-primary outline-none transition-colors focus:border-primary/60 cursor-pointer"
+                            >
+                              <option value="">从器材库选择镜头…</option>
+                              {lensGearOptions.map((l) => (
+                                <option key={l.model} value={l.model}>
+                                  {l.display}
+                                </option>
+                              ))}
+                            </select>
+                            <span
+                              aria-hidden="true"
+                              className="pointer-events-none material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-[17px] text-outline"
+                            >
+                              expand_more
+                            </span>
+                          </div>
                         )}
                         <LabeledInput
                           label="镜头型号"

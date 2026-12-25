@@ -407,3 +407,9 @@
 }
 .mp[data-at-bottom="true"] .mp-fade { opacity: 0; }
 
+/* 确保 HeroUI Select/Popover 在 Modal 遮罩（z-50）内展开时始终位于顶层 */
+.select__popover,
+.popover__content {
+  z-index: 120;
+}
+
