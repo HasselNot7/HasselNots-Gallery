@@ -10,253 +10,334 @@ import Reveal from "@/components/reactbits/Reveal";
 
 const PAGE_SIZE = 24;
 
-function DraggableTimeline({ entries, active, onChange }: { entries: string[]; active: string; onChange: (y: string) => void }) {
+const WINDOW_H = 340;
+const CENTER_Y = WINDOW_H / 2;
+const STEP = 38;
+
+/**
+ * 真实电影镜头对焦刻度环（Rotary Cinema Focus Barrel）：
+ * - 中央橙红基准指示线（witness mark）固定不动；
+ * - 页面滚动、手拧拖拽、滚轮微调或点击刻度时，整个圆柱刻度环围绕中线顺滑转动，
+ *   将目标年月旋入中央基准线之下；
+ * - 固定视窗高度 + 上下圆柱景深衰减，无论未来积累多少年份都不会撑长页面。
+ */
+function DraggableTimeline({
+  entries,
+  active,
+  onChange,
+}: {
+  entries: string[];
+  active: string;
+  onChange: (y: string) => void;
+}) {
   const [dragging, setDragging] = useState(false);
-  const tickRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
-  const railRef = useRef<HTMLDivElement>(null);
-  const [cursorY, setCursorY] = useState<number | null>(null);
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const barrelRef = useRef<HTMLDivElement>(null);
+  const dragStateRef = useRef<{
+    pointerId: number | null;
+    startY: number;
+    startIdx: number;
+    captured: boolean;
+  }>({ pointerId: null, startY: 0, startIdx: 0, captured: false });
+  const wheelAccRef = useRef(0);
 
-  const groups = useMemo(() => {
-    const years = [...new Set(entries.map((e) => e.slice(0, 4)))];
-    return years.map((y) => ({ year: y, months: entries.filter((e) => e.startsWith(`${y}-`)) }));
-  }, [entries]);
+  const activeIndex = useMemo(() => {
+    if (entries.length === 0) return 0;
+    const idx = entries.indexOf(active);
+    return idx >= 0 ? idx : 0;
+  }, [entries, active]);
 
-  const activeYear = active.slice(0, 4);
-  const activeGroupIdx = Math.max(
-    0,
-    groups.findIndex((g) => g.year === activeYear)
-  );
+  const activeIndexRef = useRef(activeIndex);
+  const entriesRef = useRef(entries);
+  const onChangeRef = useRef(onChange);
+  useEffect(() => {
+    activeIndexRef.current = activeIndex;
+    entriesRef.current = entries;
+    onChangeRef.current = onChange;
+  });
 
-  // 纵向每个年份/展开月份有独立 Y 坐标，沿左刻度拖拽可顺滑吸附到最近刻度
-  const valueFromY = useCallback(
-    (clientY: number) => {
-      let bestVal = active;
-      let bestDist = Infinity;
-      tickRefs.current.forEach((el, val) => {
-        const rect = el.getBoundingClientRect();
-        const dist = Math.abs(clientY - (rect.top + rect.height / 2));
-        if (dist < bestDist) {
-          bestDist = dist;
-          bestVal = val;
-        }
-      });
-      return bestVal;
-    },
-    [active]
-  );
+  // 在对焦环上悬停滚轮时逐档旋转，避免与页面主滚动冲突
+  useEffect(() => {
+    const el = barrelRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      const list = entriesRef.current;
+      if (list.length <= 1) return;
+      e.preventDefault();
+      wheelAccRef.current += e.deltaY;
+      const threshold = 28;
+      if (Math.abs(wheelAccRef.current) < threshold) return;
+      const dir = wheelAccRef.current > 0 ? 1 : -1;
+      wheelAccRef.current = 0;
+      const nextIdx = Math.max(0, Math.min(list.length - 1, activeIndexRef.current + dir));
+      if (nextIdx !== activeIndexRef.current) {
+        onChangeRef.current(list[nextIdx]);
+      }
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, []);
 
-  const cursorFromEvent = (clientY: number) => {
-    const cr = railRef.current?.getBoundingClientRect();
-    if (!cr) return 0;
-    return Math.max(0, Math.min(cr.height, clientY - cr.top));
+  if (entries.length === 0) return null;
+
+  const displayIndex = dragIndex ?? activeIndex;
+  const snappedIndex = Math.max(0, Math.min(entries.length - 1, Math.round(displayIndex)));
+  const currentEntry = entries[snappedIndex] ?? entries[0];
+  const currentYear = currentEntry.slice(0, 4);
+  const currentMonth = currentEntry.slice(5, 7);
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 || entries.length <= 1) return;
+    dragStateRef.current = {
+      pointerId: e.pointerId,
+      startY: e.clientY,
+      startIdx: activeIndex,
+      captured: false,
+    };
   };
 
-  const handlePointerDown = (e: React.PointerEvent) => {
-    e.currentTarget.setPointerCapture(e.pointerId);
-    setDragging(true);
-    setCursorY(cursorFromEvent(e.clientY));
-    onChange(valueFromY(e.clientY));
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const st = dragStateRef.current;
+    if (st.pointerId !== e.pointerId) return;
+    const deltaY = e.clientY - st.startY;
+    if (!st.captured) {
+      if (Math.abs(deltaY) < 5) return;
+      st.captured = true;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      setDragging(true);
+    }
+    // 向上拖（deltaY < 0）→ 刻度环上旋 → 指向更早月份（index 增大）
+    const nextIdx = Math.max(0, Math.min(entries.length - 1, st.startIdx - deltaY / STEP));
+    setDragIndex(nextIdx);
   };
 
-  const handlePointerMove = (e: React.PointerEvent) => {
-    if (!dragging) return;
-    setCursorY(cursorFromEvent(e.clientY));
-    onChange(valueFromY(e.clientY));
+  const finishDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+    const st = dragStateRef.current;
+    if (st.pointerId !== e.pointerId) return;
+    const wasCaptured = st.captured;
+    st.pointerId = null;
+    st.captured = false;
+    if (wasCaptured) {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+      const targetIdx = Math.max(
+        0,
+        Math.min(entries.length - 1, Math.round(dragIndex ?? activeIndex))
+      );
+      setDragging(false);
+      setDragIndex(null);
+      if (targetIdx !== activeIndex) {
+        onChange(entries[targetIdx]);
+      }
+    }
   };
 
-  const stopDragging = () => {
-    setDragging(false);
-    setCursorY(null);
-  };
-
-  if (groups.length === 0) return null;
+  const trackY = CENTER_Y - displayIndex * STEP;
 
   return (
-    <div className="relative mb-8 w-[112px] select-none py-2">
-      {/* 极轻无边框雾面托底：只保暗水纹上的对比度，不画卡片框与阴影 */}
+    <div className="relative mb-8 w-[128px] select-none py-2">
+      {/* 极轻无边框雾面托底：保证水波纹上的对比度 */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -inset-x-3 -inset-y-2 rounded-2xl bg-gradient-to-r from-white/75 via-white/55 to-transparent backdrop-blur-[2px]"
+        className="pointer-events-none absolute -inset-x-3 -inset-y-2 rounded-2xl bg-gradient-to-r from-white/82 via-white/62 to-transparent backdrop-blur-[3px]"
       />
 
-      {/* 顶部极简基准读数：一根细橙红基准线 + YYYY · MM */}
-      <div className="relative mb-5 flex items-center gap-2 pl-1">
-        <span aria-hidden="true" className="h-[1.5px] w-3 bg-tertiary" />
-        <span
-          className="text-[10px] tracking-[0.2em] text-primary/70 tabular-nums"
-          style={{ fontFamily: "'JetBrains Mono', monospace" }}
+      {/* 顶部固定读数窗：统一 Sigma 衬线字体，显示当前锁定年月 */}
+      <div className="relative mb-3 pl-2">
+        <div
+          className="flex items-baseline gap-1 tabular-nums"
+          style={{ fontFamily: "var(--font-display)" }}
         >
-          {active ? active.replace("-", " · ") : activeYear}
-        </span>
+          <span className="text-[28px] leading-none tracking-[-0.02em] text-primary">
+            {currentYear}
+          </span>
+          <span className="text-[13px] tracking-[0.06em] text-tertiary">
+            ·{currentMonth}
+          </span>
+        </div>
+        <div
+          className="mt-1 flex items-center gap-1.5 text-[9px] tracking-[0.2em] text-outline/80 uppercase"
+          style={{ fontFamily: "var(--font-sigma)", fontWeight: 500 }}
+        >
+          <span className="h-[1.5px] w-2.5 bg-tertiary" />
+          <span>FOCUS</span>
+        </div>
       </div>
 
-      {/* 无框雕刻刻度标尺（右对齐刻度线，模拟圆柱镜筒侧视景深衰减） */}
-      <div ref={railRef} className="relative">
-        {/* 拖拽实时橙红指针 */}
-        {dragging && cursorY !== null && (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute left-0 z-30 flex -translate-y-1/2 items-center"
-            style={{ top: cursorY }}
-          >
-            <span className="h-[1.5px] w-7 bg-tertiary" />
-            <span className="h-1.5 w-1.5 -ml-0.5 rounded-full bg-tertiary" />
-          </div>
-        )}
-
-        {/* 左侧刻度拖拽感应条（不遮挡右侧文字点击） */}
+      {/* 固定高度圆柱对焦环视窗 */}
+      <div
+        ref={barrelRef}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={finishDrag}
+        onPointerCancel={finishDrag}
+        style={{ height: WINDOW_H }}
+        className={`relative overflow-hidden touch-none ${
+          dragging ? "cursor-grabbing" : "cursor-grab"
+        }`}
+        aria-label="镜头对焦环时间线"
+      >
+        {/* 固定不动的中央焦平面微光带 */}
         <div
-          className="absolute left-0 top-0 bottom-0 z-20 w-7 touch-none cursor-ns-resize"
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={stopDragging}
-          onPointerLeave={stopDragging}
-          onPointerCancel={stopDragging}
+          aria-hidden="true"
+          style={{ top: CENTER_Y }}
+          className="pointer-events-none absolute inset-x-0 z-10 h-9 -translate-y-1/2 rounded-lg border-y border-primary/[0.08] bg-primary/[0.025]"
         />
 
-        <div className="relative flex flex-col">
-          {groups.map((g, gi) => {
-            const isActiveYear = g.year === activeYear;
-            const firstMonth = g.months[0];
-            const isLastGroup = gi === groups.length - 1;
-            const yearDist = Math.abs(gi - activeGroupIdx);
-            // 模拟圆柱镜筒远端景深渐淡
-            const yearOpacity = isActiveYear ? 1 : Math.max(0.32, 0.72 - yearDist * 0.16);
-            const activeMonthIdx = isActiveYear ? g.months.indexOf(active) : -1;
-
-            return (
-              <div key={g.year} className="relative">
-                {/* 年份主刻度 */}
-                <button
-                  type="button"
-                  ref={(el) => {
-                    if (!firstMonth) return;
-                    if (el && !isActiveYear) tickRefs.current.set(firstMonth, el);
-                    else if (!isActiveYear) tickRefs.current.delete(firstMonth);
-                  }}
-                  onClick={() => firstMonth && onChange(firstMonth)}
-                  aria-current={isActiveYear ? "true" : undefined}
-                  style={{ opacity: yearOpacity }}
-                  className="group flex h-7 w-full items-center gap-3 text-left transition-opacity duration-300 hover:!opacity-100 cursor-pointer"
-                >
-                  {/* 右对齐的刻度槽（固定 24px 宽，所有长短刻度右端对齐同一基准线） */}
-                  <span aria-hidden="true" className="flex w-6 shrink-0 justify-end">
-                    <span
-                      className={`block transition-all duration-300 ${
-                        isActiveYear
-                          ? "h-[1.5px] w-6 bg-primary"
-                          : "h-px w-3.5 bg-primary/45 group-hover:w-6 group-hover:bg-primary"
-                      }`}
-                    />
-                  </span>
-                  <span
-                    className={`leading-none tabular-nums transition-all duration-300 ${
-                      isActiveYear
-                        ? "text-[26px] font-normal tracking-[-0.02em] text-primary"
-                        : "text-[13px] tracking-[0.06em] text-primary/75 group-hover:text-primary"
-                    }`}
-                    style={{
-                      fontFamily: isActiveYear
-                        ? "var(--font-display)"
-                        : "'JetBrains Mono', monospace",
-                    }}
-                  >
-                    {g.year}
-                  </span>
-                </button>
-
-                {/* 仅展开当前年份的细分月份刻度 */}
-                {isActiveYear && (
-                  <div
-                    key={`${g.year}-months`}
-                    className="my-2 flex flex-col"
-                    style={{ fontFamily: "'JetBrains Mono', monospace" }}
-                  >
-                    {g.months.map((m, mi) => {
-                      const isActiveMonth = m === active;
-                      const isLastMonth = mi === g.months.length - 1;
-                      const mDist = activeMonthIdx >= 0 ? Math.abs(mi - activeMonthIdx) : 0;
-                      const mOpacity = isActiveMonth ? 1 : Math.max(0.35, 0.78 - mDist * 0.1);
-
-                      return (
-                        <div key={m}>
-                          <button
-                            type="button"
-                            ref={(el) => {
-                              if (el) tickRefs.current.set(m, el);
-                              else tickRefs.current.delete(m);
-                            }}
-                            onClick={() => onChange(m)}
-                            aria-current={isActiveMonth ? "date" : undefined}
-                            style={{
-                              opacity: mOpacity,
-                              animation: `tl-rise-in 240ms ${mi * 16}ms cubic-bezier(0.22,1,0.36,1) both`,
-                            }}
-                            className="group flex h-[22px] w-full items-center gap-3 text-left transition-opacity duration-200 hover:!opacity-100 cursor-pointer"
-                          >
-                            <span aria-hidden="true" className="flex w-6 shrink-0 items-center justify-end">
-                              {isActiveMonth && !dragging ? (
-                                <>
-                                  <span className="block h-[1.5px] w-6 bg-tertiary" />
-                                  <span className="block h-1 w-1 -ml-0.5 rounded-full bg-tertiary" />
-                                </>
-                              ) : (
-                                <span
-                                  className={`block transition-all duration-200 ${
-                                    isActiveMonth
-                                      ? "h-[1.5px] w-5 bg-tertiary"
-                                      : "h-px w-2.5 bg-primary/35 group-hover:w-4 group-hover:bg-primary/80"
-                                  }`}
-                                />
-                              )}
-                            </span>
-
-                            <span
-                              className={`leading-none tabular-nums tracking-[0.12em] transition-colors ${
-                                isActiveMonth
-                                  ? "text-[13px] font-semibold text-primary"
-                                  : "text-[11px] text-primary/70 group-hover:text-primary"
-                              }`}
-                            >
-                              {m.slice(5)}
-                            </span>
-                          </button>
-
-                          {/* 月份间两格极细游标分度线 */}
-                          {!isLastMonth && (
-                            <div aria-hidden="true" className="pointer-events-none flex flex-col gap-[3px] py-[2px]">
-                              <span className="flex w-6 justify-end">
-                                <span className="block h-px w-1.5 bg-primary/15" />
-                              </span>
-                              <span className="flex w-6 justify-end">
-                                <span className="block h-px w-1 bg-primary/12" />
-                              </span>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {/* 年份间 3 格连续微刻度（右对齐，保持连续光学分度质感） */}
-                {!isLastGroup && (
-                  <div aria-hidden="true" className="pointer-events-none flex flex-col gap-[5px] py-1.5">
-                    <span className="flex w-6 justify-end">
-                      <span className="block h-px w-1.5 bg-primary/15" />
-                    </span>
-                    <span className="flex w-6 justify-end">
-                      <span className="block h-px w-2.5 bg-primary/22" />
-                    </span>
-                    <span className="flex w-6 justify-end">
-                      <span className="block h-px w-1.5 bg-primary/15" />
-                    </span>
-                  </div>
-                )}
-              </div>
-            );
-          })}
+        {/* 固定不动的中央橙红基准指示线（Witness Mark） */}
+        <div
+          aria-hidden="true"
+          style={{ top: CENTER_Y }}
+          className="pointer-events-none absolute left-0 z-30 flex -translate-y-1/2 items-center"
+        >
+          <span className="h-[2px] w-8 rounded-r-full bg-tertiary shadow-[0_0_8px_rgba(200,75,49,0.45)]" />
+          <span className="-ml-0.5 h-1.5 w-1.5 rounded-full bg-tertiary ring-2 ring-white/80" />
         </div>
+
+        {/* 旋转的圆柱刻度带（带上下圆柱边缘渐隐遮罩） */}
+        <div
+          className="relative h-full w-full"
+          style={{
+            maskImage:
+              "linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.45) 14%, black 28%, black 72%, rgba(0,0,0,0.45) 86%, transparent 100%)",
+            WebkitMaskImage:
+              "linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.45) 14%, black 28%, black 72%, rgba(0,0,0,0.45) 86%, transparent 100%)",
+          }}
+        >
+          {/* 旋转中的刻度环主体（含左侧同步旋转的机械滚花齿纹）：拖拽 1:1 跟手，松手/滚动以光学阻尼弹簧旋入 */}
+          <motion.div
+            animate={{ y: trackY }}
+            transition={
+              dragging
+                ? { duration: 0 }
+                : { type: "spring", stiffness: 280, damping: 32, mass: 0.75 }
+            }
+            className="relative will-change-transform"
+          >
+            {/* 左侧随刻度带 1:1 同步旋转的细密滚花防滑纹 */}
+            <div
+              aria-hidden="true"
+              style={{
+                top: -WINDOW_H,
+                height: entries.length * STEP + WINDOW_H * 2,
+                backgroundImage:
+                  "repeating-linear-gradient(to bottom, rgba(20,20,20,0.24) 0px, rgba(20,20,20,0.24) 1px, transparent 1px, transparent 5px)",
+              }}
+              className="pointer-events-none absolute left-0 w-[5px] opacity-55"
+            />
+
+            {entries.map((entry, idx) => {
+              const dist = idx - displayIndex;
+              const absDist = Math.abs(dist);
+              // 仅渲染视窗附近的刻度（即使未来上百个月份也保持极低 DOM 开销）
+              if (absDist > 6.5) return null;
+
+              const year = entry.slice(0, 4);
+              const month = entry.slice(5, 7);
+              const isYearBoundary = idx === 0 || entries[idx - 1].slice(0, 4) !== year;
+              const isInFocus = absDist < 0.45;
+              // 模拟圆柱侧视余弦照度衰减 + 轻微远端缩放
+              const cylOpacity = isInFocus
+                ? 1
+                : Math.max(0.18, Math.cos(Math.min(absDist / 5.4, 1) * (Math.PI / 2)) * 0.85);
+              const cylScale = isInFocus ? 1 : Math.max(0.86, 1 - absDist * 0.028);
+
+              return (
+                <div
+                  key={entry}
+                  style={{
+                    top: idx * STEP,
+                    height: STEP,
+                    opacity: cylOpacity,
+                  }}
+                  className="absolute inset-x-0 -translate-y-1/2"
+                >
+                  {/* 月份主刻度按钮 */}
+                  <button
+                    type="button"
+                    onClick={() => onChange(entry)}
+                    aria-current={idx === activeIndex ? "date" : undefined}
+                    style={{
+                      transform: `scale(${cylScale})`,
+                      transformOrigin: "left center",
+                    }}
+                    className="group flex h-full w-full items-center gap-2.5 pl-2.5 text-left transition-colors cursor-pointer"
+                  >
+                    {/* 右对齐的雕刻刻度槽：中央处于基准线下方时由橙红基准线接管 */}
+                    <span aria-hidden="true" className="flex w-6 shrink-0 items-center justify-end">
+                      <span
+                        className={`block transition-all duration-200 ${
+                          isInFocus
+                            ? "h-[1.5px] w-5 bg-transparent"
+                            : isYearBoundary
+                              ? "h-[1.5px] w-5 bg-primary/65 group-hover:bg-primary"
+                              : "h-px w-3 bg-primary/35 group-hover:w-5 group-hover:bg-primary/80"
+                        }`}
+                      />
+                    </span>
+
+                    {/* 刻度数字：统一 Sigma 衬线体，年份切换处并列雕刻年份 */}
+                    <span
+                      className="flex items-baseline gap-1.5 leading-none tabular-nums"
+                      style={{ fontFamily: "var(--font-display)" }}
+                    >
+                      <span
+                        className={`transition-colors duration-200 ${
+                          isInFocus
+                            ? "text-[16px] font-medium tracking-[0.06em] text-primary"
+                            : "text-[13px] tracking-[0.06em] text-primary/75 group-hover:text-primary"
+                        }`}
+                      >
+                        {month}
+                      </span>
+                      {isYearBoundary && (
+                        <span
+                          className={`transition-colors duration-200 ${
+                            isInFocus
+                              ? "text-[11px] tracking-[0.04em] text-tertiary"
+                              : "text-[11px] tracking-[0.04em] text-outline/85 group-hover:text-primary/80"
+                          }`}
+                        >
+                          {year}
+                        </span>
+                      )}
+                    </span>
+                  </button>
+
+                  {/* 与下一档之间的两道等距游标微刻度（精准三等分 38px 步距） */}
+                  {idx < entries.length - 1 && (
+                    <>
+                      <span
+                        aria-hidden="true"
+                        style={{ top: "calc(50% + 12.5px)" }}
+                        className="pointer-events-none absolute left-2.5 flex w-6 justify-end"
+                      >
+                        <span className="block h-px w-1.5 bg-primary/18" />
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        style={{ top: "calc(50% + 25.5px)" }}
+                        className="pointer-events-none absolute left-2.5 flex w-6 justify-end"
+                      >
+                        <span className="block h-px w-2 bg-primary/22" />
+                      </span>
+                    </>
+                  )}
+                </div>
+              );
+            })}
+          </motion.div>
+        </div>
+      </div>
+
+      {/* 底部极简刻度档位读数 */}
+      <div
+        className="relative mt-2 flex items-center justify-between pl-2.5 pr-1 text-[10px] tracking-[0.12em] text-outline/75 tabular-nums"
+        style={{ fontFamily: "var(--font-display)" }}
+      >
+        <span>{String(snappedIndex + 1).padStart(2, "0")} / {String(entries.length).padStart(2, "0")}</span>
+        <span aria-hidden="true" className="text-[10px] opacity-60">⇅</span>
       </div>
     </div>
   );
