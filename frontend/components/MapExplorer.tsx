@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { motion } from "motion/react";
-import { ScrollShadow } from "@heroui/react";
+import { Popover, ScrollShadow } from "@heroui/react";
 import Lightbox, { type LightboxPhoto } from "./Lightbox";
 import MapClient, { type FocusRequest, type MapMarker } from "./MapClient";
 import VisitorWorldMap from "./VisitorWorldMap";
@@ -44,6 +44,8 @@ const rowButtonClass = (active: boolean) =>
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
     active ? "font-medium text-primary" : "text-on-surface",
   ].join(" ");
+
+const VISIBLE_YEAR_LIMIT = 5;
 
 /**
  * 年份刻度档位三态：
@@ -116,6 +118,29 @@ export default function MapExplorer({
     () => Math.max(1, ...Array.from(yearCounts.values())),
     [yearCounts]
   );
+
+  const visibleYears = useMemo(() => allYears.slice(0, VISIBLE_YEAR_LIMIT), [allYears]);
+  const archiveYears = useMemo(() => allYears.slice(VISIBLE_YEAR_LIMIT), [allYears]);
+  const activeArchiveYears = useMemo(
+    () => (filtering ? archiveYears.filter((y) => activeYears.has(y)) : []),
+    [filtering, archiveYears, activeYears]
+  );
+
+  const toggleArchiveAll = () => {
+    if (archiveYears.length === 0) return;
+    setActiveYears((prev) => {
+      const isAll = prev.size === 0 || prev.size >= allYears.length;
+      if (isAll) return new Set(archiveYears);
+      const allArchiveOn = archiveYears.every((y) => prev.has(y));
+      const next = new Set(prev);
+      if (allArchiveOn) {
+        archiveYears.forEach((y) => next.delete(y));
+      } else {
+        archiveYears.forEach((y) => next.add(y));
+      }
+      return next.size === 0 ? new Set(allYears) : next;
+    });
+  };
 
   const filteredMarkers = useMemo(
     () =>
@@ -322,9 +347,9 @@ export default function MapExplorer({
                 {/* 雕刻分隔刻度 */}
                 <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-primary/12" />
 
-                {/* 年份光学刻度档位 */}
+                {/* 年份光学刻度档位（仅外显最近 5 年，更早年份收进右侧归档浮层） */}
                 <div className="flex items-center">
-                  {allYears.map((y, idx) => {
+                  {visibleYears.map((y, idx) => {
                     const state: ChipState = filtering ? (activeYears.has(y) ? "on" : "off") : "quiet";
                     const color = yearColor(y);
                     const count = yearCounts.get(y) ?? 0;
@@ -411,6 +436,203 @@ export default function MapExplorer({
                     );
                   })}
                 </div>
+
+                {/* 更早年份归档浮层：仅当年份超过 5 个时出现，顶栏永不撑爆 */}
+                {archiveYears.length > 0 && (() => {
+                  const archiveHasActive = activeArchiveYears.length > 0;
+                  const singleActiveYear = activeArchiveYears.length === 1 ? activeArchiveYears[0] : null;
+                  const singleColor = singleActiveYear !== null ? yearColor(singleActiveYear) : null;
+                  const archiveMuted = filtering && !archiveHasActive;
+                  const allArchiveOn = filtering && archiveYears.every((y) => activeYears.has(y));
+                  const oldestYear = archiveYears[archiveYears.length - 1];
+                  const newestArchiveYear = archiveYears[0];
+                  const rangeLabel =
+                    archiveYears.length === 1 ? String(oldestYear) : `${oldestYear} — ${newestArchiveYear}`;
+
+                  return (
+                    <>
+                      <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-primary/12" />
+                      <Popover>
+                        <Popover.Trigger
+                          aria-label={`展开更早年份（共 ${archiveYears.length} 个）`}
+                          style={
+                            singleColor
+                              ? {
+                                  backgroundColor: `${singleColor}16`,
+                                  boxShadow: `inset 0 0 0 1px ${singleColor}55, 0 1px 4px ${singleColor}14`,
+                                }
+                              : archiveHasActive
+                                ? {
+                                    backgroundColor: "rgba(20,20,20,0.07)",
+                                    boxShadow: "inset 0 0 0 1px rgba(20,20,20,0.22)",
+                                  }
+                                : undefined
+                          }
+                          className={`group inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] transition-all duration-300 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                            archiveHasActive
+                              ? "text-primary"
+                              : archiveMuted
+                                ? "text-outline opacity-40 hover:opacity-90 hover:bg-primary/[0.04]"
+                                : "text-primary/80 hover:bg-primary/[0.05] hover:text-primary"
+                          }`}
+                        >
+                          {singleActiveYear !== null && singleColor ? (
+                            <span
+                              className="flex items-baseline gap-1.5 leading-none tabular-nums"
+                              style={{ fontFamily: "var(--font-display)" }}
+                            >
+                              <span
+                                aria-hidden
+                                className="h-[7px] w-[7px] shrink-0 self-center rounded-full"
+                                style={{
+                                  backgroundColor: singleColor,
+                                  boxShadow: `0 0 0 2.5px ${singleColor}30`,
+                                }}
+                              />
+                              <span className="text-[13px] tracking-[0.03em]">{singleActiveYear}</span>
+                              <span className="text-[10px] text-primary/70">
+                                {yearCounts.get(singleActiveYear)}
+                              </span>
+                            </span>
+                          ) : (
+                            <span className="flex items-center gap-1.5 leading-none">
+                              <span aria-hidden className="flex -space-x-1">
+                                {(archiveHasActive ? activeArchiveYears : archiveYears)
+                                  .slice(0, 3)
+                                  .map((y) => (
+                                    <span
+                                      key={y}
+                                      className="h-[7px] w-[7px] rounded-full ring-1 ring-surface"
+                                      style={{ backgroundColor: yearColor(y) }}
+                                    />
+                                  ))}
+                              </span>
+                              <span className="text-[11px] tracking-[0.04em]">
+                                {archiveHasActive ? `更早 · ${activeArchiveYears.length}` : "更早"}
+                              </span>
+                            </span>
+                          )}
+                          <span
+                            aria-hidden
+                            className="material-symbols-outlined text-[15px] opacity-65 transition-transform duration-200 group-data-[expanded=true]:rotate-180"
+                          >
+                            expand_more
+                          </span>
+                        </Popover.Trigger>
+
+                        <Popover.Content
+                          placement="bottom end"
+                          offset={10}
+                          className="z-[1500] w-[264px] sm:w-[292px] rounded-2xl border border-primary/12 bg-surface/95 p-3.5 shadow-[0_14px_38px_rgba(20,20,20,0.12)] backdrop-blur-xl"
+                        >
+                          <Popover.Dialog className="outline-none">
+                            <div className="mb-3 flex items-center justify-between gap-2 border-b border-border-subtle/80 pb-2.5">
+                              <div className="flex items-baseline gap-2">
+                                <Popover.Heading className="text-[11px] font-medium tracking-[0.06em] text-primary">
+                                  更早年份
+                                </Popover.Heading>
+                                <span
+                                  className="text-[11px] text-outline tabular-nums"
+                                  style={{ fontFamily: "var(--font-display)" }}
+                                >
+                                  {rangeLabel}
+                                </span>
+                              </div>
+                              {archiveYears.length > 1 && (
+                                <button
+                                  type="button"
+                                  onClick={toggleArchiveAll}
+                                  className="rounded-full px-2 py-0.5 text-[11px] text-on-surface-variant transition-colors hover:bg-primary/[0.06] hover:text-primary cursor-pointer"
+                                >
+                                  {allArchiveOn ? "取消选中" : "全选更早"}
+                                </button>
+                              )}
+                            </div>
+
+                            <div className="grid max-h-[256px] grid-cols-2 gap-2 overflow-y-auto pr-0.5">
+                              {archiveYears.map((y) => {
+                                const state: ChipState = filtering
+                                  ? activeYears.has(y)
+                                    ? "on"
+                                    : "off"
+                                  : "quiet";
+                                const color = yearColor(y);
+                                const count = yearCounts.get(y) ?? 0;
+                                const barPct = Math.max(
+                                  18,
+                                  Math.round(Math.sqrt(count / maxYearCount) * 100)
+                                );
+                                const isOn = state === "on";
+                                const isOff = state === "off";
+
+                                return (
+                                  <button
+                                    key={y}
+                                    type="button"
+                                    aria-pressed={state !== "off"}
+                                    onClick={() => toggleYear(y)}
+                                    style={
+                                      isOn
+                                        ? {
+                                            backgroundColor: `${color}16`,
+                                            boxShadow: `inset 0 0 0 1px ${color}55`,
+                                          }
+                                        : undefined
+                                    }
+                                    className={`group flex flex-col gap-1.5 rounded-xl border px-3 py-2 text-left transition-all duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                                      isOn
+                                        ? "border-transparent text-primary"
+                                        : isOff
+                                          ? "border-border-subtle/70 bg-surface/60 text-outline opacity-45 hover:opacity-95 hover:border-primary/25"
+                                          : "border-border-subtle/80 bg-surface text-primary/90 hover:border-primary/35 hover:bg-primary/[0.025]"
+                                    }`}
+                                  >
+                                    <div
+                                      className="flex w-full items-baseline justify-between gap-1.5 leading-none tabular-nums"
+                                      style={{ fontFamily: "var(--font-display)" }}
+                                    >
+                                      <span className="flex items-center gap-1.5">
+                                        <span
+                                          aria-hidden
+                                          className="h-[7px] w-[7px] shrink-0 rounded-full"
+                                          style={{
+                                            backgroundColor: color,
+                                            boxShadow: isOn ? `0 0 0 2.5px ${color}30` : undefined,
+                                          }}
+                                        />
+                                        <span className="text-[14px] tracking-[0.03em]">{y}</span>
+                                      </span>
+                                      <span
+                                        className={`text-[11px] ${
+                                          isOn ? "text-primary/75" : "text-outline"
+                                        }`}
+                                      >
+                                        {count}
+                                      </span>
+                                    </div>
+                                    <span
+                                      aria-hidden
+                                      className="h-[2px] w-full overflow-hidden rounded-full bg-primary/[0.07]"
+                                    >
+                                      <span
+                                        className="block h-full rounded-full transition-all duration-300"
+                                        style={{
+                                          width: `${barPct}%`,
+                                          backgroundColor: color,
+                                          opacity: isOn ? 1 : isOff ? 0.3 : 0.7,
+                                        }}
+                                      />
+                                    </span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </Popover.Dialog>
+                        </Popover.Content>
+                      </Popover>
+                    </>
+                  );
+                })()}
               </div>
             </ScrollShadow>
           )}
