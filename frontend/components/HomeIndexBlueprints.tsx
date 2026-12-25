@@ -306,7 +306,7 @@ export function EquipmentCardBlueprint({
         </div>
       );
     case "nisi_athena":
-      return <div style={opacityStyle} className={`${baseWrapper} ${tallLensPos}`}><NiSiAthenaCineBlueprint focal={focalMm} aperture={cleanAperture} showDimensions className="h-full w-auto" /></div>;
+      return <div style={opacityStyle} className={`${baseWrapper} ${shortLensPos}`}><NiSiAthenaCineBlueprint focal={focalMm} aperture={cleanAperture} showDimensions className="h-full w-auto" /></div>;
     case "sigma_iseries":
       return <div style={opacityStyle} className={`${baseWrapper} ${tallLensPos}`}><SigmaISeriesBlueprint focal={focalMm} aperture={cleanAperture} showDimensions className="h-full w-auto" /></div>;
     case "sigma_art_prime":
@@ -350,7 +350,7 @@ export function EquipmentCardBlueprint({
     case "leica_summilux":
       return <div style={opacityStyle} className={`${baseWrapper} ${shortLensPos}`}><LeicaSummiluxMBlueprint focal={focalMm} aperture={cleanAperture} showDimensions className="h-full w-auto" /></div>;
     case "canon_rf_l":
-      return <div style={opacityStyle} className={`${baseWrapper} ${tallLensPos}`}><CanonRFRedRingBlueprint focal={focalMm} aperture={cleanAperture} showDimensions className="h-full w-auto" /></div>;
+      return <div style={opacityStyle} className={`${baseWrapper} ${shortLensPos}`}><CanonRFRedRingBlueprint focal={focalMm} aperture={cleanAperture} showDimensions className="h-full w-auto" /></div>;
     case "nikon_z_s":
       return <div style={opacityStyle} className={`${baseWrapper} ${tallLensPos}`}><NikonZSRingBlueprint focal={focalMm} aperture={cleanAperture} showDimensions className="h-full w-auto" /></div>;
     case "zeiss_otus":

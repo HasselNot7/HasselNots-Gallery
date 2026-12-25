@@ -224,7 +224,10 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
   })();
 
   const hasDedicatedLens = Boolean(
-    photo.lens_model && !/^(unknown|none|-|--|\s*)$/i.test(photo.lens_model.trim()),
+    photo.lens_model &&
+      !/^(unknown|none|-|--|\s*|xiaomi|apple|iphone|lg|samsung|huawei|vivo|oppo|google|pixel|oneplus)$/i.test(
+        photo.lens_model.trim(),
+      ),
   );
   const hasGearPlate = hasDedicatedLens;
 

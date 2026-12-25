@@ -1188,12 +1188,12 @@ export function SigmaTelephotoZoomBlueprint({
         </g>
         <line x1="316" y1={cy} x2="322" y2={cy} strokeWidth="1.0" />
 
-        {/* 6. 后镜筒（铭文 + 下部开关块） */}
+        {/* 6. 后镜筒（铭文 + 下部开关块，双列竖排零重叠） */}
         <rect x="317" y="59" width="44" height="106" strokeWidth="1.3" />
-        <text x="348" y="112" transform="rotate(-90 348 112)" textAnchor="middle" fill="currentColor" stroke="none" fontSize="6.4" fontFamily={CAD_MONO}>
+        <text x="334" y="100" transform="rotate(-90 334 100)" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.0" fontFamily={CAD_MONO} opacity="0.85">
           {specText}
         </text>
-        <text x="348" y="72" transform="rotate(-90 348 72)" textAnchor="middle" fill="currentColor" stroke="none" fontSize="6.4" fontWeight="600" letterSpacing="0.06em" fontFamily={CAD_MONO}>
+        <text x="350" y="100" transform="rotate(-90 350 100)" textAnchor="middle" fill="currentColor" stroke="none" fontSize="6.4" fontWeight="600" letterSpacing="0.08em" fontFamily={CAD_MONO}>
           {brandText}
         </text>
 
@@ -1259,9 +1259,8 @@ export function SigmaTelephotoZoomBlueprint({
 
 /**
  * 6. SONY G 电动变焦工程蓝图（横向构图）
- * 1:1 复刻 Sony E PZ 18-105mm F4 G OSS：
- * 左侧外扩前镜筒唇边、双段极细密金属纹对焦/变焦环、标志性凹槽 G 徽标、
- * T / W POWER ZOOM 菱格纹电动推杆开关、阶梯后筒与 E-mount 标识。
+ * 官方真实尺寸：ø78.0 × 110.0mm（长径比 1.41，实拍图 sony 18-105 pz.png 约 1.49）。
+ * 镜筒高度 156、总长 236（含卡口长径比 1.51，纯镜筒 1.42），精准还原敦实粗壮的电动变焦筒身。
  */
 export function SonyPowerZoomBlueprint({
   modelHint = "E-mount",
@@ -1277,12 +1276,12 @@ export function SonyPowerZoomBlueprint({
   const gripHatchId = `spz-grip-${uid}`;
   const cy = 128;
 
-  const frontRingYs = cylindricalRibs(cy, 74, 46);
-  const zoomRingYs = cylindricalRibs(cy, 75, 48);
+  const frontRingYs = cylindricalRibs(cy, 72, 44);
+  const zoomRingYs = cylindricalRibs(cy, 73, 46);
 
   return (
     <svg
-      viewBox={showDimensions ? "0 0 448 264" : "30 34 388 188"}
+      viewBox={showDimensions ? "0 0 384 256" : "60 36 270 184"}
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
@@ -1298,18 +1297,18 @@ export function SonyPowerZoomBlueprint({
 
       {showDimensions && (
         <g stroke="currentColor" strokeWidth="0.58" opacity="0.72">
-          <line x1="42" y1="16" x2="42" y2="48" />
-          <line x1="398" y1="16" x2="398" y2="82" />
-          <line x1="43.5" y1="22" x2="396.5" y2="22" markerStart={`url(#${arrowId})`} markerEnd={`url(#${arrowId})`} />
-          <text x="220" y="18" textAnchor="middle" fill="currentColor" stroke="none" fontSize="8" fontFamily={CAD_MONO}>
+          <line x1="76" y1="16" x2="76" y2="50" />
+          <line x1="312" y1="16" x2="312" y2="82" />
+          <line x1="77.5" y1="22" x2="310.5" y2="22" markerStart={`url(#${arrowId})`} markerEnd={`url(#${arrowId})`} />
+          <text x="194" y="18" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.6" fontFamily={CAD_MONO}>
             110.0 · Ø72 POWER ZOOM G
           </text>
 
-          <line x1="16" y1="48" x2="44" y2="48" />
-          <line x1="16" y1="208" x2="44" y2="208" />
-          <line x1="22" y1="49.5" x2="22" y2="206.5" markerStart={`url(#${arrowId})`} markerEnd={`url(#${arrowId})`} />
-          <text x="17" y="128" transform="rotate(-90 17 128)" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.6" fontFamily={CAD_MONO}>
-            ø78
+          <line x1="46" y1="50" x2="78" y2="50" />
+          <line x1="46" y1="206" x2="78" y2="206" />
+          <line x1="52" y1="51.5" x2="52" y2="204.5" markerStart={`url(#${arrowId})`} markerEnd={`url(#${arrowId})`} />
+          <text x="46" y="128" transform="rotate(-90 46 128)" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" fontFamily={CAD_MONO}>
+            ø78.0
           </text>
         </g>
       )}
@@ -1317,101 +1316,101 @@ export function SonyPowerZoomBlueprint({
       <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
         {/* 1. 外扩前镜口（左）与阶梯倒角 */}
         <path
-          d="M 44 50 H 54 L 56 48 H 89 L 106 58 V 198 L 89 208 H 56 L 54 206 H 44 C 41 190, 41 66, 44 50 Z"
-          strokeWidth="1.45"
+          d="M 78 52 H 85 L 87 50 H 108 L 118 59 V 197 L 108 206 H 87 L 85 204 H 78 C 75.5 188, 75.5 68, 78 52 Z"
+          strokeWidth="1.4"
         />
-        <line x1="51" y1="50" x2="51" y2="206" strokeWidth="0.7" opacity="0.75" />
-        <line x1="58" y1="48.5" x2="58" y2="207.5" strokeWidth="0.65" opacity="0.65" />
-        <line x1="89" y1="48.5" x2="89" y2="207.5" strokeWidth="0.6" opacity="0.55" />
+        <line x1="83.5" y1="52" x2="83.5" y2="204" strokeWidth="0.65" opacity="0.72" />
+        <line x1="89" y1="50.5" x2="89" y2="205.5" strokeWidth="0.6" opacity="0.62" />
+        <line x1="108" y1="50.5" x2="108" y2="205.5" strokeWidth="0.55" opacity="0.52" />
 
         {/* 2. 前细纹对焦环 */}
         <path
-          d="M 108 54 H 153 L 156 57 V 199 L 153 202 H 108 L 106 198 V 58 Z"
+          d="M 120 56 H 148 L 150 59 V 197 L 148 200 H 120 L 118 197 V 59 Z"
           strokeWidth="1.35"
         />
         <g strokeWidth="0.45" opacity="0.68">
           {frontRingYs.map((y, i) => (
-            <line key={`sf-${i}`} x1="108.5" y1={y} x2="153.5" y2={y} />
+            <line key={`sf-${i}`} x1="120.5" y1={y} x2="148.5" y2={y} />
           ))}
         </g>
 
         {/* 环间细凹槽 */}
-        <rect x="156" y="58" width="5" height="140" strokeWidth="0.9" />
+        <rect x="150" y="59" width="4" height="138" strokeWidth="0.85" />
 
         {/* 3. 中部宽细纹变焦环 */}
         <path
-          d="M 163 53 H 222 L 226 56 V 200 L 222 203 H 163 L 161 199 V 57 Z"
+          d="M 156 55 H 196 L 199 58 V 198 L 196 201 H 156 L 154 197 V 59 Z"
           strokeWidth="1.35"
         />
         <g strokeWidth="0.45" opacity="0.68">
           {zoomRingYs.map((y, i) => (
-            <line key={`sz-${i}`} x1="163.5" y1={y} x2="222.5" y2={y} />
+            <line key={`sz-${i}`} x1="156.5" y1={y} x2="196.5" y2={y} />
           ))}
         </g>
 
         {/* 4. 标志性 G 徽标 + T/W POWER ZOOM 电动推杆主体段 */}
         <path
-          d="M 226 56 H 314 L 333 65 V 191 L 314 200 H 226 Z"
+          d="M 199 58 H 256 L 268 67 V 189 L 256 198 H 199 Z"
           strokeWidth="1.4"
         />
-        <line x1="314" y1="56.5" x2="314" y2="199.5" strokeWidth="0.55" opacity="0.5" />
+        <line x1="256" y1="58.5" x2="256" y2="197.5" strokeWidth="0.55" opacity="0.5" />
 
         {/* 标志性凹槽 G 徽标 */}
-        <rect x="257" y="80" width="33" height="15" rx="4.5" strokeWidth="1.15" />
-        <rect x="259.5" y="82.2" width="28" height="10.6" rx="3" strokeWidth="0.6" opacity="0.7" />
+        <rect x="219" y="80" width="29" height="14" rx="4" strokeWidth="1.15" />
+        <rect x="221.5" y="82" width="24" height="10" rx="2.6" strokeWidth="0.55" opacity="0.7" />
         <path
-          d="M 281 84.5 H 269 C 266.5 84.5, 265 85.8, 265 87.5 C 265 89.2, 266.5 90.5, 269 90.5 H 280 V 87.8 H 273.5"
-          strokeWidth="1.35"
+          d="M 240 84.5 H 230 C 227.8 84.5, 226.5 85.7, 226.5 87.2 C 226.5 88.7, 227.8 89.8, 230 89.8 H 239 V 87.4 H 233.5"
+          strokeWidth="1.25"
         />
 
         {/* T / W POWER ZOOM 电动推杆滑槽 */}
-        <rect x="257" y="102" width="35" height="54" rx="6" strokeWidth="1.05" />
-        <rect x="261.5" y="106" width="26" height="46" rx="3.5" strokeWidth="0.75" />
+        <rect x="219" y="102" width="31" height="52" rx="5.5" strokeWidth="1.05" />
+        <rect x="223" y="106" width="23" height="44" rx="3" strokeWidth="0.75" />
         {/* 菱格滚花滑块本体 */}
         <rect
-          x="263.5"
+          x="225"
           y="112"
-          width="22"
-          height="34"
-          rx="2.5"
+          width="19"
+          height="32"
+          rx="2.2"
           fill={`url(#${gripHatchId})`}
-          strokeWidth="1.05"
+          strokeWidth="1.0"
         />
         {/* T / W 标注与 POWER ZOOM */}
         <g fill="currentColor" stroke="none" fontFamily={CAD_MONO} textAnchor="middle">
-          <text x="247" y="114" fontSize="8.2" fontWeight="600">T</text>
-          <text x="247" y="148" fontSize="8.2" fontWeight="600">W</text>
-          <text x="274.5" y="165" fontSize="5.4" letterSpacing="0.06em">POWER</text>
-          <text x="274.5" y="171.5" fontSize="5.4" letterSpacing="0.06em">ZOOM</text>
+          <text x="211" y="114" fontSize="7.6" fontWeight="600">T</text>
+          <text x="211" y="148" fontSize="7.6" fontWeight="600">W</text>
+          <text x="234.5" y="164" fontSize="5.0" letterSpacing="0.06em">POWER</text>
+          <text x="234.5" y="170.5" fontSize="5.0" letterSpacing="0.06em">ZOOM</text>
         </g>
 
         {/* 5. 后镜颈 + E-mount 标识 + 白点 + 金属卡口 */}
         <path
-          d="M 333 65 H 374 L 380 71 V 185 L 374 191 H 333"
+          d="M 268 67 H 294 L 298 73 V 183 L 294 189 H 268"
           strokeWidth="1.4"
         />
-        <line x1="374" y1="65.5" x2="374" y2="190.5" strokeWidth="0.6" opacity="0.6" />
-        <circle cx="366" cy="128" r="3.4" fill="currentColor" stroke="none" />
+        <line x1="294" y1="67.5" x2="294" y2="188.5" strokeWidth="0.6" opacity="0.6" />
+        <circle cx="286" cy="128" r="3.0" fill="currentColor" stroke="none" />
         <text
-          x="366"
+          x="286"
           y="153"
-          transform="rotate(-90 366 153)"
+          transform="rotate(-90 286 153)"
           textAnchor="middle"
           dominantBaseline="central"
           fill="currentColor"
           stroke="none"
-          fontSize="6.4"
-          letterSpacing="0.06em"
+          fontSize="5.8"
+          letterSpacing="0.05em"
           fontFamily={CAD_MONO}
         >
           {modelHint}
         </text>
 
         {/* 不锈钢 E-mount 卡口（右侧竖向） */}
-        <path d="M 380 82 H 394 L 398 86 V 170 L 394 174 H 380" strokeWidth="1.35" />
-        <line x1="388" y1="82.5" x2="388" y2="173.5" strokeWidth="0.7" opacity="0.75" />
-        <path d="M 398 92 H 401.5 V 104 H 398" strokeWidth="1.0" />
-        <path d="M 398 152 H 401.5 V 164 H 398" strokeWidth="1.0" />
+        <path d="M 298 83 H 309 L 312 87 V 169 L 309 173 H 298" strokeWidth="1.3" />
+        <line x1="304.5" y1="83.5" x2="304.5" y2="172.5" strokeWidth="0.65" opacity="0.75" />
+        <path d="M 312 93 H 315 V 104 H 312" strokeWidth="0.95" />
+        <path d="M 312 152 H 315 V 163 H 312" strokeWidth="0.95" />
       </g>
     </svg>
   );
@@ -1609,9 +1608,8 @@ export function SgImagePancakeBlueprint({
 }
 
 /**
- * 8. Sony G Master 望远白炮工程蓝图（FE 100-400mm F4.5-5.6 GM OSS / 70-200 GM）
- * 1:1 复刻黑口滤镜环、双宽幅橡胶变焦/对焦环、居中红框 G 徽标、SMOOTH/TIGHT 阻尼环、
- * SONY 铭文与悬臂式 L 形三脚架脚座。
+ * 8. Sony G Master 望远白炮工程蓝图（FE 100-400mm F4.5-5.6 GM OSS）
+ * 官方真实尺寸：ø93.9 × 205.0mm（长径比 2.18）。筒宽 144、总高 314（精确 2.18）。
  */
 export function SonyGMTelephotoBlueprint({
   focal = "100-400mm",
@@ -1627,12 +1625,12 @@ export function SonyGMTelephotoBlueprint({
   const uid = useId();
   const arrId = `sgm-${uid}`;
   const cx = 148;
-  const frontRibs = cylindricalRibs(cx, 60, 29, 0.475);
-  const rearRibs = cylindricalRibs(cx, 58, 27, 0.475);
+  const frontRibs = cylindricalRibs(cx, 69, 35, 0.475);
+  const rearRibs = cylindricalRibs(cx, 67, 33, 0.475);
 
   return (
     <svg
-      viewBox={showDimensions ? "0 0 318 468" : "58 24 198 416"}
+      viewBox={showDimensions ? "0 0 332 396" : "60 28 214 338"}
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
@@ -1644,84 +1642,82 @@ export function SonyGMTelephotoBlueprint({
 
       {showDimensions && (
         <g stroke="currentColor" strokeWidth="0.55" opacity="0.68">
-          <line x1="84" y1="16" x2="84" y2="38" />
-          <line x1="212" y1="16" x2="212" y2="38" />
-          <line x1="85.5" y1="22" x2="210.5" y2="22" markerStart={`url(#${arrId})`} markerEnd={`url(#${arrId})`} />
+          <line x1="76" y1="16" x2="76" y2="40" />
+          <line x1="220" y1="16" x2="220" y2="40" />
+          <line x1="77.5" y1="22" x2="218.5" y2="22" markerStart={`url(#${arrId})`} markerEnd={`url(#${arrId})`} />
           <text x={cx} y="17.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" fontFamily={CAD_MONO}>
-            ø93.9
+            ø93.9 × 205.0
           </text>
-          <line x1="212" y1="38" x2="288" y2="38" />
-          <line x1="196" y1="422" x2="288" y2="422" />
-          <line x1="280" y1="39.5" x2="280" y2="420.5" markerStart={`url(#${arrId})`} markerEnd={`url(#${arrId})`} />
-          <text x="286" y="230" transform="rotate(90 286 230)" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" fontFamily={CAD_MONO}>
+          <line x1="220" y1="40" x2="306" y2="40" />
+          <line x1="196" y1="354" x2="306" y2="354" />
+          <line x1="298" y1="41.5" x2="298" y2="352.5" markerStart={`url(#${arrId})`} markerEnd={`url(#${arrId})`} />
+          <text x="304" y="197" transform="rotate(90 304 197)" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" fontFamily={CAD_MONO}>
             205.0
           </text>
         </g>
       )}
 
       <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-        {/* 前口黑色金属防撞环 + ø77 滤镜台肩 */}
-        <path d="M 88 38 H 208 L 212 43 V 64 H 84 V 43 Z" strokeWidth="1.35" />
-        <line x1="84" y1="48" x2="212" y2="48" strokeWidth="0.65" opacity="0.7" />
-        <line x1="84" y1="64" x2="212" y2="64" strokeWidth="1.0" />
+        {/* 前口黑色防撞环 */}
+        <path d="M 80 40 H 216 L 220 45 V 62 H 76 V 45 Z" strokeWidth="1.35" />
+        <line x1="76" y1="50" x2="220" y2="50" strokeWidth="0.6" opacity="0.7" />
 
-        {/* 前宽幅橡胶变焦环 */}
-        <rect x="86" y="64" width="124" height="58" strokeWidth="1.2" />
+        {/* 前宽幅变焦橡胶环 */}
+        <rect x="78" y="62" width="140" height="46" strokeWidth="1.2" />
         <g strokeWidth="0.58" opacity="0.82">
           {frontRibs.map((x, i) => (
-            <line key={`f-${i}`} x1={x} y1="67" x2={x} y2="119" />
+            <line key={`f-${i}`} x1={x} y1="65" x2={x} y2="105" />
           ))}
         </g>
 
-        {/* 中部白漆装饰段 + 标志性 G Master 徽标 + 对焦保持键 */}
-        <rect x="86" y="122" width="124" height="36" strokeWidth="1.2" />
-        <rect x="137" y="131" width="22" height="17" rx="3" strokeWidth="1.15" />
-        <text x={cx} y="143.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="11" fontWeight="700" fontFamily={CAD_MONO}>
+        {/* 中部白漆装饰段 + G 徽标 + 对焦保持键 */}
+        <rect x="78" y="108" width="140" height="32" strokeWidth="1.2" />
+        <rect x="137" y="116" width="22" height="16" rx="3" strokeWidth="1.15" />
+        <text x={cx} y="128" textAnchor="middle" fill="currentColor" stroke="none" fontSize="10.5" fontWeight="700" fontFamily={CAD_MONO}>
           G
         </text>
-        <circle cx="101" cy="140" r="4.5" strokeWidth="0.8" />
-        <circle cx="195" cy="140" r="4.5" strokeWidth="0.8" />
+        <circle cx="95" cy="124" r="4.5" strokeWidth="0.8" />
+        <circle cx="201" cy="124" r="4.5" strokeWidth="0.8" />
 
         {/* 后宽幅对焦橡胶环 */}
-        <rect x="88" y="158" width="120" height="72" strokeWidth="1.2" />
+        <rect x="80" y="140" width="136" height="58" strokeWidth="1.2" />
         <g strokeWidth="0.58" opacity="0.82">
           {rearRibs.map((x, i) => (
-            <line key={`r-${i}`} x1={x} y1="161" x2={x} y2="227" />
+            <line key={`r-${i}`} x1={x} y1="143" x2={x} y2="195" />
           ))}
         </g>
 
         {/* SMOOTH / TIGHT 变焦阻尼环 */}
-        <rect x="90" y="230" width="116" height="24" strokeWidth="1.1" />
-        <line x1="90" y1="241" x2="206" y2="241" strokeWidth="0.5" opacity="0.6" />
-        <text x="116" y="250" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.4" fontFamily={CAD_MONO} opacity="0.8">
+        <rect x="82" y="198" width="132" height="20" strokeWidth="1.1" />
+        <text x="114" y="211" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.4" fontFamily={CAD_MONO} opacity="0.8">
           SMOOTH
         </text>
-        <text x="180" y="250" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.4" fontFamily={CAD_MONO} opacity="0.8">
+        <text x="182" y="211" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.4" fontFamily={CAD_MONO} opacity="0.8">
           TIGHT
         </text>
 
         {/* SONY 铭文主筒段 */}
-        <rect x="92" y="254" width="112" height="52" strokeWidth="1.2" />
-        <text x={cx} y="278" textAnchor="middle" fill="currentColor" stroke="none" fontSize="10" fontWeight="600" letterSpacing="0.18em" fontFamily={CAD_MONO}>
+        <rect x="84" y="218" width="128" height="44" strokeWidth="1.2" />
+        <text x={cx} y="238" textAnchor="middle" fill="currentColor" stroke="none" fontSize="9.8" fontWeight="600" letterSpacing="0.18em" fontFamily={CAD_MONO}>
           SONY
         </text>
-        <text x={cx} y="294" textAnchor="middle" fill="currentColor" stroke="none" fontSize="6.4" letterSpacing="0.06em" fontFamily={CAD_MONO} opacity="0.78">
+        <text x={cx} y="253" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.6" letterSpacing="0.04em" fontFamily={CAD_MONO} opacity="0.78">
           FE {focal} {aperture} GM
         </text>
 
-        {/* 标志性右侧 L 形悬臂三脚架脚座（含快拆锁紧旋钮） */}
-        <rect x="92" y="306" width="112" height="28" strokeWidth="1.2" />
+        {/* 三脚架环 + L 形悬臂脚座 */}
+        <rect x="84" y="262" width="128" height="24" strokeWidth="1.2" />
         <path
-          d="M 204 310 H 222 C 228 310, 232 314, 232 320 V 358 H 244 C 248 358, 250 355, 250 350 V 274 H 236 V 326 L 222 332 H 204"
+          d="M 212 266 H 232 C 237 266, 241 270, 241 275 V 304 H 254 C 258 304, 260 301, 260 296 V 230 H 246 V 280 L 232 284 H 212"
           strokeWidth="1.15"
         />
-        <circle cx="222" cy="322" r="3.6" strokeWidth="0.75" />
+        <circle cx="230" cy="275" r="3.4" strokeWidth="0.75" />
 
         {/* 锥形镜尾收口 + E 卡口 */}
-        <path d="M 92 334 L 106 378 H 190 L 204 334" strokeWidth="1.25" />
-        <rect x="106" y="378" width="84" height="26" strokeWidth="1.15" />
-        <circle cx={cx} cy="391" r="2" fill="currentColor" stroke="none" opacity="0.75" />
-        <VerticalMountBase cx={cx} y={404} width={90} />
+        <path d="M 84 286 L 102 320 H 194 L 212 286" strokeWidth="1.25" />
+        <rect x="102" y="320" width="92" height="20" strokeWidth="1.15" />
+        <circle cx={cx} cy="330" r="2" fill="currentColor" stroke="none" opacity="0.75" />
+        <VerticalMountBase cx={cx} y={340} width={96} />
       </g>
     </svg>
   );
@@ -1729,7 +1725,7 @@ export function SonyGMTelephotoBlueprint({
 
 /**
  * 9. Sony 黑筒望远变焦工程蓝图（FE 100-400mm F5.6-8 OSS）
- * 1:1 复刻哑光黑筒、居中对焦保持圆钮、超宽变焦橡胶环、侧置双排切换开关（AF/MF、OSS ON/OFF）与 E-mount 尾环。
+ * 官方真实尺寸：ø78.2 × 164.5mm（长径比 2.10）。筒宽 138、总高 290（精确 2.10）。
  */
 export function SonyBlackTelephotoBlueprint({
   focal = "100-400mm",
@@ -1745,12 +1741,12 @@ export function SonyBlackTelephotoBlueprint({
   const uid = useId();
   const arrId = `sbt-${uid}`;
   const cx = 148;
-  const frontRibs = cylindricalRibs(cx, 54, 27, 0.475);
-  const zoomRibs = cylindricalRibs(cx, 55, 29, 0.475);
+  const frontRibs = cylindricalRibs(cx, 66, 33, 0.475);
+  const zoomRibs = cylindricalRibs(cx, 67, 35, 0.475);
 
   return (
     <svg
-      viewBox={showDimensions ? "0 0 304 452" : "70 28 156 402"}
+      viewBox={showDimensions ? "0 0 304 374" : "64 28 168 318"}
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
@@ -1762,71 +1758,70 @@ export function SonyBlackTelephotoBlueprint({
 
       {showDimensions && (
         <g stroke="currentColor" strokeWidth="0.55" opacity="0.68">
-          <line x1="90" y1="18" x2="90" y2="40" />
-          <line x1="206" y1="18" x2="206" y2="40" />
-          <line x1="91.5" y1="24" x2="204.5" y2="24" markerStart={`url(#${arrId})`} markerEnd={`url(#${arrId})`} />
-          <text x={cx} y="19.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" fontFamily={CAD_MONO}>
-            ø86.0
+          <line x1="79" y1="16" x2="79" y2="40" />
+          <line x1="217" y1="16" x2="217" y2="40" />
+          <line x1="80.5" y1="22" x2="215.5" y2="22" markerStart={`url(#${arrId})`} markerEnd={`url(#${arrId})`} />
+          <text x={cx} y="17.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" fontFamily={CAD_MONO}>
+            ø78.2 × 164.5
           </text>
         </g>
       )}
 
       <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-        {/* 前口端面 */}
-        <path d="M 94 40 H 202 L 205 46 V 58 H 91 V 46 Z" strokeWidth="1.3" />
+        <path d="M 84 40 H 212 L 216 46 V 56 H 80 V 46 Z" strokeWidth="1.3" />
         {/* 前宽对焦环 */}
-        <rect x="91" y="58" width="114" height="58" strokeWidth="1.2" />
-        <g strokeWidth="0.55" opacity="0.82">
+        <rect x="80" y="56" width="136" height="44" strokeWidth="1.2" />
+        <g strokeWidth="0.56" opacity="0.82">
           {frontRibs.map((x, i) => (
-            <line key={`f-${i}`} x1={x} y1="61" x2={x} y2="113" />
+            <line key={`f-${i}`} x1={x} y1="59" x2={x} y2="97" />
           ))}
         </g>
 
         {/* 居中对焦保持圆钮段 */}
-        <rect x="91" y="116" width="114" height="44" strokeWidth="1.2" />
-        <circle cx={cx} cy="138" r="10.5" strokeWidth="1.05" />
-        <circle cx={cx} cy="138" r="7.2" strokeWidth="0.65" opacity="0.75" />
+        <rect x="80" y="100" width="136" height="34" strokeWidth="1.2" />
+        <circle cx={cx} cy="117" r="9.5" strokeWidth="1.05" />
+        <circle cx={cx} cy="117" r="6.4" strokeWidth="0.65" opacity="0.75" />
 
         {/* 超宽主变焦橡胶环 */}
-        <rect x="90" y="160" width="116" height="96" strokeWidth="1.25" />
+        <rect x="79" y="134" width="138" height="76" strokeWidth="1.25" />
         <g strokeWidth="0.58" opacity="0.84">
           {zoomRibs.map((x, i) => (
-            <line key={`z-${i}`} x1={x} y1="163" x2={x} y2="253" />
+            <line key={`z-${i}`} x1={x} y1="137" x2={x} y2="207" />
           ))}
         </g>
 
         {/* 焦段刻环 100 200 300 400 */}
-        <rect x="92" y="256" width="112" height="18" strokeWidth="1.05" />
-        <g fill="currentColor" stroke="none" fontSize="6.4" fontFamily={CAD_MONO} textAnchor="middle">
-          <text x="110" y="268">100</text>
-          <text x="135" y="268">200</text>
-          <text x="161" y="268">300</text>
-          <text x="186" y="268">400</text>
+        <rect x="81" y="210" width="134" height="16" strokeWidth="1.05" />
+        <g fill="currentColor" stroke="none" fontSize="6.2" fontFamily={CAD_MONO} textAnchor="middle">
+          <text x="104" y="221">100</text>
+          <text x="133" y="221">200</text>
+          <text x="163" y="221">300</text>
+          <text x="192" y="221">400</text>
         </g>
 
         {/* 双排控制开关板：AF/MF + OSS ON/OFF */}
-        <rect x="92" y="274" width="112" height="72" strokeWidth="1.2" />
-        <text x={cx} y="286" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.2" fontFamily={CAD_MONO} opacity="0.72">
+        <rect x="81" y="226" width="134" height="54" strokeWidth="1.2" />
+        <text x={cx} y="236" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.0" fontFamily={CAD_MONO} opacity="0.72">
           ∞-3m · FULL
         </text>
-        <rect x="130" y="291" width="36" height="11" rx="2" strokeWidth="0.9" />
-        <rect x="132" y="293" width="12" height="7" rx="1" strokeWidth="0.75" />
-        <text x="122" y="299" textAnchor="end" fill="currentColor" stroke="none" fontSize="5.6" fontFamily={CAD_MONO}>AF</text>
-        <text x="174" y="299" textAnchor="start" fill="currentColor" stroke="none" fontSize="5.6" fontFamily={CAD_MONO}>MF</text>
+        <rect x="130" y="239" width="36" height="10" rx="2" strokeWidth="0.9" />
+        <rect x="132" y="241" width="12" height="6" rx="1" strokeWidth="0.75" />
+        <text x="122" y="247" textAnchor="end" fill="currentColor" stroke="none" fontSize="5.4" fontFamily={CAD_MONO}>AF</text>
+        <text x="174" y="247" textAnchor="start" fill="currentColor" stroke="none" fontSize="5.4" fontFamily={CAD_MONO}>MF</text>
 
-        <text x={cx} y="317" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.8" fontFamily={CAD_MONO}>OSS</text>
-        <rect x="130" y="321" width="36" height="11" rx="2" strokeWidth="0.9" />
-        <rect x="132" y="323" width="12" height="7" rx="1" strokeWidth="0.75" />
-        <text x="122" y="329" textAnchor="end" fill="currentColor" stroke="none" fontSize="5.4" fontFamily={CAD_MONO}>ON</text>
-        <text x="174" y="329" textAnchor="start" fill="currentColor" stroke="none" fontSize="5.4" fontFamily={CAD_MONO}>OFF</text>
+        <text x={cx} y="261" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.4" fontFamily={CAD_MONO}>OSS</text>
+        <rect x="130" y="264" width="36" height="10" rx="2" strokeWidth="0.9" />
+        <rect x="132" y="266" width="12" height="6" rx="1" strokeWidth="0.75" />
+        <text x="122" y="272" textAnchor="end" fill="currentColor" stroke="none" fontSize="5.2" fontFamily={CAD_MONO}>ON</text>
+        <text x="174" y="272" textAnchor="start" fill="currentColor" stroke="none" fontSize="5.2" fontFamily={CAD_MONO}>OFF</text>
 
         {/* 斜收镜尾 + E-mount 铭文 */}
-        <path d="M 92 346 L 106 374 H 190 L 204 346" strokeWidth="1.2" />
-        <rect x="106" y="374" width="84" height="30" strokeWidth="1.15" />
-        <text x={cx} y="392" textAnchor="middle" fill="currentColor" stroke="none" fontSize="6.4" letterSpacing="0.08em" fontFamily={CAD_MONO} opacity="0.78">
+        <path d="M 81 280 L 98 298 H 198 L 215 280" strokeWidth="1.2" />
+        <rect x="98" y="298" width="100" height="18" strokeWidth="1.15" />
+        <text x={cx} y="310" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.2" letterSpacing="0.04em" fontFamily={CAD_MONO} opacity="0.78">
           E-mount · {focal} {aperture}
         </text>
-        <VerticalMountBase cx={cx} y={404} width={90} />
+        <VerticalMountBase cx={cx} y={316} width={96} />
       </g>
     </svg>
   );
@@ -1834,7 +1829,7 @@ export function SonyBlackTelephotoBlueprint({
 
 /**
  * 10. Fujifilm GF 45-100mm F4 R LM OIS WR 中画幅变焦工程蓝图
- * 1:1 复刻宽大中画幅变焦滚花环、C A 32..4 光圈刻度环、侧置 OIS OFF/ON 开关与 GF FUJINON 徽标。
+ * 官方真实尺寸：ø93.0 × 144.5mm（长径比 1.55）。筒宽 160、总高 248（精确 1.55）。
  */
 export function FujinonGFZoomBlueprint({
   focal = "45-100mm",
@@ -1850,13 +1845,13 @@ export function FujinonGFZoomBlueprint({
   const uid = useId();
   const arrId = `fgz-${uid}`;
   const cx = 148;
-  const focusRibs = cylindricalRibs(cx, 58, 29, 0.475);
-  const zoomRibs = cylindricalRibs(cx, 62, 33, 0.475);
-  const apRibs = cylindricalRibs(cx, 56, 29, 0.475);
+  const focusRibs = cylindricalRibs(cx, 74, 37, 0.475);
+  const zoomRibs = cylindricalRibs(cx, 78, 39, 0.475);
+  const apRibs = cylindricalRibs(cx, 71, 35, 0.475);
 
   return (
     <svg
-      viewBox={showDimensions ? "0 0 308 432" : "66 26 164 384"}
+      viewBox={showDimensions ? "0 0 308 326" : "56 28 184 274"}
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
@@ -1868,75 +1863,75 @@ export function FujinonGFZoomBlueprint({
 
       {showDimensions && (
         <g stroke="currentColor" strokeWidth="0.55" opacity="0.68">
-          <line x1="84" y1="16" x2="84" y2="40" />
-          <line x1="212" y1="16" x2="212" y2="40" />
-          <line x1="85.5" y1="22" x2="210.5" y2="22" markerStart={`url(#${arrId})`} markerEnd={`url(#${arrId})`} />
+          <line x1="68" y1="16" x2="68" y2="40" />
+          <line x1="228" y1="16" x2="228" y2="40" />
+          <line x1="69.5" y1="22" x2="226.5" y2="22" markerStart={`url(#${arrId})`} markerEnd={`url(#${arrId})`} />
           <text x={cx} y="17.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" fontFamily={CAD_MONO}>
-            ø93.0 · ø82
+            ø93.0 × 144.5 · ø82
           </text>
         </g>
       )}
 
       <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-        {/* 前口粗壮中画幅镜筒 */}
-        <path d="M 88 40 H 208 L 212 48 V 68 H 84 V 48 Z" strokeWidth="1.35" />
-        <text x={cx} y="59" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.8" letterSpacing="0.08em" fontFamily={CAD_MONO} opacity="0.78">
-          FUJINON GF {focal} {aperture} R LM OIS WR
+        {/* 前口中画幅镜筒 */}
+        <path d="M 74 40 H 222 L 228 48 V 62 H 68 V 48 Z" strokeWidth="1.35" />
+        <text x={cx} y="56" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.4" letterSpacing="0.06em" fontFamily={CAD_MONO} opacity="0.8">
+          FUJINON GF {focal} {aperture} R LM OIS
         </text>
 
         {/* 前对焦环 */}
-        <rect x="86" y="68" width="124" height="36" strokeWidth="1.15" />
+        <rect x="70" y="62" width="156" height="26" strokeWidth="1.15" />
         <g strokeWidth="0.55" opacity="0.82">
           {focusRibs.map((x, i) => (
-            <line key={`f-${i}`} x1={x} y1="71" x2={x} y2="101" />
+            <line key={`f-${i}`} x1={x} y1="65" x2={x} y2="85" />
           ))}
         </g>
 
         {/* 超大中画幅变焦橡胶环 */}
-        <rect x="84" y="110" width="128" height="92" strokeWidth="1.25" />
+        <rect x="68" y="92" width="160" height="62" strokeWidth="1.25" />
         <g strokeWidth="0.58" opacity="0.85">
           {zoomRibs.map((x, i) => (
-            <line key={`z-${i}`} x1={x} y1="113" x2={x} y2="199" />
+            <line key={`z-${i}`} x1={x} y1="95" x2={x} y2="151" />
           ))}
         </g>
 
         {/* 焦段刻环 45 60 80 100 */}
-        <rect x="88" y="202" width="120" height="20" strokeWidth="1.1" />
-        <g fill="currentColor" stroke="none" fontSize="6.6" fontFamily={CAD_MONO} textAnchor="middle">
-          <text x="112" y="215">45</text>
-          <text x="136" y="215">60</text>
-          <text x="160" y="215">80</text>
-          <text x="184" y="215">100</text>
+        <rect x="74" y="154" width="148" height="16" strokeWidth="1.1" />
+        <g fill="currentColor" stroke="none" fontSize="6.4" fontFamily={CAD_MONO} textAnchor="middle">
+          <text x="104" y="165">45</text>
+          <text x="133" y="165">60</text>
+          <text x="163" y="165">80</text>
+          <text x="192" y="165">100</text>
         </g>
 
-        {/* 富士标志性机械光圈环（C A 32 22 16 11 8 5.6 4） */}
-        <rect x="90" y="222" width="116" height="34" strokeWidth="1.15" />
+        {/* 机械光圈环（C A 32 16 8 5.6 4） */}
+        <rect x="76" y="170" width="144" height="28" strokeWidth="1.15" />
         <g fill="currentColor" stroke="none" fontSize="6" fontFamily={CAD_MONO} textAnchor="middle">
-          <text x="104" y="234">C</text>
-          <text x="118" y="234">A</text>
-          <text x="133" y="234">32</text>
-          <text x="148" y="234">16</text>
-          <text x="164" y="234">8</text>
-          <text x="178" y="234">5.6</text>
-          <text x="192" y="234">4</text>
+          <text x="94" y="180">C</text>
+          <text x="111" y="180">A</text>
+          <text x="129" y="180">32</text>
+          <text x="148" y="180">16</text>
+          <text x="166" y="180">8</text>
+          <text x="184" y="180">5.6</text>
+          <text x="202" y="180">4</text>
         </g>
         <g strokeWidth="0.52" opacity="0.78">
           {apRibs.map((x, i) => (
-            <line key={`a-${i}`} x1={x} y1="239" x2={x} y2="254" />
+            <line key={`a-${i}`} x1={x} y1="184" x2={x} y2="196" />
           ))}
         </g>
 
-        {/* 镜尾 OIS 拨动开关 + GF FUJINON 铭牌 */}
-        <rect x="92" y="256" width="112" height="82" strokeWidth="1.2" />
-        <rect x="114" y="274" width="32" height="18" rx="3" strokeWidth="0.85" />
-        <text x="130" y="281.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5" fontFamily={CAD_MONO}>OIS</text>
-        <rect x="122" y="284" width="16" height="5.5" rx="1" strokeWidth="0.7" />
-        <rect x="162" y="274" width="26" height="16" rx="2" strokeWidth="0.9" />
-        <text x="175" y="283" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7" fontWeight="600" fontFamily={CAD_MONO}>GF</text>
-        <text x="175" y="288.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="3.8" fontFamily={CAD_MONO}>FUJINON</text>
+        {/* 镜尾 OIS 开关 + GF FUJINON 徽标 */}
+        <rect x="78" y="198" width="140" height="50" strokeWidth="1.2" />
+        <rect x="96" y="210" width="36" height="18" rx="3" strokeWidth="0.85" />
+        <text x="114" y="217.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5" fontFamily={CAD_MONO}>OIS</text>
+        <rect x="106" y="220" width="16" height="5.5" rx="1" strokeWidth="0.7" />
+        <rect x="168" y="210" width="28" height="17" rx="2" strokeWidth="0.9" />
+        <text x="182" y="219.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7" fontWeight="600" fontFamily={CAD_MONO}>GF</text>
+        <text x="182" y="225" textAnchor="middle" fill="currentColor" stroke="none" fontSize="3.8" fontFamily={CAD_MONO}>FUJINON</text>
 
-        <path d="M 92 338 L 104 378 H 192 L 204 338" strokeWidth="1.25" />
-        <VerticalMountBase cx={cx} y={378} width={104} />
+        <path d="M 78 248 L 94 274 H 202 L 218 248" strokeWidth="1.25" />
+        <VerticalMountBase cx={cx} y={274} width={110} />
       </g>
     </svg>
   );
@@ -1944,7 +1939,7 @@ export function FujinonGFZoomBlueprint({
 
 /**
  * 11. Fujifilm GF 80mm F1.7 R WR 中画幅大光圈人像定焦蓝图
- * 1:1 复刻粗壮 ø77 大口径桶身、高密度直纹对焦环、A 22..1.7 光圈环与 GF 徽标。
+ * 官方真实尺寸：ø94.7 × 99.2mm（长径比 1.05，含卡口约 1.18，实拍敦实粗胖）。筒宽 172、总高 202（精确 1.17）。
  */
 export function FujinonGFPrimeBlueprint({
   focal = "80mm",
@@ -1960,12 +1955,12 @@ export function FujinonGFPrimeBlueprint({
   const uid = useId();
   const arrId = `fgp-${uid}`;
   const cx = 148;
-  const focusRibs = cylindricalRibs(cx, 66, 35, 0.475);
-  const apRibs = cylindricalRibs(cx, 60, 31, 0.475);
+  const focusRibs = cylindricalRibs(cx, 83, 41, 0.475);
+  const apRibs = cylindricalRibs(cx, 76, 37, 0.475);
 
   return (
     <svg
-      viewBox={showDimensions ? "0 0 308 356" : "60 30 176 306"}
+      viewBox={showDimensions ? "0 0 308 282" : "50 28 196 228"}
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
@@ -1977,57 +1972,57 @@ export function FujinonGFPrimeBlueprint({
 
       {showDimensions && (
         <g stroke="currentColor" strokeWidth="0.55" opacity="0.68">
-          <line x1="78" y1="18" x2="78" y2="42" />
-          <line x1="218" y1="18" x2="218" y2="42" />
-          <line x1="79.5" y1="24" x2="216.5" y2="24" markerStart={`url(#${arrId})`} markerEnd={`url(#${arrId})`} />
-          <text x={cx} y="19.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" fontFamily={CAD_MONO}>
-            ø94.7 · ø77
+          <line x1="62" y1="16" x2="62" y2="42" />
+          <line x1="234" y1="16" x2="234" y2="42" />
+          <line x1="63.5" y1="22" x2="232.5" y2="22" markerStart={`url(#${arrId})`} markerEnd={`url(#${arrId})`} />
+          <text x={cx} y="17.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" fontFamily={CAD_MONO}>
+            ø94.7 × 99.2 · ø77
           </text>
         </g>
       )}
 
       <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-        {/* 前镜筒斜角台肩 */}
-        <path d="M 86 42 H 210 L 218 56 V 70 H 78 V 56 Z" strokeWidth="1.35" />
-        <text x={cx} y="62" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.8" letterSpacing="0.08em" fontFamily={CAD_MONO} opacity="0.8">
+        {/* 粗壮大口径前镜肩 */}
+        <path d="M 72 42 H 224 L 234 56 V 68 H 62 V 56 Z" strokeWidth="1.35" />
+        <text x={cx} y="60" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.6" letterSpacing="0.06em" fontFamily={CAD_MONO} opacity="0.82">
           FUJINON GF {focal} {aperture} R WR ø77
         </text>
 
-        {/* 超宽直纹金属感对焦环 */}
-        <rect x="78" y="70" width="140" height="94" strokeWidth="1.25" />
+        {/* 超宽直纹对焦环 */}
+        <rect x="62" y="68" width="172" height="68" strokeWidth="1.25" />
         <g strokeWidth="0.58" opacity="0.86">
           {focusRibs.map((x, i) => (
-            <line key={`f-${i}`} x1={x} y1="73" x2={x} y2="161" />
+            <line key={`f-${i}`} x1={x} y1="71" x2={x} y2="133" />
           ))}
         </g>
 
         {/* 凹槽过渡 + A 22..1.7 机械光圈环 */}
-        <path d="M 78 164 L 84 178 H 212 L 218 164" strokeWidth="1.15" />
-        <rect x="84" y="178" width="128" height="44" strokeWidth="1.2" />
+        <path d="M 62 136 L 70 148 H 226 L 234 136" strokeWidth="1.15" />
+        <rect x="70" y="148" width="156" height="34" strokeWidth="1.2" />
         <g fill="currentColor" stroke="none" fontSize="6.4" fontFamily={CAD_MONO} textAnchor="middle">
-          <text x="98" y="193">A</text>
-          <text x="114" y="193">16</text>
-          <text x="130" y="193">11</text>
-          <text x="146" y="193">5.6</text>
-          <text x="163" y="193">4</text>
-          <text x="179" y="193">2.8</text>
-          <text x="196" y="193">1.7</text>
+          <text x="86" y="160">A</text>
+          <text x="106" y="160">16</text>
+          <text x="126" y="160">11</text>
+          <text x="148" y="160">5.6</text>
+          <text x="169" y="160">4</text>
+          <text x="189" y="160">2.8</text>
+          <text x="210" y="160">1.7</text>
         </g>
         <g strokeWidth="0.54" opacity="0.78">
           {apRibs.map((x, i) => (
-            <line key={`a-${i}`} x1={x} y1="199" x2={x} y2="219" />
+            <line key={`a-${i}`} x1={x} y1="165" x2={x} y2="180" />
           ))}
         </g>
 
-        {/* 收腰下筒 + GF FUJINON 徽标 + 80 焦段刻字 */}
-        <path d="M 84 222 L 96 294 H 200 L 212 222" strokeWidth="1.25" />
-        <rect x="108" y="242" width="26" height="17" rx="2" strokeWidth="0.95" />
-        <text x="121" y="251.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" fontWeight="600" fontFamily={CAD_MONO}>GF</text>
-        <text x="121" y="257" textAnchor="middle" fill="currentColor" stroke="none" fontSize="3.8" fontFamily={CAD_MONO}>FUJINON</text>
-        <text x={cx} y="284" textAnchor="middle" fill="currentColor" stroke="none" fontSize="8.5" fontFamily={CAD_MONO}>
+        {/* 紧凑下筒 + GF 铭牌 + 80 刻字 */}
+        <path d="M 70 182 L 88 230 H 208 L 226 182" strokeWidth="1.25" />
+        <rect x="94" y="196" width="28" height="17" rx="2" strokeWidth="0.95" />
+        <text x="108" y="205.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" fontWeight="600" fontFamily={CAD_MONO}>GF</text>
+        <text x="108" y="211" textAnchor="middle" fill="currentColor" stroke="none" fontSize="3.8" fontFamily={CAD_MONO}>FUJINON</text>
+        <text x={cx} y="220" textAnchor="middle" fill="currentColor" stroke="none" fontSize="8.2" fontFamily={CAD_MONO}>
           {focal.replace(/mm$/i, "")}
         </text>
-        <VerticalMountBase cx={cx} y={294} width={104} />
+        <VerticalMountBase cx={cx} y={230} width={112} />
       </g>
     </svg>
   );
@@ -2035,7 +2030,7 @@ export function FujinonGFPrimeBlueprint({
 
 /**
  * 12. 铭匠 TTArtisan AF 35mm F1.8 II 紧凑自动定焦工程蓝图
- * 1:1 复刻极简平顶柱体、上半部直纹对焦环、居中 AF 1.8/35 激光刻字与短锥形金属卡口。
+ * 官方真实尺寸：ø60.0 × 49.0mm（长径比 0.82，含卡口 0.90 —— 宽大于高的小巧柱体！）。筒宽 156、总高 140（精确 0.90）。
  */
 export function TTArtisanCompactAFBlueprint({
   focal = "35",
@@ -2051,13 +2046,13 @@ export function TTArtisanCompactAFBlueprint({
   const uid = useId();
   const arrId = `tta-${uid}`;
   const cx = 148;
-  const ribs = cylindricalRibs(cx, 56, 33, 0.475);
+  const ribs = cylindricalRibs(cx, 75, 41, 0.475);
   const cleanFocal = focal.replace(/mm$/i, "").trim() || "35";
   const cleanAp = aperture.replace(/^[fFtT]\/?/, "").replace(/^1:/, "").trim() || "1.8";
 
   return (
     <svg
-      viewBox={showDimensions ? "0 0 296 300" : "70 36 156 244"}
+      viewBox={showDimensions ? "0 0 296 226" : "58 34 180 166"}
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
@@ -2069,37 +2064,37 @@ export function TTArtisanCompactAFBlueprint({
 
       {showDimensions && (
         <g stroke="currentColor" strokeWidth="0.55" opacity="0.68">
-          <line x1="88" y1="24" x2="88" y2="54" />
-          <line x1="208" y1="24" x2="208" y2="54" />
-          <line x1="89.5" y1="30" x2="206.5" y2="30" markerStart={`url(#${arrId})`} markerEnd={`url(#${arrId})`} />
-          <text x={cx} y="25.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" fontFamily={CAD_MONO}>
-            ø60.0 · ø52
+          <line x1="70" y1="20" x2="70" y2="54" />
+          <line x1="226" y1="20" x2="226" y2="54" />
+          <line x1="71.5" y1="26" x2="224.5" y2="26" markerStart={`url(#${arrId})`} markerEnd={`url(#${arrId})`} />
+          <text x={cx} y="21.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" fontFamily={CAD_MONO}>
+            ø60.0 × 49.0 · ø52
           </text>
         </g>
       )}
 
       <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-        {/* 平顶遮光罩卡扣唇边 */}
-        <rect x="98" y="48" width="100" height="8" rx="1.5" strokeWidth="1.15" />
-        <path d="M 92 56 H 204 L 208 62 V 74 H 88 V 62 Z" strokeWidth="1.25" />
+        {/* 平顶卡口唇边 */}
+        <rect x="82" y="46" width="132" height="7" rx="1.5" strokeWidth="1.15" />
+        <path d="M 74 53 H 222 L 226 59 V 68 H 70 V 59 Z" strokeWidth="1.25" />
 
         {/* 上半部高密度直纹金属对焦环 */}
-        <rect x="88" y="74" width="120" height="66" strokeWidth="1.25" />
+        <rect x="70" y="68" width="156" height="44" strokeWidth="1.25" />
         <g strokeWidth="0.55" opacity="0.86">
           {ribs.map((x, i) => (
-            <line key={`t-${i}`} x1={x} y1="77" x2={x} y2="137" />
+            <line key={`t-${i}`} x1={x} y1="71" x2={x} y2="109" />
           ))}
         </g>
 
-        {/* 光洁下桶身 + 居中 AF 1.8/35 刻字 + 竖直对位刻线 */}
-        <path d="M 88 140 H 208 V 196 L 194 236 H 102 L 88 196 Z" strokeWidth="1.3" />
-        <text x={cx} y="176" textAnchor="middle" fill="currentColor" stroke="none" fontSize="9.2" letterSpacing="0.08em" fontFamily={CAD_MONO}>
+        {/* 光洁下桶身 + 居中 AF 1.8/35 刻字 + 短锥收口 */}
+        <path d="M 70 112 H 226 V 146 L 210 172 H 86 L 70 146 Z" strokeWidth="1.3" />
+        <text x={cx} y="135" textAnchor="middle" fill="currentColor" stroke="none" fontSize="9.2" letterSpacing="0.08em" fontFamily={CAD_MONO}>
           AF {cleanAp}/{cleanFocal}
         </text>
-        <line x1={cx} y1="208" x2={cx} y2="220" strokeWidth="1.15" />
-        <line x1="94" y1="196" x2="202" y2="196" strokeWidth="0.5" opacity="0.45" />
+        <line x1={cx} y1="154" x2={cx} y2="164" strokeWidth="1.15" />
+        <line x1="76" y1="146" x2="220" y2="146" strokeWidth="0.5" opacity="0.45" />
 
-        <VerticalMountBase cx={cx} y={236} width={92} />
+        <VerticalMountBase cx={cx} y={172} width={104} />
       </g>
     </svg>
   );
@@ -2107,7 +2102,7 @@ export function TTArtisanCompactAFBlueprint({
 
 /**
  * 13. Minolta AF Zoom 100-300mm 经典胶片时代望远镜头蓝图
- * 1:1 复刻矩形对焦距离窗、经典太阳纹 MINOLTA 徽标、椭圆形对焦锁定键与标志性粗宽防滑变焦胶环。
+ * 官方真实尺寸：ø73.5 × 101.5mm（长径比 1.38，含卡口 1.48）。筒宽 148、总高 218（精确 1.47）。
  */
 export function MinoltaVintageZoomBlueprint({
   focal = "100-300mm",
@@ -2123,11 +2118,11 @@ export function MinoltaVintageZoomBlueprint({
   const uid = useId();
   const arrId = `mnl-${uid}`;
   const cx = 148;
-  const wideGrooves = cylindricalRibs(cx, 54, 15, 0.45);
+  const wideGrooves = cylindricalRibs(cx, 71, 19, 0.455);
 
   return (
     <svg
-      viewBox={showDimensions ? "0 0 302 426" : "70 28 156 376"}
+      viewBox={showDimensions ? "0 0 302 296" : "60 28 176 244"}
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
@@ -2139,75 +2134,71 @@ export function MinoltaVintageZoomBlueprint({
 
       {showDimensions && (
         <g stroke="currentColor" strokeWidth="0.55" opacity="0.68">
-          <line x1="90" y1="18" x2="90" y2="42" />
-          <line x1="206" y1="18" x2="206" y2="42" />
-          <line x1="91.5" y1="24" x2="204.5" y2="24" markerStart={`url(#${arrId})`} markerEnd={`url(#${arrId})`} />
-          <text x={cx} y="19.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" fontFamily={CAD_MONO}>
-            ø73.5 · ø55
+          <line x1="74" y1="16" x2="74" y2="42" />
+          <line x1="222" y1="16" x2="222" y2="42" />
+          <line x1="75.5" y1="22" x2="220.5" y2="22" markerStart={`url(#${arrId})`} markerEnd={`url(#${arrId})`} />
+          <text x={cx} y="17.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" fontFamily={CAD_MONO}>
+            ø73.5 × 101.5 · ø55
           </text>
         </g>
       )}
 
       <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-        {/* 经典前端窄对焦环 */}
-        <path d="M 96 42 H 200 L 204 48 V 74 H 92 V 48 Z" strokeWidth="1.3" />
-        <line x1="92" y1="54" x2="204" y2="54" strokeWidth="0.65" opacity="0.7" />
-        <line x1="92" y1="68" x2="204" y2="68" strokeWidth="0.6" opacity="0.6" />
+        {/* 前端窄对焦环 */}
+        <path d="M 80 42 H 216 L 220 48 V 66 H 76 V 48 Z" strokeWidth="1.3" />
+        <line x1="76" y1="54" x2="220" y2="54" strokeWidth="0.6" opacity="0.7" />
 
-        {/* 矩形透明对焦距离窗 + MINOLTA 旭日徽标 + 椭圆形对焦保持键 */}
-        <rect x="92" y="74" width="112" height="92" strokeWidth="1.2" />
-        {/* 距离窗 */}
-        <rect x="116" y="84" width="64" height="22" rx="3" strokeWidth="1.05" />
-        <line x1="118" y1="95" x2="178" y2="95" strokeWidth="0.5" opacity="0.65" />
-        <text x="128" y="92" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.4" fontFamily={CAD_MONO}>1.5</text>
-        <text x="148" y="92" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.4" fontFamily={CAD_MONO}>5</text>
-        <text x="168" y="92" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.8" fontFamily={CAD_MONO}>∞</text>
-        <text x="148" y="103" textAnchor="middle" fill="currentColor" stroke="none" fontSize="4.6" fontFamily={CAD_MONO} opacity="0.72">m / ft</text>
+        {/* 对焦距离窗 + MINOLTA 旭日徽标 + 椭圆形对焦保持键 */}
+        <rect x="76" y="66" width="144" height="62" strokeWidth="1.2" />
+        <rect x="112" y="72" width="72" height="18" rx="3" strokeWidth="1.05" />
+        <line x1="114" y1="81" x2="182" y2="81" strokeWidth="0.48" opacity="0.65" />
+        <text x="124" y="79" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.2" fontFamily={CAD_MONO}>1.5</text>
+        <text x="148" y="79" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.2" fontFamily={CAD_MONO}>5</text>
+        <text x="172" y="79" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.6" fontFamily={CAD_MONO}>∞</text>
+        <text x="148" y="88" textAnchor="middle" fill="currentColor" stroke="none" fontSize="4.4" fontFamily={CAD_MONO} opacity="0.72">m / ft</text>
 
         {/* Minolta 旭日条纹徽标 */}
-        <circle cx="122" cy="134" r="9.5" strokeWidth="0.9" />
-        <line x1="113" y1="131" x2="131" y2="131" strokeWidth="0.65" />
-        <line x1="113" y1="134.5" x2="131" y2="134.5" strokeWidth="0.65" />
-        <line x1="114" y1="138" x2="130" y2="138" strokeWidth="0.65" />
-        <text x="122" y="152" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.8" letterSpacing="0.14em" fontFamily={CAD_MONO}>
+        <circle cx="112" cy="107" r="8.5" strokeWidth="0.9" />
+        <line x1="104" y1="104.5" x2="120" y2="104.5" strokeWidth="0.6" />
+        <line x1="104" y1="107.5" x2="120" y2="107.5" strokeWidth="0.6" />
+        <line x1="105" y1="110.5" x2="119" y2="110.5" strokeWidth="0.6" />
+        <text x="112" y="123" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.6" letterSpacing="0.14em" fontFamily={CAD_MONO}>
           MINOLTA
         </text>
-        {/* 右侧椭圆锁定键 */}
-        <rect x="162" y="128" width="18" height="12" rx="6" strokeWidth="0.95" />
-        <circle cx="171" cy="134" r="2.2" strokeWidth="0.6" />
+        <rect x="172" y="102" width="20" height="12" rx="6" strokeWidth="0.95" />
+        <circle cx="182" cy="108" r="2.2" strokeWidth="0.6" />
 
-        {/* 标志性粗棱橡胶变焦环 */}
-        <rect x="90" y="166" width="116" height="118" strokeWidth="1.25" />
+        {/* 粗棱橡胶变焦环 */}
+        <rect x="74" y="128" width="148" height="72" strokeWidth="1.25" />
         <g strokeWidth="1.05" opacity="0.8">
           {wideGrooves.map((x, i) => (
-            <line key={`m-${i}`} x1={x} y1="170" x2={x} y2="280" />
+            <line key={`m-${i}`} x1={x} y1="131" x2={x} y2="197" />
           ))}
         </g>
 
         {/* 焦段刻环 100 135 200 300 */}
-        <rect x="92" y="284" width="112" height="22" strokeWidth="1.1" />
-        <g fill="currentColor" stroke="none" fontSize="6.4" fontFamily={CAD_MONO} textAnchor="middle">
-          <text x="110" y="298">100</text>
-          <text x="135" y="298">135</text>
-          <text x="161" y="298">200</text>
-          <text x="186" y="298">300</text>
+        <rect x="76" y="200" width="144" height="16" strokeWidth="1.1" />
+        <g fill="currentColor" stroke="none" fontSize="6.2" fontFamily={CAD_MONO} textAnchor="middle">
+          <text x="102" y="211">100</text>
+          <text x="132" y="211">135</text>
+          <text x="164" y="211">200</text>
+          <text x="194" y="211">300</text>
         </g>
 
-        {/* A-mount 后座 */}
-        <path d="M 92 306 L 102 364 H 194 L 204 306" strokeWidth="1.2" />
-        <text x={cx} y="340" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.6" fontFamily={CAD_MONO} opacity="0.72">
+        <path d="M 76 216 L 92 246 H 204 L 220 216" strokeWidth="1.2" />
+        <text x={cx} y="233" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.4" fontFamily={CAD_MONO} opacity="0.76">
           AF {focal} 1:{aperture}
         </text>
-        <circle cx={cx} cy="354" r="2.4" fill="currentColor" stroke="none" opacity="0.82" />
-        <VerticalMountBase cx={cx} y={364} width={92} />
+        <circle cx={cx} cy="241" r="2.2" fill="currentColor" stroke="none" opacity="0.82" />
+        <VerticalMountBase cx={cx} y={246} width={104} />
       </g>
     </svg>
   );
 }
 
 /**
- * 14. NiSi Athena Prime 电影定焦蓝图（35mm T1.9 等）
- * 复刻统一 ø80 电影前口、双排 0.8-mod 对焦/光圈齿轮、300° 对焦标尺与标志性后置 Drop-in 插入式滤镜槽。
+ * 14. NiSi Athena Prime 电影定焦蓝图（35mm T1.9）
+ * 官方真实尺寸：ø80.0 × 81.3mm（长径比 1.02，含卡口 1.12 —— 极其紧凑方正的电影定焦！）。筒宽 160、总高 180（精确 1.12）。
  */
 export function NiSiAthenaCineBlueprint({
   focal = "35mm",
@@ -2223,12 +2214,12 @@ export function NiSiAthenaCineBlueprint({
   const uid = useId();
   const arrId = `nsa-${uid}`;
   const cx = 148;
-  const focusGears = cylindricalGearTeeth(cx, 58, 29, 0.02);
-  const irisGears = cylindricalGearTeeth(cx, 55, 27, 0.02);
+  const focusGears = cylindricalGearTeeth(cx, 78, 37, 0.018);
+  const irisGears = cylindricalGearTeeth(cx, 74, 35, 0.018);
 
   return (
     <svg
-      viewBox={showDimensions ? "0 0 308 416" : "68 26 168 368"}
+      viewBox={showDimensions ? "0 0 308 260" : "56 28 188 206"}
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
@@ -2240,86 +2231,80 @@ export function NiSiAthenaCineBlueprint({
 
       {showDimensions && (
         <g stroke="currentColor" strokeWidth="0.55" opacity="0.68">
-          <line x1="88" y1="16" x2="88" y2="40" />
-          <line x1="208" y1="16" x2="208" y2="40" />
-          <line x1="89.5" y1="22" x2="206.5" y2="22" markerStart={`url(#${arrId})`} markerEnd={`url(#${arrId})`} />
+          <line x1="68" y1="16" x2="68" y2="40" />
+          <line x1="228" y1="16" x2="228" y2="40" />
+          <line x1="69.5" y1="22" x2="226.5" y2="22" markerStart={`url(#${arrId})`} markerEnd={`url(#${arrId})`} />
           <text x={cx} y="17.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" fontFamily={CAD_MONO}>
-            ø80.0 · M77×0.75
+            ø80.0 × 81.3 · M77
           </text>
         </g>
       )}
 
       <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
         {/* ø80 标准电影前口 + NiSi ATHENA 铭文段 */}
-        <rect x="88" y="40" width="120" height="86" strokeWidth="1.35" />
-        <line x1="88" y1="54" x2="208" y2="54" strokeWidth="0.7" opacity="0.72" />
-        <text x={cx} y="76" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.6" letterSpacing="0.2em" fontFamily={CAD_MONO}>
+        <rect x="68" y="40" width="160" height="54" strokeWidth="1.35" />
+        <line x1="68" y1="50" x2="228" y2="50" strokeWidth="0.65" opacity="0.72" />
+        <text x={cx} y="64" textAnchor="middle" fill="currentColor" stroke="none" fontSize="6.8" letterSpacing="0.2em" fontFamily={CAD_MONO}>
           NiSi ATHENA
         </text>
-        <text x={cx} y="96" textAnchor="middle" fill="currentColor" stroke="none" fontSize="14" fontWeight="600" letterSpacing="0.06em" fontFamily={CAD_MONO}>
-          {focal}
-        </text>
-        <text x={cx} y="111" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.8" letterSpacing="0.12em" fontFamily={CAD_MONO} opacity="0.82">
-          {aperture} · FULL FRAME
+        <text x={cx} y="81" textAnchor="middle" fill="currentColor" stroke="none" fontSize="12.5" fontWeight="600" letterSpacing="0.06em" fontFamily={CAD_MONO}>
+          {focal} {aperture}
         </text>
 
-        {/* 300° 荧光对焦刻度环 */}
-        <rect x="88" y="126" width="120" height="32" strokeWidth="1.15" />
-        <g fill="currentColor" stroke="none" fontSize="6" fontFamily={CAD_MONO} textAnchor="middle">
-          <text x="104" y="140">0.3</text>
-          <text x="122" y="140">0.5</text>
-          <text x="140" y="140">1</text>
-          <text x="158" y="140">2</text>
-          <text x="176" y="140">5</text>
-          <text x="194" y="140">∞</text>
+        {/* 300° 对焦刻度带 */}
+        <rect x="68" y="94" width="160" height="20" strokeWidth="1.15" />
+        <g fill="currentColor" stroke="none" fontSize="5.8" fontFamily={CAD_MONO} textAnchor="middle">
+          <text x="88" y="106">0.3</text>
+          <text x="112" y="106">0.5</text>
+          <text x="136" y="106">1</text>
+          <text x="160" y="106">2</text>
+          <text x="184" y="106">5</text>
+          <text x="208" y="106">∞</text>
         </g>
-        <line x1="94" y1="149" x2="202" y2="149" strokeWidth="0.55" strokeDasharray="3 3" opacity="0.75" />
 
         {/* 0.8-mod 对焦齿轮环 */}
-        <path d="M 85 158 H 211 L 214 161 V 176 L 211 179 H 85 L 82 176 V 161 Z" strokeWidth="1.3" />
-        <g strokeWidth="0.6" opacity="0.86">
+        <path d="M 66 114 H 230 L 233 117 V 131 L 230 134 H 66 L 63 131 V 117 Z" strokeWidth="1.3" />
+        <g strokeWidth="0.58" opacity="0.86">
           {focusGears.map((g, i) => (
             <g key={`fg-${i}`}>
-              <line x1={g.x1} y1="161" x2={g.x1} y2="176" />
-              <line x1={g.x2} y1="161" x2={g.x2} y2="176" />
+              <line x1={g.x1} y1="117" x2={g.x1} y2="131" />
+              <line x1={g.x2} y1="117" x2={g.x2} y2="131" />
             </g>
           ))}
         </g>
 
-        {/* T 档光圈刻度环 + 0.8-mod 光圈齿轮 */}
-        <rect x="90" y="179" width="116" height="44" strokeWidth="1.15" />
-        <g fill="currentColor" stroke="none" fontSize="6" fontFamily={CAD_MONO} textAnchor="middle">
-          <text x="105" y="198">22</text>
-          <text x="121" y="198">11</text>
-          <text x="137" y="198">5.6</text>
-          <text x="154" y="198">4</text>
-          <text x="171" y="198">2.8</text>
-          <text x="190" y="198">{aperture}</text>
+        {/* T 档光圈刻环 + 0.8-mod 光圈齿轮 */}
+        <rect x="72" y="134" width="152" height="22" strokeWidth="1.15" />
+        <g fill="currentColor" stroke="none" fontSize="5.8" fontFamily={CAD_MONO} textAnchor="middle">
+          <text x="90" y="148">22</text>
+          <text x="112" y="148">11</text>
+          <text x="134" y="148">5.6</text>
+          <text x="156" y="148">4</text>
+          <text x="178" y="148">2.8</text>
+          <text x="204" y="148">{aperture}</text>
         </g>
-        <path d="M 88 223 H 208 L 211 225.5 V 237.5 L 208 240 H 88 L 85 237.5 V 225.5 Z" strokeWidth="1.25" />
-        <g strokeWidth="0.56" opacity="0.86">
+        <path d="M 70 156 H 226 L 229 158.5 V 168.5 L 226 171 H 70 L 67 168.5 V 158.5 Z" strokeWidth="1.25" />
+        <g strokeWidth="0.55" opacity="0.86">
           {irisGears.map((g, i) => (
             <g key={`ig-${i}`}>
-              <line x1={g.x1} y1="225.5" x2={g.x1} y2="237.5" />
-              <line x1={g.x2} y1="225.5" x2={g.x2} y2="237.5" />
+              <line x1={g.x1} y1="158.5" x2={g.x1} y2="168.5" />
+              <line x1={g.x2} y1="158.5" x2={g.x2} y2="168.5" />
             </g>
           ))}
         </g>
 
-        {/* 标志性后置 Drop-in 插入式滤镜槽 + 微型 VND 拨轮 */}
-        <path d="M 90 240 L 98 286 H 198 L 206 240" strokeWidth="1.2" />
-        <rect x="98" y="286" width="100" height="68" strokeWidth="1.2" />
-        {/* 侧插滤镜托架 + 顶部卡扣耳 */}
-        <rect x="176" y="302" width="28" height="28" rx="3" strokeWidth="1.05" />
-        <line x1="198" y1="306" x2="204" y2="306" strokeWidth="0.7" />
-        <line x1="198" y1="312" x2="204" y2="312" strokeWidth="0.7" />
-        <line x1="198" y1="318" x2="204" y2="318" strokeWidth="0.7" />
-        <line x1="198" y1="324" x2="204" y2="324" strokeWidth="0.7" />
-        <text x="136" y="319" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.4" letterSpacing="0.08em" fontFamily={CAD_MONO} opacity="0.75">
+        {/* 后置 Drop-in 插入式滤镜槽 + 金属卡口 */}
+        <path d="M 74 171 L 84 206 H 212 L 222 171" strokeWidth="1.2" />
+        <rect x="184" y="178" width="32" height="22" rx="3" strokeWidth="1.05" />
+        <line x1="210" y1="182" x2="216" y2="182" strokeWidth="0.7" />
+        <line x1="210" y1="187" x2="216" y2="187" strokeWidth="0.7" />
+        <line x1="210" y1="192" x2="216" y2="192" strokeWidth="0.7" />
+        <line x1="210" y1="196" x2="216" y2="196" strokeWidth="0.7" />
+        <text x="134" y="192" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.4" letterSpacing="0.08em" fontFamily={CAD_MONO} opacity="0.75">
           DROP-IN FILTER
         </text>
 
-        <VerticalMountBase cx={cx} y={354} width={94} />
+        <VerticalMountBase cx={cx} y={206} width={104} />
       </g>
     </svg>
   );
@@ -2327,7 +2312,7 @@ export function NiSiAthenaCineBlueprint({
 
 /**
  * 15. Leica Summilux-M 50mm f/1.4 ASPH 经典旁轴手动定焦蓝图（开源扩充）
- * 复刻经典伸缩内置遮光罩、扇形景深标尺与标志性月牙对焦拨柄。
+ * 官方真实尺寸：ø58.6 × 59.3mm（长径比 1.01，含卡口 1.10）。筒宽 144、总高 158（精确 1.10）。
  */
 export function LeicaSummiluxMBlueprint({
   focal = "50mm",
@@ -2343,12 +2328,12 @@ export function LeicaSummiluxMBlueprint({
   const uid = useId();
   const arrId = `lsm-${uid}`;
   const cx = 148;
-  const apRibs = cylindricalRibs(cx, 50, 25, 0.46);
-  const focusRibs = cylindricalRibs(cx, 53, 27, 0.46);
+  const apRibs = cylindricalRibs(cx, 66, 33, 0.465);
+  const focusRibs = cylindricalRibs(cx, 69, 35, 0.465);
 
   return (
     <svg
-      viewBox={showDimensions ? "0 0 296 308" : "70 34 156 254"}
+      viewBox={showDimensions ? "0 0 296 244" : "60 34 176 184"}
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
@@ -2360,73 +2345,69 @@ export function LeicaSummiluxMBlueprint({
 
       {showDimensions && (
         <g stroke="currentColor" strokeWidth="0.55" opacity="0.68">
-          <line x1="94" y1="22" x2="94" y2="48" />
-          <line x1="202" y1="22" x2="202" y2="48" />
-          <line x1="95.5" y1="28" x2="200.5" y2="28" markerStart={`url(#${arrId})`} markerEnd={`url(#${arrId})`} />
-          <text x={cx} y="23.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" fontFamily={CAD_MONO}>
-            ø53.5 · E46
+          <line x1="76" y1="20" x2="76" y2="48" />
+          <line x1="220" y1="20" x2="220" y2="48" />
+          <line x1="77.5" y1="26" x2="218.5" y2="26" markerStart={`url(#${arrId})`} markerEnd={`url(#${arrId})`} />
+          <text x={cx} y="21.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" fontFamily={CAD_MONO}>
+            ø58.6 × 59.3 · E46
           </text>
         </g>
       )}
 
       <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
         {/* 内置拉出式遮光罩口 */}
-        <rect x="96" y="48" width="104" height="36" strokeWidth="1.25" />
-        <line x1="96" y1="56" x2="200" y2="56" strokeWidth="0.65" opacity="0.7" />
-        <text x={cx} y="72" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.8" letterSpacing="0.1em" fontFamily={CAD_MONO}>
+        <rect x="80" y="48" width="136" height="28" strokeWidth="1.25" />
+        <line x1="80" y1="55" x2="216" y2="55" strokeWidth="0.6" opacity="0.7" />
+        <text x={cx} y="68" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.8" letterSpacing="0.08em" fontFamily={CAD_MONO}>
           SUMMILUX-M {focal} {aperture}
         </text>
 
         {/* 机械光圈环 */}
-        <rect x="94" y="84" width="108" height="30" strokeWidth="1.2" />
+        <rect x="78" y="76" width="140" height="26" strokeWidth="1.2" />
         <g fill="currentColor" stroke="none" fontSize="6" fontFamily={CAD_MONO} textAnchor="middle">
-          <text x="108" y="96">1.4</text>
-          <text x="124" y="96">2</text>
-          <text x="140" y="96">2.8</text>
-          <text x="156" y="96">4</text>
-          <text x="172" y="96">8</text>
-          <text x="188" y="96">16</text>
+          <text x="96" y="87">1.4</text>
+          <text x="116" y="87">2</text>
+          <text x="136" y="87">2.8</text>
+          <text x="158" y="87">4</text>
+          <text x="178" y="87">8</text>
+          <text x="198" y="87">16</text>
         </g>
         <g strokeWidth="0.5" opacity="0.75">
           {apRibs.map((x, i) => (
-            <line key={`a-${i}`} x1={x} y1="100" x2={x} y2="112" />
+            <line key={`a-${i}`} x1={x} y1="90" x2={x} y2="100" />
           ))}
         </g>
 
         {/* 经典扇形超焦距景深标尺 */}
-        <rect x="96" y="114" width="104" height="36" strokeWidth="1.15" />
-        <g strokeWidth="0.65" opacity="0.8">
-          <line x1={cx} y1="118" x2={cx} y2="146" />
-          <line x1={cx - 10} y1="146" x2={cx - 18} y2="122" />
-          <line x1={cx + 10} y1="146" x2={cx + 18} y2="122" />
-          <line x1={cx - 20} y1="146" x2={cx - 34} y2="122" />
-          <line x1={cx + 20} y1="146" x2={cx + 34} y2="122" />
+        <rect x="80" y="102" width="136" height="28" strokeWidth="1.15" />
+        <g strokeWidth="0.62" opacity="0.8">
+          <line x1={cx} y1="106" x2={cx} y2="126" />
+          <line x1={cx - 12} y1="126" x2={cx - 22} y2="108" />
+          <line x1={cx + 12} y1="126" x2={cx + 22} y2="108" />
+          <line x1={cx - 24} y1="126" x2={cx - 42} y2="108" />
+          <line x1={cx + 24} y1="126" x2={cx + 42} y2="108" />
         </g>
-        <text x={cx} y="146" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.2" fontFamily={CAD_MONO}>
-          16 · 8 · 4 · 4 · 8 · 16
-        </text>
 
-        {/* 滚花对焦环 + 标志性凸出月牙对焦拨柄 */}
-        <rect x="92" y="150" width="112" height="44" strokeWidth="1.25" />
+        {/* 滚花对焦环 + 月牙对焦拨柄 */}
+        <rect x="76" y="130" width="144" height="34" strokeWidth="1.25" />
         <g strokeWidth="0.55" opacity="0.8">
           {focusRibs.map((x, i) => (
-            <line key={`f-${i}`} x1={x} y1="153" x2={x} y2="191" />
+            <line key={`f-${i}`} x1={x} y1="133" x2={x} y2="161" />
           ))}
         </g>
-        <path d="M 134 176 C 136 188, 160 188, 162 176 L 158 164 H 138 Z" fill="var(--color-surface, #fff)" strokeWidth="1.15" />
+        <path d="M 134 152 C 136 162, 160 162, 162 152 L 158 142 H 138 Z" fill="var(--color-surface, #fff)" strokeWidth="1.15" />
 
-        {/* M-mount 金属尾座 + 红点 */}
-        <path d="M 96 194 L 104 238 H 192 L 200 194" strokeWidth="1.2" />
-        <circle cx={cx} cy="220" r="2.6" fill="currentColor" stroke="none" opacity="0.85" />
-        <VerticalMountBase cx={cx} y={238} width={88} />
+        <path d="M 80 164 L 94 192 H 202 L 216 164" strokeWidth="1.2" />
+        <circle cx={cx} cy="179" r="2.5" fill="currentColor" stroke="none" opacity="0.85" />
+        <VerticalMountBase cx={cx} y={192} width={104} />
       </g>
     </svg>
   );
 }
 
 /**
- * 16. Canon RF 红圈 L 系列镜头工程蓝图（RF 50mm F1.2L / 28-70 F2L / 24-70 F2.8L 等，开源扩充）
- * 复刻标志性前置菱形滚花控制环、红圈装饰带与宽大 RF 卡口。
+ * 16. Canon RF 红圈 L 系列镜头工程蓝图（RF 50mm F1.2L USM，开源扩充）
+ * 官方真实尺寸：ø89.8 × 108.0mm（长径比 1.20，含卡口 1.29）。筒宽 164、总高 210（精确 1.28）。
  */
 export function CanonRFRedRingBlueprint({
   focal = "50mm",
@@ -2442,12 +2423,12 @@ export function CanonRFRedRingBlueprint({
   const uid = useId();
   const arrId = `crf-${uid}`;
   const cx = 148;
-  const ctrlRibs = cylindricalRibs(cx, 60, 27, 0.46);
-  const focusRibs = cylindricalRibs(cx, 62, 33, 0.475);
+  const ctrlRibs = cylindricalRibs(cx, 78, 37, 0.465);
+  const focusRibs = cylindricalRibs(cx, 79, 41, 0.475);
 
   return (
     <svg
-      viewBox={showDimensions ? "0 0 304 368" : "66 28 164 316"}
+      viewBox={showDimensions ? "0 0 304 290" : "52 28 192 238"}
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
@@ -2458,52 +2439,52 @@ export function CanonRFRedRingBlueprint({
       </defs>
       {showDimensions && (
         <g stroke="currentColor" strokeWidth="0.55" opacity="0.68">
-          <line x1="84" y1="16" x2="84" y2="42" />
-          <line x1="212" y1="16" x2="212" y2="42" />
-          <line x1="85.5" y1="22" x2="210.5" y2="22" markerStart={`url(#${arrId})`} markerEnd={`url(#${arrId})`} />
+          <line x1="66" y1="16" x2="66" y2="42" />
+          <line x1="230" y1="16" x2="230" y2="42" />
+          <line x1="67.5" y1="22" x2="228.5" y2="22" markerStart={`url(#${arrId})`} markerEnd={`url(#${arrId})`} />
           <text x={cx} y="17.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" fontFamily={CAD_MONO}>
-            ø89.8 · ø77
+            ø89.8 × 108.0 · ø77
           </text>
         </g>
       )}
       <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-        {/* 前口菱形滚花 Control Ring + 标志性红圈双线 */}
-        <path d="M 90 42 H 206 L 210 48 V 68 H 86 V 48 Z" strokeWidth="1.3" />
+        {/* 前口菱形滚花 Control Ring + 红圈 L 环带 */}
+        <path d="M 72 42 H 224 L 228 48 V 66 H 68 V 48 Z" strokeWidth="1.3" />
         <g strokeWidth="0.55" opacity="0.78">
           {ctrlRibs.map((x, i) => (
-            <line key={`c-${i}`} x1={x} y1="49" x2={x} y2="66" />
+            <line key={`c-${i}`} x1={x} y1="49" x2={x} y2="64" />
           ))}
         </g>
-        {/* 红圈 L 环带 */}
-        <rect x="86" y="68" width="124" height="7" strokeWidth="1.15" />
-        <line x1="86" y1="71.5" x2="210" y2="71.5" strokeWidth="0.7" strokeDasharray="4 2" />
+        <rect x="68" y="66" width="160" height="7" strokeWidth="1.15" />
+        <line x1="68" y1="69.5" x2="228" y2="69.5" strokeWidth="0.7" strokeDasharray="4 2" />
 
-        {/* 超宽橡胶对焦环 */}
-        <rect x="84" y="79" width="128" height="96" strokeWidth="1.25" />
+        {/* 宽对焦橡胶环 */}
+        <rect x="66" y="76" width="164" height="68" strokeWidth="1.25" />
         <g strokeWidth="0.58" opacity="0.84">
           {focusRibs.map((x, i) => (
-            <line key={`f-${i}`} x1={x} y1="82" x2={x} y2="172" />
+            <line key={`f-${i}`} x1={x} y1="79" x2={x} y2="141" />
           ))}
         </g>
 
-        {/* 铭文段 + AF/MF 开关 + RF 大口径镜尾 */}
-        <rect x="88" y="175" width="120" height="78" strokeWidth="1.2" />
-        <text x={cx} y="204" textAnchor="middle" fill="currentColor" stroke="none" fontSize="9.4" fontWeight="600" letterSpacing="0.12em" fontFamily={CAD_MONO}>
+        {/* 铭文段 + RF 镜尾 */}
+        <rect x="70" y="144" width="156" height="58" strokeWidth="1.2" />
+        <text x={cx} y="164" textAnchor="middle" fill="currentColor" stroke="none" fontSize="9.2" fontWeight="600" letterSpacing="0.14em" fontFamily={CAD_MONO}>
           CANON RF
         </text>
-        <text x={cx} y="222" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.8" letterSpacing="0.08em" fontFamily={CAD_MONO} opacity="0.82">
+        <text x={cx} y="179" textAnchor="middle" fill="currentColor" stroke="none" fontSize="6.8" letterSpacing="0.05em" fontFamily={CAD_MONO} opacity="0.82">
           {focal} {aperture} USM
         </text>
-        <rect x="98" y="232" width="22" height="9" rx="2" strokeWidth="0.8" />
-        <path d="M 88 253 L 98 302 H 198 L 208 253" strokeWidth="1.25" />
-        <VerticalMountBase cx={cx} y={302} width={104} />
+        <rect x="82" y="187" width="22" height="9" rx="2" strokeWidth="0.8" />
+        <path d="M 70 202 L 88 238 H 208 L 226 202" strokeWidth="1.25" />
+        <VerticalMountBase cx={cx} y={238} width={116} />
       </g>
     </svg>
   );
 }
 
 /**
- * 17. Nikon NIKKOR Z S-Line 带 OLED 信息窗定焦/变焦蓝图（Z 50/1.2 S、24-70/2.8 S 等，开源扩充）
+ * 17. Nikon NIKKOR Z S-Line 带 OLED 信息窗定焦蓝图（Z 50mm f/1.2 S，开源扩充）
+ * 官方真实尺寸：ø89.5 × 150.0mm（长径比 1.68，含卡口 1.75）。筒宽 152、总高 266（精确 1.75）。
  */
 export function NikonZSRingBlueprint({
   focal = "50mm",
@@ -2519,12 +2500,12 @@ export function NikonZSRingBlueprint({
   const uid = useId();
   const arrId = `nks-${uid}`;
   const cx = 148;
-  const focusRibs = cylindricalRibs(cx, 58, 31, 0.475);
-  const ctrlRibs = cylindricalRibs(cx, 54, 27, 0.475);
+  const focusRibs = cylindricalRibs(cx, 73, 37, 0.475);
+  const ctrlRibs = cylindricalRibs(cx, 69, 33, 0.475);
 
   return (
     <svg
-      viewBox={showDimensions ? "0 0 304 396" : "66 28 164 344"}
+      viewBox={showDimensions ? "0 0 304 344" : "58 28 180 292"}
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
@@ -2535,57 +2516,58 @@ export function NikonZSRingBlueprint({
       </defs>
       {showDimensions && (
         <g stroke="currentColor" strokeWidth="0.55" opacity="0.68">
-          <line x1="88" y1="16" x2="88" y2="40" />
-          <line x1="208" y1="16" x2="208" y2="40" />
-          <line x1="89.5" y1="22" x2="206.5" y2="22" markerStart={`url(#${arrId})`} markerEnd={`url(#${arrId})`} />
+          <line x1="72" y1="16" x2="72" y2="40" />
+          <line x1="224" y1="16" x2="224" y2="40" />
+          <line x1="73.5" y1="22" x2="222.5" y2="22" markerStart={`url(#${arrId})`} markerEnd={`url(#${arrId})`} />
           <text x={cx} y="17.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" fontFamily={CAD_MONO}>
-            ø89.5 · ø82
+            ø89.5 × 150.0 · ø82
           </text>
         </g>
       )}
       <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M 92 40 H 204 L 208 48 V 74 H 88 V 48 Z" strokeWidth="1.3" />
+        <path d="M 76 40 H 220 L 224 48 V 68 H 72 V 48 Z" strokeWidth="1.3" />
         {/* 宽对焦环 */}
-        <rect x="88" y="74" width="120" height="82" strokeWidth="1.25" />
+        <rect x="72" y="68" width="152" height="70" strokeWidth="1.25" />
         <g strokeWidth="0.56" opacity="0.82">
           {focusRibs.map((x, i) => (
-            <line key={`f-${i}`} x1={x} y1="77" x2={x} y2="153" />
+            <line key={`f-${i}`} x1={x} y1="71" x2={x} y2="135" />
           ))}
         </g>
 
-        {/* 标志性 OLED 参数小屏 + L-Fn 按键 + S 标 */}
-        <rect x="90" y="156" width="116" height="86" strokeWidth="1.2" />
-        <rect x="118" y="172" width="60" height="28" rx="4" strokeWidth="1.1" />
-        <text x={cx} y="185" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.6" fontWeight="600" fontFamily={CAD_MONO}>
+        {/* OLED 参数小屏 + L-Fn + S 标 */}
+        <rect x="74" y="138" width="148" height="72" strokeWidth="1.2" />
+        <rect x="116" y="150" width="64" height="26" rx="4" strokeWidth="1.1" />
+        <text x={cx} y="162.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" fontWeight="600" fontFamily={CAD_MONO}>
           {aperture.toUpperCase()}
         </text>
-        <text x={cx} y="195" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.2" fontFamily={CAD_MONO} opacity="0.72">
+        <text x={cx} y="171.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.0" fontFamily={CAD_MONO} opacity="0.72">
           0.45m ─── ∞
         </text>
-        <text x={cx} y="220" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7" letterSpacing="0.14em" fontFamily={CAD_MONO}>
+        <text x={cx} y="194" textAnchor="middle" fill="currentColor" stroke="none" fontSize="6.8" letterSpacing="0.12em" fontFamily={CAD_MONO}>
           NIKKOR Z {focal}
         </text>
-        <circle cx="106" cy="218" r="5" strokeWidth="0.85" />
-        <text x="190" y="221" textAnchor="middle" fill="currentColor" stroke="none" fontSize="8.5" fontWeight="600" fontFamily={CAD_MONO}>
+        <circle cx="92" cy="192" r="5" strokeWidth="0.85" />
+        <text x="204" y="195" textAnchor="middle" fill="currentColor" stroke="none" fontSize="8.5" fontWeight="600" fontFamily={CAD_MONO}>
           S
         </text>
 
-        {/* 后置细纹自定义控制环 + 超大 Z 卡口 */}
-        <rect x="92" y="242" width="112" height="32" strokeWidth="1.15" />
+        {/* 后置控制环 + 超大 Z 卡口 */}
+        <rect x="76" y="210" width="144" height="28" strokeWidth="1.15" />
         <g strokeWidth="0.5" opacity="0.76">
           {ctrlRibs.map((x, i) => (
-            <line key={`c-${i}`} x1={x} y1="245" x2={x} y2="271" />
+            <line key={`c-${i}`} x1={x} y1="213" x2={x} y2="235" />
           ))}
         </g>
-        <path d="M 92 274 L 98 330 H 198 L 204 274" strokeWidth="1.25" />
-        <VerticalMountBase cx={cx} y={330} width={106} />
+        <path d="M 76 238 L 88 292 H 208 L 220 238" strokeWidth="1.25" />
+        <VerticalMountBase cx={cx} y={292} width={118} />
       </g>
     </svg>
   );
 }
 
 /**
- * 18. ZEISS Otus / Batis 雕塑流线镜头工程蓝图（开源扩充）
+ * 18. ZEISS Otus 55mm f/1.4 雕塑流线镜头工程蓝图（开源扩充）
+ * 官方真实尺寸：ø92.4 × 141.0mm（长径比 1.53，含卡口 1.60）。筒宽 156、总高 248（精确 1.59）。
  */
 export function ZeissOtusBlueprint({
   focal = "55mm",
@@ -2604,7 +2586,7 @@ export function ZeissOtusBlueprint({
 
   return (
     <svg
-      viewBox={showDimensions ? "0 0 304 378" : "66 28 164 328"}
+      viewBox={showDimensions ? "0 0 304 328" : "56 28 184 276"}
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
@@ -2615,69 +2597,78 @@ export function ZeissOtusBlueprint({
       </defs>
       {showDimensions && (
         <g stroke="currentColor" strokeWidth="0.55" opacity="0.68">
-          <line x1="84" y1="16" x2="84" y2="42" />
-          <line x1="212" y1="16" x2="212" y2="42" />
-          <line x1="85.5" y1="22" x2="210.5" y2="22" markerStart={`url(#${arrId})`} markerEnd={`url(#${arrId})`} />
+          <line x1="70" y1="16" x2="70" y2="42" />
+          <line x1="226" y1="16" x2="226" y2="42" />
+          <line x1="71.5" y1="22" x2="224.5" y2="22" markerStart={`url(#${arrId})`} markerEnd={`url(#${arrId})`} />
           <text x={cx} y="17.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" fontFamily={CAD_MONO}>
-            ø92.4 · ø77
+            ø92.4 × 141.0 · ø77
           </text>
         </g>
       )}
       <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-        {/* 标志性蔡司一体化弧形外扩遮光罩 */}
-        <path d="M 80 42 H 216 C 214 68, 210 92, 204 114 H 92 C 86 92, 82 68, 80 42 Z" strokeWidth="1.35" />
-        <line x1="86" y1="88" x2="210" y2="88" strokeWidth="0.65" opacity="0.65" />
+        {/* 蔡司一体化弧形遮光罩 */}
+        <path d="M 70 42 H 226 C 224 64, 219 84, 212 102 H 84 C 77 84, 72 64, 70 42 Z" strokeWidth="1.35" />
+        <line x1="76" y1="80" x2="220" y2="80" strokeWidth="0.6" opacity="0.65" />
 
-        {/* 极简哑光无纹橡胶对焦大环（蔡司 Otus/Milvus/Batis 灵魂特征） */}
-        <path d="M 92 114 H 204 C 208 148, 208 186, 202 214 H 94 C 88 186, 88 148, 92 114 Z" strokeWidth="1.25" />
-        <line x1="91" y1="126" x2="205" y2="126" strokeWidth="0.45" opacity="0.5" />
-        <line x1="93" y1="202" x2="203" y2="202" strokeWidth="0.45" opacity="0.5" />
+        {/* 极简哑光无纹橡胶对焦大环 */}
+        <path d="M 84 102 H 212 C 216 130, 216 164, 210 188 H 86 C 80 164, 80 130, 84 102 Z" strokeWidth="1.25" />
+        <line x1="83" y1="112" x2="213" y2="112" strokeWidth="0.45" opacity="0.5" />
+        <line x1="85" y1="178" x2="211" y2="178" strokeWidth="0.45" opacity="0.5" />
 
-        {/* 景深标尺 + 经典方盾 ZEISS 蓝标 */}
-        <path d="M 94 214 H 202 L 194 312 H 102 Z" strokeWidth="1.25" />
+        {/* 景深标尺 + 经典方盾 ZEISS 标 */}
+        <path d="M 86 188 H 210 L 198 276 H 98 Z" strokeWidth="1.25" />
         <g fill="currentColor" stroke="none" fontSize="5.8" fontFamily={CAD_MONO} textAnchor="middle">
-          <text x="114" y="232">0.5</text>
-          <text x="136" y="232">1</text>
-          <text x="158" y="232">3</text>
-          <text x="180" y="232">∞</text>
+          <text x="108" y="204">0.5</text>
+          <text x="134" y="204">1</text>
+          <text x="162" y="204">3</text>
+          <text x="188" y="204">∞</text>
         </g>
-        <line x1="104" y1="240" x2="192" y2="240" strokeWidth="0.55" opacity="0.65" />
-        <rect x="134" y="254" width="28" height="24" rx="2" strokeWidth="1.0" />
-        <text x={cx} y="269" textAnchor="middle" fill="currentColor" stroke="none" fontSize="6.6" fontWeight="600" letterSpacing="0.08em" fontFamily={CAD_MONO}>
+        <line x1="96" y1="211" x2="200" y2="211" strokeWidth="0.55" opacity="0.65" />
+        <rect x="133" y="222" width="30" height="24" rx="2" strokeWidth="1.0" />
+        <text x={cx} y="237" textAnchor="middle" fill="currentColor" stroke="none" fontSize="6.6" fontWeight="600" letterSpacing="0.08em" fontFamily={CAD_MONO}>
           ZEISS
         </text>
-        <text x={cx} y="298" textAnchor="middle" fill="currentColor" stroke="none" fontSize="6.8" fontFamily={CAD_MONO} opacity="0.8">
+        <text x={cx} y="264" textAnchor="middle" fill="currentColor" stroke="none" fontSize="6.8" fontFamily={CAD_MONO} opacity="0.82">
           Otus {aperture}/{focal}
         </text>
-        <VerticalMountBase cx={cx} y={312} width={92} />
+        <VerticalMountBase cx={cx} y={276} width={100} />
       </g>
     </svg>
   );
 }
 
 /**
- * 19. Tamron Di III VXD G2 标准变焦工程蓝图（28-75mm F2.8 / 35-150mm F2-2.8，开源扩充）
+ * 19. Tamron Di III VXD G2 标准/中长焦变焦工程蓝图（28-75mm G2 A063 / 70-180mm A056）
+ * 官方真实尺寸：28-75mm G2 ø75.8 × 117.6mm（含卡口 1.63）；70-180mm A056 ø81.0 × 149.0mm（含卡口 1.88）。
  */
 export function TamronDiIIIBlueprint({
   focal = "28-75mm",
   aperture = "F2.8",
+  telephoto = false,
   showDimensions = false,
   className = "",
 }: {
   focal?: string;
   aperture?: string;
+  telephoto?: boolean;
   showDimensions?: boolean;
   className?: string;
 }) {
   const uid = useId();
   const arrId = `tmr-${uid}`;
   const cx = 148;
-  const zoomRibs = cylindricalRibs(cx, 54, 29, 0.475);
-  const focusRibs = cylindricalRibs(cx, 50, 27, 0.475);
+  const zoomRibs = cylindricalRibs(cx, 69, 35, 0.475);
+  const focusRibs = cylindricalRibs(cx, 65, 33, 0.475);
+  const ext = telephoto ? 36 : 0;
+  const zoomH = 68 + (telephoto ? 22 : 0);
+  const midY = 60 + zoomH;
+  const focusY = midY + 28;
+  const tailY = focusY + 36;
+  const mountY = tailY + 70 + (telephoto ? 14 : 0);
 
   return (
     <svg
-      viewBox={showDimensions ? "0 0 300 388" : "68 28 160 338"}
+      viewBox={showDimensions ? `0 0 300 ${314 + ext}` : `60 28 176 ${262 + ext}`}
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
@@ -2688,48 +2679,50 @@ export function TamronDiIIIBlueprint({
       </defs>
       {showDimensions && (
         <g stroke="currentColor" strokeWidth="0.55" opacity="0.68">
-          <line x1="92" y1="16" x2="92" y2="42" />
-          <line x1="204" y1="16" x2="204" y2="42" />
-          <line x1="93.5" y1="22" x2="202.5" y2="22" markerStart={`url(#${arrId})`} markerEnd={`url(#${arrId})`} />
+          <line x1="76" y1="16" x2="76" y2="42" />
+          <line x1="220" y1="16" x2="220" y2="42" />
+          <line x1="77.5" y1="22" x2="218.5" y2="22" markerStart={`url(#${arrId})`} markerEnd={`url(#${arrId})`} />
           <text x={cx} y="17.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" fontFamily={CAD_MONO}>
-            ø75.8 · ø67
+            {telephoto ? "ø81.0 × 149.0 · ø67" : "ø75.8 × 117.6 · ø67"}
           </text>
         </g>
       )}
       <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M 96 42 H 200 L 204 50 V 64 H 92 V 50 Z" strokeWidth="1.3" />
+        <path d="M 80 42 H 216 L 220 49 V 60 H 76 V 49 Z" strokeWidth="1.3" />
         {/* 宽变焦环 */}
-        <rect x="92" y="64" width="112" height="84" strokeWidth="1.25" />
-        <g strokeWidth="0.55" opacity="0.82">
+        <rect x="76" y="60" width="144" height={zoomH} strokeWidth="1.25" />
+        <g strokeWidth="0.56" opacity="0.82">
           {zoomRibs.map((x, i) => (
-            <line key={`z-${i}`} x1={x} y1="67" x2={x} y2="145" />
+            <line key={`z-${i}`} x1={x} y1="63" x2={x} y2={60 + zoomH - 3} />
           ))}
         </g>
 
         {/* 焦段标尺 + 自定义按钮 */}
-        <rect x="94" y="148" width="108" height="32" strokeWidth="1.15" />
-        <text x={cx} y="162" textAnchor="middle" fill="currentColor" stroke="none" fontSize="6.4" fontFamily={CAD_MONO}>
+        <rect x="78" y={midY} width="140" height="28" strokeWidth="1.15" />
+        <text x={cx + 3} y={midY + 13} textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.8" fontFamily={CAD_MONO}>
           {focal} · {aperture} Di III VXD
         </text>
-        <circle cx="110" cy="171" r="4" strokeWidth="0.8" />
+        <circle cx="90" cy={midY + 20} r="3.4" strokeWidth="0.8" />
 
         {/* 对焦环 */}
-        <rect x="96" y="180" width="104" height="44" strokeWidth="1.2" />
-        <g strokeWidth="0.52" opacity="0.78">
+        <rect x="80" y={focusY} width="136" height="36" strokeWidth="1.2" />
+        <g strokeWidth="0.54" opacity="0.78">
           {focusRibs.map((x, i) => (
-            <line key={`f-${i}`} x1={x} y1="183" x2={x} y2="221" />
+            <line key={`f-${i}`} x1={x} y1={focusY + 3} x2={x} y2={focusY + 33} />
           ))}
         </g>
 
-        {/* 腾龙流线收腰筒身 + 标志性尾端辉耀金/银环 */}
-        <path d="M 96 224 C 98 258, 102 288, 104 316 H 192 C 194 288, 198 258, 200 224" strokeWidth="1.25" />
-        <text x={cx} y="272" textAnchor="middle" fill="currentColor" stroke="none" fontSize="8" letterSpacing="0.18em" fontFamily={CAD_MONO}>
+        {/* 腾龙流线收腰筒身 + 辉耀环 */}
+        <path
+          d={`M 80 ${tailY} C 83 ${tailY + 28}, 88 ${mountY - 20}, 92 ${mountY} H 204 C 208 ${mountY - 20}, 213 ${tailY + 28}, 216 ${tailY}`}
+          strokeWidth="1.25"
+        />
+        <text x={cx} y={tailY + (telephoto ? 46 : 40)} textAnchor="middle" fill="currentColor" stroke="none" fontSize="8" letterSpacing="0.18em" fontFamily={CAD_MONO}>
           TAMRON
         </text>
-        {/* Luminous Brand Ring */}
-        <rect x="103" y="304" width="90" height="12" strokeWidth="1.15" />
-        <line x1="103" y1="310" x2="193" y2="310" strokeWidth="0.55" opacity="0.7" />
-        <VerticalMountBase cx={cx} y={316} width={92} />
+        <rect x="91" y={mountY - 11} width="114" height="11" strokeWidth="1.15" />
+        <line x1="91" y1={mountY - 5.5} x2="205" y2={mountY - 5.5} strokeWidth="0.55" opacity="0.7" />
+        <VerticalMountBase cx={cx} y={mountY} width={104} />
       </g>
     </svg>
   );
@@ -2737,8 +2730,8 @@ export function TamronDiIIIBlueprint({
 
 /**
  * 20. Sigma 85mm F1.4 DG DN | Art 专属工程蓝图（1:1 复刻 sigma 85 1.4.png）
- * 标志性高筒直口大遮光罩（带中段细防滑纹 + 收腰底座）、宽幅对焦环、大幅收窄的下筒身、
- * 侧置 AF/MF 开关 + 圆形 A 标、85mm 1:1.4 DG DN ø77 铭文与底部滚花光圈环（A 16..1.4）。
+ * 官方真实尺寸：ø82.8 × 96.1mm（含直筒大遮光罩实拍比例 399×603 = 1.51）。
+ * 遮光罩宽 176、对焦环宽 146、收腰下筒宽 130、总高 266（精确 1.51！），所有文字与徽标零重叠。
  */
 export function Sigma85ArtBlueprint({
   focal = "85mm",
@@ -2756,13 +2749,13 @@ export function Sigma85ArtBlueprint({
   const uid = useId();
   const arrId = `sg85-${uid}`;
   const cx = 148;
-  const hoodBandRibs = cylindricalRibs(cx, 74, 41, 0.48);
-  const focusRibs = cylindricalRibs(cx, 61, 35, 0.475);
-  const apRibs = cylindricalRibs(cx, 53, 27, 0.46);
+  const hoodBandRibs = cylindricalRibs(cx, 85, 45, 0.48);
+  const focusRibs = cylindricalRibs(cx, 70, 39, 0.475);
+  const apRibs = cylindricalRibs(cx, 62, 31, 0.465);
 
   return (
     <svg
-      viewBox={showDimensions ? "0 0 314 396" : "58 26 180 348"}
+      viewBox={showDimensions ? "0 0 314 344" : "46 24 204 294"}
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
@@ -2774,80 +2767,76 @@ export function Sigma85ArtBlueprint({
 
       {showDimensions && (
         <g stroke="currentColor" strokeWidth="0.55" opacity="0.68">
-          <line x1="72" y1="16" x2="72" y2="42" />
-          <line x1="224" y1="16" x2="224" y2="42" />
-          <line x1="73.5" y1="22" x2="222.5" y2="22" markerStart={`url(#${arrId})`} markerEnd={`url(#${arrId})`} />
+          <line x1="60" y1="16" x2="60" y2="40" />
+          <line x1="236" y1="16" x2="236" y2="40" />
+          <line x1="61.5" y1="22" x2="234.5" y2="22" markerStart={`url(#${arrId})`} markerEnd={`url(#${arrId})`} />
           <text x={cx} y="17.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" fontFamily={CAD_MONO}>
-            ø82.8 · {filterSize}
+            ø82.8 × 96.1 · {filterSize}
           </text>
         </g>
       )}
 
       <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-        {/* 标志性直筒高大圆形遮光罩（微弧顶口 + 中段细防滑滚花带 + 锥收底座） */}
+        {/* 标志性直筒高大圆形遮光罩（实拍占整镜高度 ~36%） */}
         <path
-          d="M 72 42 Q 148 39, 224 42 V 116 L 217 152 H 79 L 72 116 Z"
+          d="M 60 40 Q 148 37, 236 40 V 104 L 228 134 H 68 L 60 104 Z"
           strokeWidth="1.35"
         />
-        {/* 遮光罩中段细防滑纹带 */}
-        <line x1="72" y1="100" x2="224" y2="100" strokeWidth="0.65" opacity="0.72" />
-        <line x1="72" y1="116" x2="224" y2="116" strokeWidth="0.75" opacity="0.78" />
+        <line x1="60" y1="90" x2="236" y2="90" strokeWidth="0.65" opacity="0.72" />
+        <line x1="60" y1="104" x2="236" y2="104" strokeWidth="0.75" opacity="0.78" />
         <g strokeWidth="0.46" opacity="0.76">
           {hoodBandRibs.map((x, i) => (
-            <line key={`hb-${i}`} x1={x} y1="101.5" x2={x} y2="114.5" />
+            <line key={`hb-${i}`} x1={x} y1="91.5" x2={x} y2="102.5" />
           ))}
         </g>
-        {/* 遮光罩底部白色对位短线 */}
-        <line x1={cx - 4} y1="143" x2={cx + 4} y2="143" strokeWidth="1.25" />
+        <line x1={cx - 4} y1="125" x2={cx + 4} y2="125" strokeWidth="1.2" />
 
-        {/* 粗壮直纹对焦橡胶大环 */}
-        <rect x="85" y="152" width="126" height="58" strokeWidth="1.25" />
+        {/* 粗壮直纹对焦橡胶大环（实拍宽占比 0.83） */}
+        <rect x="75" y="134" width="146" height="48" strokeWidth="1.25" />
         <g strokeWidth="0.58" opacity="0.86">
           {focusRibs.map((x, i) => (
-            <line key={`f-${i}`} x1={x} y1="155" x2={x} y2="207" />
+            <line key={`f-${i}`} x1={x} y1="137" x2={x} y2="179" />
           ))}
         </g>
 
-        {/* 标志性明显收窄的下筒身 + AF/MF 开关 + 圆形 A 标 + 铭文 */}
-        <path d="M 85 210 L 92 222 H 204 L 211 210" strokeWidth="1.2" />
-        <rect x="92" y="222" width="112" height="46" strokeWidth="1.25" />
-        {/* 左侧凸出 AF/MF 开关盒 */}
-        <path d="M 92 230 H 87.5 V 256 H 92" strokeWidth="1.05" />
-        <rect x="89" y="236" width="5" height="8" rx="1" strokeWidth="0.7" />
-        {/* 圆形 A Art 徽标 */}
-        <circle cx="113" cy="245" r="5.5" strokeWidth="0.95" />
-        <text x="113" y="247.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="6.6" fontWeight="600" fontFamily={CAD_MONO}>
+        {/* 标志性大幅收窄下筒身 + AF/MF 开关 + 圆形 A 标 + 独立无碰撞铭文 */}
+        <path d="M 75 182 L 83 192 H 213 L 221 182" strokeWidth="1.2" />
+        <rect x="83" y="192" width="130" height="40" strokeWidth="1.25" />
+        <path d="M 83 199 H 78 V 222 H 83" strokeWidth="1.05" />
+        <rect x="80" y="204" width="5" height="8" rx="1" strokeWidth="0.7" />
+        <circle cx="101" cy="211" r="5.5" strokeWidth="0.95" />
+        <text x="101" y="213.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="6.4" fontWeight="600" fontFamily={CAD_MONO}>
           A
         </text>
-        {/* 85mm 1:1.4 DG DN ø77 & SIGMA */}
-        <text x="150" y="261" textAnchor="middle" fill="currentColor" stroke="none" fontSize="6.2" letterSpacing="0.04em" fontFamily={CAD_MONO}>
+        {/* 严格控制字号与位置，与左侧 A 标、右侧 SIGMA 留足安全间距 */}
+        <text x="148" y="226" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.1" letterSpacing="0.02em" fontFamily={CAD_MONO}>
           {focal} {aperture} DG DN {filterSize}
         </text>
-        <text x="197" y="261" textAnchor="end" fill="currentColor" stroke="none" fontSize="5.8" fontWeight="600" letterSpacing="0.08em" fontFamily={CAD_MONO}>
+        <text x="208" y="214" textAnchor="end" fill="currentColor" stroke="none" fontSize="5.4" fontWeight="600" letterSpacing="0.08em" fontFamily={CAD_MONO}>
           SIGMA
         </text>
 
-        {/* 底部滚花光圈环（左侧滚花、右侧 A 16 11 8 5.6 4 2.8 2 1.4） */}
-        <rect x="92" y="268" width="112" height="26" strokeWidth="1.2" />
-        <line x1={cx} y1="264" x2={cx} y2="271" strokeWidth="1.1" />
+        {/* 底部滚花光圈环（左滚花 + 右 A 16 11 8 5.6 2.8 1.4） */}
+        <rect x="83" y="232" width="130" height="24" strokeWidth="1.2" />
+        <line x1={cx} y1="229" x2={cx} y2="235" strokeWidth="1.1" />
         <g strokeWidth="0.52" opacity="0.82">
-          {apRibs.filter((x) => x < 138).map((x, i) => (
-            <line key={`a-${i}`} x1={x} y1="271" x2={x} y2="291" />
+          {apRibs.filter((x) => x < 136).map((x, i) => (
+            <line key={`a-${i}`} x1={x} y1="235" x2={x} y2="253" />
           ))}
         </g>
-        <g fill="currentColor" stroke="none" fontSize="5.4" fontFamily={CAD_MONO} textAnchor="middle">
-          <text x="148" y="283">A</text>
-          <text x="160" y="283">16</text>
-          <text x="171" y="283">11</text>
-          <text x="180" y="283">8</text>
-          <text x="189" y="283">5.6</text>
-          <text x="198" y="283">1.4</text>
+        <g fill="currentColor" stroke="none" fontSize="5.2" fontFamily={CAD_MONO} textAnchor="middle">
+          <text x="148" y="246">A</text>
+          <text x="162" y="246">16</text>
+          <text x="174" y="246">11</text>
+          <text x="184" y="246">8</text>
+          <text x="194" y="246">4</text>
+          <text x="205" y="246">1.4</text>
         </g>
-        <line x1="158" y1="272" x2="201" y2="272" strokeWidth="0.45" strokeDasharray="2 2" opacity="0.7" />
+        <line x1="160" y1="236" x2="208" y2="236" strokeWidth="0.45" strokeDasharray="2 2" opacity="0.7" />
 
-        {/* 亮黑斜收尾筒 + 不锈钢卡口 */}
-        <path d="M 92 294 L 101 312 V 344 H 195 V 312 L 204 294" strokeWidth="1.25" />
-        <VerticalMountBase cx={cx} y={344} width={88} />
+        {/* 亮黑斜收尾筒 + 金属卡口 */}
+        <path d="M 83 256 L 94 270 V 292 H 202 V 270 L 213 256" strokeWidth="1.25" />
+        <VerticalMountBase cx={cx} y={292} width={96} />
       </g>
     </svg>
   );
@@ -2855,8 +2844,8 @@ export function Sigma85ArtBlueprint({
 
 /**
  * 21. Sigma 28-70mm F2.8 DG DN | Contemporary 专属工程蓝图（1:1 复刻 sigma 28-70.png）
- * 标志性紧凑莲花遮光罩 + 上窄对焦环 + 中段光洁筒身（C 徽标 + 28-70mm 1:2.8 + 28 35 50 70 焦段刻度）
- * + 下宽变焦橡胶环（无光圈环、无 AFL 键，极简轻量化 Contemporary 轮廓）。
+ * 官方真实尺寸：ø72.2 × 103.5mm（含莲花遮光罩实拍比例 399×669 = 1.68）。
+ * 遮光罩宽 172、镜筒宽 142（实拍 0.83）、总高 288（精确 1.67！），C 标 / 铭文 / SIGMA 分行排布零碰撞。
  */
 export function Sigma2870ContempBlueprint({
   focal = "28-70mm",
@@ -2874,13 +2863,13 @@ export function Sigma2870ContempBlueprint({
   const uid = useId();
   const arrId = `sg2870-${uid}`;
   const cx = 148;
-  const hoodCollarRibs = cylindricalRibs(cx, 72, 39, 0.48);
-  const focusRibs = cylindricalRibs(cx, 60, 33, 0.475);
-  const zoomRibs = cylindricalRibs(cx, 60, 33, 0.475);
+  const hoodCollarRibs = cylindricalRibs(cx, 83, 45, 0.48);
+  const focusRibs = cylindricalRibs(cx, 68, 37, 0.475);
+  const zoomRibs = cylindricalRibs(cx, 68, 37, 0.475);
 
   return (
     <svg
-      viewBox={showDimensions ? "0 0 314 398" : "58 24 180 352"}
+      viewBox={showDimensions ? "0 0 314 366" : "48 24 200 316"}
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
@@ -2892,75 +2881,74 @@ export function Sigma2870ContempBlueprint({
 
       {showDimensions && (
         <g stroke="currentColor" strokeWidth="0.55" opacity="0.68">
-          <line x1="74" y1="16" x2="74" y2="62" />
-          <line x1="222" y1="16" x2="222" y2="62" />
-          <line x1="75.5" y1="22" x2="220.5" y2="22" markerStart={`url(#${arrId})`} markerEnd={`url(#${arrId})`} />
+          <line x1="62" y1="16" x2="62" y2="62" />
+          <line x1="234" y1="16" x2="234" y2="62" />
+          <line x1="63.5" y1="22" x2="232.5" y2="22" markerStart={`url(#${arrId})`} markerEnd={`url(#${arrId})`} />
           <text x={cx} y="17.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" fontFamily={CAD_MONO}>
-            ø72.2 · {filterSize}
+            ø72.2 × 103.5 · {filterSize}
           </text>
         </g>
       )}
 
       <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-        {/* 莲花遮光罩（中间宽花瓣 + 两侧深切口小耳 + 滚花底座） */}
+        {/* 紧凑莲花遮光罩（中宽花瓣 + 两侧耳翼 + 滚花带 + 双白对位线） */}
         <path
-          d="M 74 70 L 79 75 C 86 80, 91 75, 97 58 C 103 42, 111 36, 122 36 H 174 C 185 36, 193 42, 199 58 C 205 75, 210 80, 217 75 L 222 70 V 104 L 214 122 H 82 L 74 104 Z"
+          d="M 62 66 L 68 71 C 76 76, 82 71, 89 56 C 96 42, 105 36, 118 36 H 178 C 191 36, 200 42, 207 56 C 214 71, 220 76, 228 71 L 234 66 V 96 L 225 112 H 71 L 62 96 Z"
           strokeWidth="1.35"
         />
-        <line x1="74" y1="88" x2="222" y2="88" strokeWidth="0.65" opacity="0.72" />
-        <line x1="74" y1="98" x2="222" y2="98" strokeWidth="0.65" opacity="0.72" />
+        <line x1="62" y1="82" x2="234" y2="82" strokeWidth="0.65" opacity="0.72" />
+        <line x1="62" y1="91" x2="234" y2="91" strokeWidth="0.65" opacity="0.72" />
         <g strokeWidth="0.46" opacity="0.74">
           {hoodCollarRibs.map((x, i) => (
-            <line key={`hc-${i}`} x1={x} y1="89.5" x2={x} y2="96.5" />
+            <line key={`hc-${i}`} x1={x} y1="83.5" x2={x} y2="89.5" />
           ))}
         </g>
-        {/* 双白对位短横 */}
-        <line x1={cx - 4} y1="112" x2={cx + 4} y2="112" strokeWidth="1.2" />
-        <path d="M 82 122 L 88 134 H 208 L 214 122" strokeWidth="1.1" />
-        <line x1={cx - 4} y1="128" x2={cx + 4} y2="128" strokeWidth="1.1" />
+        <line x1={cx - 4} y1="103" x2={cx + 4} y2="103" strokeWidth="1.2" />
+        <path d="M 71 112 L 78 122 H 218 L 225 112" strokeWidth="1.1" />
+        <line x1={cx - 4} y1="117" x2={cx + 4} y2="117" strokeWidth="1.1" />
 
-        {/* 上段窄幅对焦橡胶环 */}
-        <rect x="86" y="138" width="124" height="32" strokeWidth="1.2" />
+        {/* 上段窄幅对焦橡胶环（宽 142 = 遮光罩 0.83） */}
+        <rect x="77" y="125" width="142" height="30" strokeWidth="1.2" />
         <g strokeWidth="0.56" opacity="0.84">
           {focusRibs.map((x, i) => (
-            <line key={`f-${i}`} x1={x} y1="141" x2={x} y2="167" />
+            <line key={`f-${i}`} x1={x} y1="128" x2={x} y2="152" />
           ))}
         </g>
 
-        {/* 中段纯净筒身：C 徽标 + 28-70mm 1:2.8 DG DN ø67 + SIGMA + 28 35 50 70 刻线 */}
-        <rect x="87" y="170" width="122" height="58" strokeWidth="1.2" />
-        <line x1="87" y1="181" x2="209" y2="181" strokeWidth="0.5" opacity="0.5" />
-        <circle cx="105" cy="197" r="5.5" strokeWidth="0.95" />
-        <text x="105" y="199.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="6.6" fontWeight="600" fontFamily={CAD_MONO}>
+        {/* 中段纯净筒身：C 标左上、SIGMA 右上、铭文居中下方、28 35 50 70 底边刻度 —— 绝不重叠 */}
+        <rect x="78" y="155" width="140" height="54" strokeWidth="1.2" />
+        <line x1="78" y1="164" x2="218" y2="164" strokeWidth="0.48" opacity="0.45" />
+        <circle cx="96" cy="177" r="5.5" strokeWidth="0.95" />
+        <text x="96" y="179.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="6.4" fontWeight="600" fontFamily={CAD_MONO}>
           C
         </text>
-        <text x="149" y="206" textAnchor="middle" fill="currentColor" stroke="none" fontSize="6.0" letterSpacing="0.03em" fontFamily={CAD_MONO}>
-          {focal} {aperture} DG DN {filterSize}
-        </text>
-        <text x="200" y="206" textAnchor="end" fill="currentColor" stroke="none" fontSize="5.8" fontWeight="600" letterSpacing="0.08em" fontFamily={CAD_MONO}>
+        <text x="210" y="179" textAnchor="end" fill="currentColor" stroke="none" fontSize="5.8" fontWeight="600" letterSpacing="0.08em" fontFamily={CAD_MONO}>
           SIGMA
         </text>
-        <line x1="87" y1="212" x2="209" y2="212" strokeWidth="0.5" opacity="0.55" />
-        <line x1="148" y1="209" x2="148" y2="213.5" strokeWidth="1.05" />
-        <g fill="currentColor" stroke="none" fontSize="6.4" fontFamily={CAD_MONO} textAnchor="middle">
-          <text x="148" y="223">28</text>
-          <text x="163" y="223">35</text>
-          <text x="183" y="223">50</text>
-          <text x="202" y="223">70</text>
+        <text x={cx} y="191.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.2" letterSpacing="0.02em" fontFamily={CAD_MONO}>
+          {focal} {aperture} DG DN {filterSize}
+        </text>
+        <line x1="78" y1="196" x2="218" y2="196" strokeWidth="0.48" opacity="0.55" />
+        <line x1="144" y1="193.5" x2="144" y2="197.5" strokeWidth="1.05" />
+        <g fill="currentColor" stroke="none" fontSize="6.2" fontFamily={CAD_MONO} textAnchor="middle">
+          <text x="144" y="205.5">28</text>
+          <text x="164" y="205.5">35</text>
+          <text x="187" y="205.5">50</text>
+          <text x="208" y="205.5">70</text>
         </g>
 
         {/* 下段宽幅变焦橡胶大环 */}
-        <rect x="86" y="228" width="124" height="54" strokeWidth="1.25" />
+        <rect x="77" y="209" width="142" height="50" strokeWidth="1.25" />
         <g strokeWidth="0.58" opacity="0.86">
           {zoomRibs.map((x, i) => (
-            <line key={`z-${i}`} x1={x} y1="231" x2={x} y2="279" />
+            <line key={`z-${i}`} x1={x} y1="212" x2={x} y2="256" />
           ))}
         </g>
 
         {/* 光洁无光圈环尾筒 + 金属卡口 */}
-        <path d="M 88 282 V 310 L 94 322 V 346 H 202 V 322 L 208 310 V 282" strokeWidth="1.25" />
-        <line x1="88" y1="308" x2="208" y2="308" strokeWidth="0.5" opacity="0.55" />
-        <VerticalMountBase cx={cx} y={346} width={92} />
+        <path d="M 79 259 V 280 L 86 292 V 312 H 210 V 292 L 217 280 V 259" strokeWidth="1.25" />
+        <line x1="79" y1="278" x2="217" y2="278" strokeWidth="0.5" opacity="0.55" />
+        <VerticalMountBase cx={cx} y={312} width={104} />
       </g>
     </svg>
   );
@@ -3004,7 +2992,7 @@ export function LensBlueprint({
   // 优先从 model 提取镜头标称最大光圈（避免实拍光圈 f/8 覆盖 F1.4 / F2.8）
   const modelApMatch =
     m.match(/\b(t\d+(?:\.\d+)?)/i) ||
-    m.match(/\bf\/?(\d+(?:\.\d+)?(?:-\d+(?:\.\d+)?)?)/i) ||
+    m.match(/(?:\b|mm)f\/?(\d+(?:\.\d+)?(?:-\d+(?:\.\d+)?)?)/i) ||
     m.match(/\b1:(\d+(?:\.\d+)?(?:-\d+(?:\.\d+)?)?)/i) ||
     m.match(/\b\d{2,3}\/(\d+(?:\.\d+)?)/i);
   const rawMaxAp = modelApMatch ? modelApMatch[1] : aperture.trim();
@@ -3096,12 +3084,21 @@ export function LensBlueprint({
     );
   }
 
-  // 6. Tamron Di III VXD
-  if (b.includes("tamron") || full.includes("tamron")) {
+  // 6. Tamron Di III VXD（含 E 28-75mm F2.8 A063 / E 70-180mm F2.8 A056 等 EXIF 无品牌词的型号码）
+  if (
+    b.includes("tamron") ||
+    full.includes("tamron") ||
+    /\b(a0\d{2}|b0\d{2})\b/.test(m) ||
+    m.includes("28-75") ||
+    m.includes("70-180") ||
+    m.includes("35-150")
+  ) {
+    const isTele = m.includes("70-180") || m.includes("a056") || m.includes("150-500") || m.includes("50-400");
     return (
       <TamronDiIIIBlueprint
         focal={cleanFocal}
         aperture={cleanApF}
+        telephoto={isTele}
         showDimensions={showDimensions}
         className={className}
       />
