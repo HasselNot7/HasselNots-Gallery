@@ -13,8 +13,8 @@ import CommentSection from "@/components/CommentSection";
 import PhotoLightbox from "@/components/PhotoLightbox";
 import ProgressivePhoto from "@/components/ProgressivePhoto";
 import { StageFade } from "@/components/MotionPrimitives";
-import { ApertureIrisBlueprint } from "@/components/OpticalBlueprints";
 import { LensBlueprint } from "@/components/LensBlueprints";
+import { CameraBlueprint } from "@/components/CameraBlueprints";
 import type { Metadata } from "next";
 
 import { SITE_URL as BASE } from "@/lib/site";
@@ -206,18 +206,51 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
   const hasDedicatedLens = Boolean(
     photo.lens_model && !/^(unknown|none|-|--|\s*)$/i.test(photo.lens_model.trim()),
   );
-  const exifWatermark = (sizeClass: string) =>
-    hasDedicatedLens ? (
-      <LensBlueprint
-        brand={photo.lens_make || ""}
-        model={photo.lens_model}
-        focal={photo.focal_length || ""}
-        aperture={photo.aperture || ""}
-        className={`pointer-events-none absolute text-primary/[0.085] ${sizeClass}`}
-      />
-    ) : (
-      <ApertureIrisBlueprint className="pointer-events-none absolute -bottom-12 -right-12 h-36 w-36 text-primary/[0.06]" />
+  const hasCameraModel = Boolean(photo.camera_model && photo.camera_model.trim());
+  const hasGearPlate = hasCameraModel || hasDedicatedLens;
+
+  /** 独立无遮挡的实拍机身 / 镜头 CAD 工程蓝图展示栏（不垫在参数按钮后面，确保线条完整清晰） */
+  const renderGearPlate = (variant: "compact" | "wide") => {
+    if (!hasGearPlate) return null;
+    const both = hasCameraModel && hasDedicatedLens;
+    const cellHeight = variant === "wide" ? "h-[118px]" : "h-[98px]";
+    return (
+      <div
+        className={`grid gap-2.5 ${
+          both ? "grid-cols-2" : "grid-cols-1"
+        }`}
+      >
+        {hasCameraModel && (
+          <Link
+            href={`/gallery?camera=${encodeURIComponent(photo.camera_model)}`}
+            title={`查看 ${photo.camera_model} 拍摄的作品`}
+            className={`group flex flex-col items-center justify-center rounded-xl border border-border-subtle/80 bg-surface/85 px-3 py-2 text-primary/65 transition-all duration-300 hover:border-primary/40 hover:text-primary ${cellHeight}`}
+          >
+            <CameraBlueprint
+              brand={photo.camera_make || ""}
+              model={photo.camera_model}
+              className="h-full w-full max-w-[140px] transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+            />
+          </Link>
+        )}
+        {hasDedicatedLens && (
+          <Link
+            href={`/gallery?lens=${encodeURIComponent(photo.lens_model)}`}
+            title={`查看 ${photo.lens_model} 拍摄的作品`}
+            className={`group flex flex-col items-center justify-center rounded-xl border border-border-subtle/80 bg-surface/85 px-3 py-2 text-primary/65 transition-all duration-300 hover:border-primary/40 hover:text-primary ${cellHeight}`}
+          >
+            <LensBlueprint
+              brand={photo.lens_make || ""}
+              model={photo.lens_model}
+              focal={photo.focal_length || ""}
+              aperture={photo.aperture || ""}
+              className="h-full w-full max-w-[140px] transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+            />
+          </Link>
+        )}
+      </div>
     );
+  };
 
   const photoUrl = resolvePhotoUrl(photo, false);
   const photoThumbUrl = resolvePhotoUrl(photo, true);
@@ -293,9 +326,8 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
         <p className="text-body-md break-words text-on-surface-variant">{photo.description}</p>
       )}
 
-      <section className="relative overflow-hidden flex flex-col gap-3 rounded-xl border border-border-subtle bg-[#f8f7f3]/80 p-3.5">
-        {exifWatermark("-bottom-7 -right-3 h-40 w-auto")}
-        <header className="relative z-10 flex items-center justify-between gap-2 border-b border-border-subtle/80 pb-2.5">
+      <section className="flex flex-col gap-3 rounded-xl border border-border-subtle bg-[#f8f7f3]/80 p-3.5">
+        <header className="flex items-center justify-between gap-2 border-b border-border-subtle/80 pb-2.5">
           <div className="flex min-w-0 items-center gap-2">
             <span className="material-symbols-outlined text-on-surface-variant" style={{ fontSize: 15 }}>
               tune
@@ -333,11 +365,17 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
         )}
 
         <Separator />
-        <div className="relative z-10 flex flex-col gap-1.5">
+        <div className="flex flex-col gap-1.5">
           <SpecRow icon="aspect_ratio" label="Dimensions" v={`${photo.image_width} × ${photo.image_height} px · ${megapixels} MP`} />
           {photo.altitude != null && <SpecRow icon="altitude" label="Altitude" v={`${Number(photo.altitude).toFixed(1)} m`} />}
           {coordText && <SpecRow icon="my_location" label="Coordinates" v={coordText} />}
         </div>
+        {hasGearPlate && (
+          <>
+            <Separator />
+            {renderGearPlate("compact")}
+          </>
+        )}
       </section>
     </Card>
   );
@@ -360,9 +398,8 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
         <p className="text-body-md max-w-3xl break-words text-on-surface-variant">{photo.description}</p>
       )}
 
-      <section className="relative overflow-hidden flex flex-col gap-3 rounded-xl border border-border-subtle bg-[#f8f7f3]/80 p-4 md:p-5">
-        {exifWatermark("-bottom-8 right-1 h-44 w-auto")}
-        <header className="relative z-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-border-subtle/80 pb-3">
+      <section className="flex flex-col gap-3 rounded-xl border border-border-subtle bg-[#f8f7f3]/80 p-4 md:p-5">
+        <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-border-subtle/80 pb-3">
           <div className="flex min-w-0 items-center gap-2">
             <span className="material-symbols-outlined text-on-surface-variant" style={{ fontSize: 15 }}>
               tune
@@ -395,28 +432,33 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
           </div>
         </header>
 
-        {deviceFields.length > 0 && (
-          <div className="relative z-10 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            {deviceFields.map((f) => (
-              <ExifTile key={f.label} icon={f.icon} label={f.label} prefix={f.prefix} value={f.value} href={f.href} />
-            ))}
-          </div>
-        )}
+        <div className={hasGearPlate ? "grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_270px] lg:items-center" : "flex flex-col gap-3"}>
+          <div className="flex flex-col gap-2.5">
+            {deviceFields.length > 0 && (
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                {deviceFields.map((f) => (
+                  <ExifTile key={f.label} icon={f.icon} label={f.label} prefix={f.prefix} value={f.value} href={f.href} />
+                ))}
+              </div>
+            )}
 
-        {exposureFields.length > 0 && (
-          <div className="relative z-10 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-            {exposureFields.map((f) => (
-              <ExifTile
-                key={f.label}
-                icon={f.icon}
-                label={f.label}
-                prefix={f.prefix}
-                value={f.value}
-                compact
-              />
-            ))}
+            {exposureFields.length > 0 && (
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                {exposureFields.map((f) => (
+                  <ExifTile
+                    key={f.label}
+                    icon={f.icon}
+                    label={f.label}
+                    prefix={f.prefix}
+                    value={f.value}
+                    compact
+                  />
+                ))}
+              </div>
+            )}
           </div>
-        )}
+          {renderGearPlate("wide")}
+        </div>
       </section>
     </Card>
   );

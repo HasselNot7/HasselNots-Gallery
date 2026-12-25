@@ -1609,6 +1609,1133 @@ export function SgImagePancakeBlueprint({
 }
 
 /**
+ * 8. Sony G Master 望远白炮工程蓝图（FE 100-400mm F4.5-5.6 GM OSS / 70-200 GM）
+ * 1:1 复刻黑口滤镜环、双宽幅橡胶变焦/对焦环、居中红框 G 徽标、SMOOTH/TIGHT 阻尼环、
+ * SONY 铭文与悬臂式 L 形三脚架脚座。
+ */
+export function SonyGMTelephotoBlueprint({
+  focal = "100-400mm",
+  aperture = "F4.5-5.6",
+  showDimensions = false,
+  className = "",
+}: {
+  focal?: string;
+  aperture?: string;
+  showDimensions?: boolean;
+  className?: string;
+}) {
+  const uid = useId();
+  const arrId = `sgm-${uid}`;
+  const cx = 148;
+  const frontRibs = cylindricalRibs(cx, 60, 29, 0.475);
+  const rearRibs = cylindricalRibs(cx, 58, 27, 0.475);
+
+  return (
+    <svg
+      viewBox={showDimensions ? "0 0 318 468" : "58 24 198 416"}
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-hidden="true"
+    >
+      <defs>
+        <CadArrowDef id={arrId} />
+      </defs>
+
+      {showDimensions && (
+        <g stroke="currentColor" strokeWidth="0.55" opacity="0.68">
+          <line x1="84" y1="16" x2="84" y2="38" />
+          <line x1="212" y1="16" x2="212" y2="38" />
+          <line x1="85.5" y1="22" x2="210.5" y2="22" markerStart={`url(#${arrId})`} markerEnd={`url(#${arrId})`} />
+          <text x={cx} y="17.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" fontFamily={CAD_MONO}>
+            ø93.9
+          </text>
+          <line x1="212" y1="38" x2="288" y2="38" />
+          <line x1="196" y1="422" x2="288" y2="422" />
+          <line x1="280" y1="39.5" x2="280" y2="420.5" markerStart={`url(#${arrId})`} markerEnd={`url(#${arrId})`} />
+          <text x="286" y="230" transform="rotate(90 286 230)" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" fontFamily={CAD_MONO}>
+            205.0
+          </text>
+        </g>
+      )}
+
+      <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
+        {/* 前口黑色金属防撞环 + ø77 滤镜台肩 */}
+        <path d="M 88 38 H 208 L 212 43 V 64 H 84 V 43 Z" strokeWidth="1.35" />
+        <line x1="84" y1="48" x2="212" y2="48" strokeWidth="0.65" opacity="0.7" />
+        <line x1="84" y1="64" x2="212" y2="64" strokeWidth="1.0" />
+
+        {/* 前宽幅橡胶变焦环 */}
+        <rect x="86" y="64" width="124" height="58" strokeWidth="1.2" />
+        <g strokeWidth="0.58" opacity="0.82">
+          {frontRibs.map((x, i) => (
+            <line key={`f-${i}`} x1={x} y1="67" x2={x} y2="119" />
+          ))}
+        </g>
+
+        {/* 中部白漆装饰段 + 标志性 G Master 徽标 + 对焦保持键 */}
+        <rect x="86" y="122" width="124" height="36" strokeWidth="1.2" />
+        <rect x="137" y="131" width="22" height="17" rx="3" strokeWidth="1.15" />
+        <text x={cx} y="143.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="11" fontWeight="700" fontFamily={CAD_MONO}>
+          G
+        </text>
+        <circle cx="101" cy="140" r="4.5" strokeWidth="0.8" />
+        <circle cx="195" cy="140" r="4.5" strokeWidth="0.8" />
+
+        {/* 后宽幅对焦橡胶环 */}
+        <rect x="88" y="158" width="120" height="72" strokeWidth="1.2" />
+        <g strokeWidth="0.58" opacity="0.82">
+          {rearRibs.map((x, i) => (
+            <line key={`r-${i}`} x1={x} y1="161" x2={x} y2="227" />
+          ))}
+        </g>
+
+        {/* SMOOTH / TIGHT 变焦阻尼环 */}
+        <rect x="90" y="230" width="116" height="24" strokeWidth="1.1" />
+        <line x1="90" y1="241" x2="206" y2="241" strokeWidth="0.5" opacity="0.6" />
+        <text x="116" y="250" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.4" fontFamily={CAD_MONO} opacity="0.8">
+          SMOOTH
+        </text>
+        <text x="180" y="250" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.4" fontFamily={CAD_MONO} opacity="0.8">
+          TIGHT
+        </text>
+
+        {/* SONY 铭文主筒段 */}
+        <rect x="92" y="254" width="112" height="52" strokeWidth="1.2" />
+        <text x={cx} y="278" textAnchor="middle" fill="currentColor" stroke="none" fontSize="10" fontWeight="600" letterSpacing="0.18em" fontFamily={CAD_MONO}>
+          SONY
+        </text>
+        <text x={cx} y="294" textAnchor="middle" fill="currentColor" stroke="none" fontSize="6.4" letterSpacing="0.06em" fontFamily={CAD_MONO} opacity="0.78">
+          FE {focal} {aperture} GM
+        </text>
+
+        {/* 标志性右侧 L 形悬臂三脚架脚座（含快拆锁紧旋钮） */}
+        <rect x="92" y="306" width="112" height="28" strokeWidth="1.2" />
+        <path
+          d="M 204 310 H 222 C 228 310, 232 314, 232 320 V 358 H 244 C 248 358, 250 355, 250 350 V 274 H 236 V 326 L 222 332 H 204"
+          strokeWidth="1.15"
+        />
+        <circle cx="222" cy="322" r="3.6" strokeWidth="0.75" />
+
+        {/* 锥形镜尾收口 + E 卡口 */}
+        <path d="M 92 334 L 106 378 H 190 L 204 334" strokeWidth="1.25" />
+        <rect x="106" y="378" width="84" height="26" strokeWidth="1.15" />
+        <circle cx={cx} cy="391" r="2" fill="currentColor" stroke="none" opacity="0.75" />
+        <VerticalMountBase cx={cx} y={404} width={90} />
+      </g>
+    </svg>
+  );
+}
+
+/**
+ * 9. Sony 黑筒望远变焦工程蓝图（FE 100-400mm F5.6-8 OSS）
+ * 1:1 复刻哑光黑筒、居中对焦保持圆钮、超宽变焦橡胶环、侧置双排切换开关（AF/MF、OSS ON/OFF）与 E-mount 尾环。
+ */
+export function SonyBlackTelephotoBlueprint({
+  focal = "100-400mm",
+  aperture = "F5.6-8",
+  showDimensions = false,
+  className = "",
+}: {
+  focal?: string;
+  aperture?: string;
+  showDimensions?: boolean;
+  className?: string;
+}) {
+  const uid = useId();
+  const arrId = `sbt-${uid}`;
+  const cx = 148;
+  const frontRibs = cylindricalRibs(cx, 54, 27, 0.475);
+  const zoomRibs = cylindricalRibs(cx, 55, 29, 0.475);
+
+  return (
+    <svg
+      viewBox={showDimensions ? "0 0 304 452" : "70 28 156 402"}
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-hidden="true"
+    >
+      <defs>
+        <CadArrowDef id={arrId} />
+      </defs>
+
+      {showDimensions && (
+        <g stroke="currentColor" strokeWidth="0.55" opacity="0.68">
+          <line x1="90" y1="18" x2="90" y2="40" />
+          <line x1="206" y1="18" x2="206" y2="40" />
+          <line x1="91.5" y1="24" x2="204.5" y2="24" markerStart={`url(#${arrId})`} markerEnd={`url(#${arrId})`} />
+          <text x={cx} y="19.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" fontFamily={CAD_MONO}>
+            ø86.0
+          </text>
+        </g>
+      )}
+
+      <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
+        {/* 前口端面 */}
+        <path d="M 94 40 H 202 L 205 46 V 58 H 91 V 46 Z" strokeWidth="1.3" />
+        {/* 前宽对焦环 */}
+        <rect x="91" y="58" width="114" height="58" strokeWidth="1.2" />
+        <g strokeWidth="0.55" opacity="0.82">
+          {frontRibs.map((x, i) => (
+            <line key={`f-${i}`} x1={x} y1="61" x2={x} y2="113" />
+          ))}
+        </g>
+
+        {/* 居中对焦保持圆钮段 */}
+        <rect x="91" y="116" width="114" height="44" strokeWidth="1.2" />
+        <circle cx={cx} cy="138" r="10.5" strokeWidth="1.05" />
+        <circle cx={cx} cy="138" r="7.2" strokeWidth="0.65" opacity="0.75" />
+
+        {/* 超宽主变焦橡胶环 */}
+        <rect x="90" y="160" width="116" height="96" strokeWidth="1.25" />
+        <g strokeWidth="0.58" opacity="0.84">
+          {zoomRibs.map((x, i) => (
+            <line key={`z-${i}`} x1={x} y1="163" x2={x} y2="253" />
+          ))}
+        </g>
+
+        {/* 焦段刻环 100 200 300 400 */}
+        <rect x="92" y="256" width="112" height="18" strokeWidth="1.05" />
+        <g fill="currentColor" stroke="none" fontSize="6.4" fontFamily={CAD_MONO} textAnchor="middle">
+          <text x="110" y="268">100</text>
+          <text x="135" y="268">200</text>
+          <text x="161" y="268">300</text>
+          <text x="186" y="268">400</text>
+        </g>
+
+        {/* 双排控制开关板：AF/MF + OSS ON/OFF */}
+        <rect x="92" y="274" width="112" height="72" strokeWidth="1.2" />
+        <text x={cx} y="286" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.2" fontFamily={CAD_MONO} opacity="0.72">
+          ∞-3m · FULL
+        </text>
+        <rect x="130" y="291" width="36" height="11" rx="2" strokeWidth="0.9" />
+        <rect x="132" y="293" width="12" height="7" rx="1" strokeWidth="0.75" />
+        <text x="122" y="299" textAnchor="end" fill="currentColor" stroke="none" fontSize="5.6" fontFamily={CAD_MONO}>AF</text>
+        <text x="174" y="299" textAnchor="start" fill="currentColor" stroke="none" fontSize="5.6" fontFamily={CAD_MONO}>MF</text>
+
+        <text x={cx} y="317" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.8" fontFamily={CAD_MONO}>OSS</text>
+        <rect x="130" y="321" width="36" height="11" rx="2" strokeWidth="0.9" />
+        <rect x="132" y="323" width="12" height="7" rx="1" strokeWidth="0.75" />
+        <text x="122" y="329" textAnchor="end" fill="currentColor" stroke="none" fontSize="5.4" fontFamily={CAD_MONO}>ON</text>
+        <text x="174" y="329" textAnchor="start" fill="currentColor" stroke="none" fontSize="5.4" fontFamily={CAD_MONO}>OFF</text>
+
+        {/* 斜收镜尾 + E-mount 铭文 */}
+        <path d="M 92 346 L 106 374 H 190 L 204 346" strokeWidth="1.2" />
+        <rect x="106" y="374" width="84" height="30" strokeWidth="1.15" />
+        <text x={cx} y="392" textAnchor="middle" fill="currentColor" stroke="none" fontSize="6.4" letterSpacing="0.08em" fontFamily={CAD_MONO} opacity="0.78">
+          E-mount · {focal} {aperture}
+        </text>
+        <VerticalMountBase cx={cx} y={404} width={90} />
+      </g>
+    </svg>
+  );
+}
+
+/**
+ * 10. Fujifilm GF 45-100mm F4 R LM OIS WR 中画幅变焦工程蓝图
+ * 1:1 复刻宽大中画幅变焦滚花环、C A 32..4 光圈刻度环、侧置 OIS OFF/ON 开关与 GF FUJINON 徽标。
+ */
+export function FujinonGFZoomBlueprint({
+  focal = "45-100mm",
+  aperture = "1:4",
+  showDimensions = false,
+  className = "",
+}: {
+  focal?: string;
+  aperture?: string;
+  showDimensions?: boolean;
+  className?: string;
+}) {
+  const uid = useId();
+  const arrId = `fgz-${uid}`;
+  const cx = 148;
+  const focusRibs = cylindricalRibs(cx, 58, 29, 0.475);
+  const zoomRibs = cylindricalRibs(cx, 62, 33, 0.475);
+  const apRibs = cylindricalRibs(cx, 56, 29, 0.475);
+
+  return (
+    <svg
+      viewBox={showDimensions ? "0 0 308 432" : "66 26 164 384"}
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-hidden="true"
+    >
+      <defs>
+        <CadArrowDef id={arrId} />
+      </defs>
+
+      {showDimensions && (
+        <g stroke="currentColor" strokeWidth="0.55" opacity="0.68">
+          <line x1="84" y1="16" x2="84" y2="40" />
+          <line x1="212" y1="16" x2="212" y2="40" />
+          <line x1="85.5" y1="22" x2="210.5" y2="22" markerStart={`url(#${arrId})`} markerEnd={`url(#${arrId})`} />
+          <text x={cx} y="17.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" fontFamily={CAD_MONO}>
+            ø93.0 · ø82
+          </text>
+        </g>
+      )}
+
+      <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
+        {/* 前口粗壮中画幅镜筒 */}
+        <path d="M 88 40 H 208 L 212 48 V 68 H 84 V 48 Z" strokeWidth="1.35" />
+        <text x={cx} y="59" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.8" letterSpacing="0.08em" fontFamily={CAD_MONO} opacity="0.78">
+          FUJINON GF {focal} {aperture} R LM OIS WR
+        </text>
+
+        {/* 前对焦环 */}
+        <rect x="86" y="68" width="124" height="36" strokeWidth="1.15" />
+        <g strokeWidth="0.55" opacity="0.82">
+          {focusRibs.map((x, i) => (
+            <line key={`f-${i}`} x1={x} y1="71" x2={x} y2="101" />
+          ))}
+        </g>
+
+        {/* 超大中画幅变焦橡胶环 */}
+        <rect x="84" y="110" width="128" height="92" strokeWidth="1.25" />
+        <g strokeWidth="0.58" opacity="0.85">
+          {zoomRibs.map((x, i) => (
+            <line key={`z-${i}`} x1={x} y1="113" x2={x} y2="199" />
+          ))}
+        </g>
+
+        {/* 焦段刻环 45 60 80 100 */}
+        <rect x="88" y="202" width="120" height="20" strokeWidth="1.1" />
+        <g fill="currentColor" stroke="none" fontSize="6.6" fontFamily={CAD_MONO} textAnchor="middle">
+          <text x="112" y="215">45</text>
+          <text x="136" y="215">60</text>
+          <text x="160" y="215">80</text>
+          <text x="184" y="215">100</text>
+        </g>
+
+        {/* 富士标志性机械光圈环（C A 32 22 16 11 8 5.6 4） */}
+        <rect x="90" y="222" width="116" height="34" strokeWidth="1.15" />
+        <g fill="currentColor" stroke="none" fontSize="6" fontFamily={CAD_MONO} textAnchor="middle">
+          <text x="104" y="234">C</text>
+          <text x="118" y="234">A</text>
+          <text x="133" y="234">32</text>
+          <text x="148" y="234">16</text>
+          <text x="164" y="234">8</text>
+          <text x="178" y="234">5.6</text>
+          <text x="192" y="234">4</text>
+        </g>
+        <g strokeWidth="0.52" opacity="0.78">
+          {apRibs.map((x, i) => (
+            <line key={`a-${i}`} x1={x} y1="239" x2={x} y2="254" />
+          ))}
+        </g>
+
+        {/* 镜尾 OIS 拨动开关 + GF FUJINON 铭牌 */}
+        <rect x="92" y="256" width="112" height="82" strokeWidth="1.2" />
+        <rect x="114" y="274" width="32" height="18" rx="3" strokeWidth="0.85" />
+        <text x="130" y="281.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5" fontFamily={CAD_MONO}>OIS</text>
+        <rect x="122" y="284" width="16" height="5.5" rx="1" strokeWidth="0.7" />
+        <rect x="162" y="274" width="26" height="16" rx="2" strokeWidth="0.9" />
+        <text x="175" y="283" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7" fontWeight="600" fontFamily={CAD_MONO}>GF</text>
+        <text x="175" y="288.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="3.8" fontFamily={CAD_MONO}>FUJINON</text>
+
+        <path d="M 92 338 L 104 378 H 192 L 204 338" strokeWidth="1.25" />
+        <VerticalMountBase cx={cx} y={378} width={104} />
+      </g>
+    </svg>
+  );
+}
+
+/**
+ * 11. Fujifilm GF 80mm F1.7 R WR 中画幅大光圈人像定焦蓝图
+ * 1:1 复刻粗壮 ø77 大口径桶身、高密度直纹对焦环、A 22..1.7 光圈环与 GF 徽标。
+ */
+export function FujinonGFPrimeBlueprint({
+  focal = "80mm",
+  aperture = "1:1.7",
+  showDimensions = false,
+  className = "",
+}: {
+  focal?: string;
+  aperture?: string;
+  showDimensions?: boolean;
+  className?: string;
+}) {
+  const uid = useId();
+  const arrId = `fgp-${uid}`;
+  const cx = 148;
+  const focusRibs = cylindricalRibs(cx, 66, 35, 0.475);
+  const apRibs = cylindricalRibs(cx, 60, 31, 0.475);
+
+  return (
+    <svg
+      viewBox={showDimensions ? "0 0 308 356" : "60 30 176 306"}
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-hidden="true"
+    >
+      <defs>
+        <CadArrowDef id={arrId} />
+      </defs>
+
+      {showDimensions && (
+        <g stroke="currentColor" strokeWidth="0.55" opacity="0.68">
+          <line x1="78" y1="18" x2="78" y2="42" />
+          <line x1="218" y1="18" x2="218" y2="42" />
+          <line x1="79.5" y1="24" x2="216.5" y2="24" markerStart={`url(#${arrId})`} markerEnd={`url(#${arrId})`} />
+          <text x={cx} y="19.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" fontFamily={CAD_MONO}>
+            ø94.7 · ø77
+          </text>
+        </g>
+      )}
+
+      <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
+        {/* 前镜筒斜角台肩 */}
+        <path d="M 86 42 H 210 L 218 56 V 70 H 78 V 56 Z" strokeWidth="1.35" />
+        <text x={cx} y="62" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.8" letterSpacing="0.08em" fontFamily={CAD_MONO} opacity="0.8">
+          FUJINON GF {focal} {aperture} R WR ø77
+        </text>
+
+        {/* 超宽直纹金属感对焦环 */}
+        <rect x="78" y="70" width="140" height="94" strokeWidth="1.25" />
+        <g strokeWidth="0.58" opacity="0.86">
+          {focusRibs.map((x, i) => (
+            <line key={`f-${i}`} x1={x} y1="73" x2={x} y2="161" />
+          ))}
+        </g>
+
+        {/* 凹槽过渡 + A 22..1.7 机械光圈环 */}
+        <path d="M 78 164 L 84 178 H 212 L 218 164" strokeWidth="1.15" />
+        <rect x="84" y="178" width="128" height="44" strokeWidth="1.2" />
+        <g fill="currentColor" stroke="none" fontSize="6.4" fontFamily={CAD_MONO} textAnchor="middle">
+          <text x="98" y="193">A</text>
+          <text x="114" y="193">16</text>
+          <text x="130" y="193">11</text>
+          <text x="146" y="193">5.6</text>
+          <text x="163" y="193">4</text>
+          <text x="179" y="193">2.8</text>
+          <text x="196" y="193">1.7</text>
+        </g>
+        <g strokeWidth="0.54" opacity="0.78">
+          {apRibs.map((x, i) => (
+            <line key={`a-${i}`} x1={x} y1="199" x2={x} y2="219" />
+          ))}
+        </g>
+
+        {/* 收腰下筒 + GF FUJINON 徽标 + 80 焦段刻字 */}
+        <path d="M 84 222 L 96 294 H 200 L 212 222" strokeWidth="1.25" />
+        <rect x="108" y="242" width="26" height="17" rx="2" strokeWidth="0.95" />
+        <text x="121" y="251.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" fontWeight="600" fontFamily={CAD_MONO}>GF</text>
+        <text x="121" y="257" textAnchor="middle" fill="currentColor" stroke="none" fontSize="3.8" fontFamily={CAD_MONO}>FUJINON</text>
+        <text x={cx} y="284" textAnchor="middle" fill="currentColor" stroke="none" fontSize="8.5" fontFamily={CAD_MONO}>
+          {focal.replace(/mm$/i, "")}
+        </text>
+        <VerticalMountBase cx={cx} y={294} width={104} />
+      </g>
+    </svg>
+  );
+}
+
+/**
+ * 12. 铭匠 TTArtisan AF 35mm F1.8 II 紧凑自动定焦工程蓝图
+ * 1:1 复刻极简平顶柱体、上半部直纹对焦环、居中 AF 1.8/35 激光刻字与短锥形金属卡口。
+ */
+export function TTArtisanCompactAFBlueprint({
+  focal = "35",
+  aperture = "1.8",
+  showDimensions = false,
+  className = "",
+}: {
+  focal?: string;
+  aperture?: string;
+  showDimensions?: boolean;
+  className?: string;
+}) {
+  const uid = useId();
+  const arrId = `tta-${uid}`;
+  const cx = 148;
+  const ribs = cylindricalRibs(cx, 56, 33, 0.475);
+  const cleanFocal = focal.replace(/mm$/i, "").trim() || "35";
+  const cleanAp = aperture.replace(/^[fFtT]\/?/, "").replace(/^1:/, "").trim() || "1.8";
+
+  return (
+    <svg
+      viewBox={showDimensions ? "0 0 296 300" : "70 36 156 244"}
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-hidden="true"
+    >
+      <defs>
+        <CadArrowDef id={arrId} />
+      </defs>
+
+      {showDimensions && (
+        <g stroke="currentColor" strokeWidth="0.55" opacity="0.68">
+          <line x1="88" y1="24" x2="88" y2="54" />
+          <line x1="208" y1="24" x2="208" y2="54" />
+          <line x1="89.5" y1="30" x2="206.5" y2="30" markerStart={`url(#${arrId})`} markerEnd={`url(#${arrId})`} />
+          <text x={cx} y="25.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" fontFamily={CAD_MONO}>
+            ø60.0 · ø52
+          </text>
+        </g>
+      )}
+
+      <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
+        {/* 平顶遮光罩卡扣唇边 */}
+        <rect x="98" y="48" width="100" height="8" rx="1.5" strokeWidth="1.15" />
+        <path d="M 92 56 H 204 L 208 62 V 74 H 88 V 62 Z" strokeWidth="1.25" />
+
+        {/* 上半部高密度直纹金属对焦环 */}
+        <rect x="88" y="74" width="120" height="66" strokeWidth="1.25" />
+        <g strokeWidth="0.55" opacity="0.86">
+          {ribs.map((x, i) => (
+            <line key={`t-${i}`} x1={x} y1="77" x2={x} y2="137" />
+          ))}
+        </g>
+
+        {/* 光洁下桶身 + 居中 AF 1.8/35 刻字 + 竖直对位刻线 */}
+        <path d="M 88 140 H 208 V 196 L 194 236 H 102 L 88 196 Z" strokeWidth="1.3" />
+        <text x={cx} y="176" textAnchor="middle" fill="currentColor" stroke="none" fontSize="9.2" letterSpacing="0.08em" fontFamily={CAD_MONO}>
+          AF {cleanAp}/{cleanFocal}
+        </text>
+        <line x1={cx} y1="208" x2={cx} y2="220" strokeWidth="1.15" />
+        <line x1="94" y1="196" x2="202" y2="196" strokeWidth="0.5" opacity="0.45" />
+
+        <VerticalMountBase cx={cx} y={236} width={92} />
+      </g>
+    </svg>
+  );
+}
+
+/**
+ * 13. Minolta AF Zoom 100-300mm 经典胶片时代望远镜头蓝图
+ * 1:1 复刻矩形对焦距离窗、经典太阳纹 MINOLTA 徽标、椭圆形对焦锁定键与标志性粗宽防滑变焦胶环。
+ */
+export function MinoltaVintageZoomBlueprint({
+  focal = "100-300mm",
+  aperture = "4.5-5.6",
+  showDimensions = false,
+  className = "",
+}: {
+  focal?: string;
+  aperture?: string;
+  showDimensions?: boolean;
+  className?: string;
+}) {
+  const uid = useId();
+  const arrId = `mnl-${uid}`;
+  const cx = 148;
+  const wideGrooves = cylindricalRibs(cx, 54, 15, 0.45);
+
+  return (
+    <svg
+      viewBox={showDimensions ? "0 0 302 426" : "70 28 156 376"}
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-hidden="true"
+    >
+      <defs>
+        <CadArrowDef id={arrId} />
+      </defs>
+
+      {showDimensions && (
+        <g stroke="currentColor" strokeWidth="0.55" opacity="0.68">
+          <line x1="90" y1="18" x2="90" y2="42" />
+          <line x1="206" y1="18" x2="206" y2="42" />
+          <line x1="91.5" y1="24" x2="204.5" y2="24" markerStart={`url(#${arrId})`} markerEnd={`url(#${arrId})`} />
+          <text x={cx} y="19.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" fontFamily={CAD_MONO}>
+            ø73.5 · ø55
+          </text>
+        </g>
+      )}
+
+      <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
+        {/* 经典前端窄对焦环 */}
+        <path d="M 96 42 H 200 L 204 48 V 74 H 92 V 48 Z" strokeWidth="1.3" />
+        <line x1="92" y1="54" x2="204" y2="54" strokeWidth="0.65" opacity="0.7" />
+        <line x1="92" y1="68" x2="204" y2="68" strokeWidth="0.6" opacity="0.6" />
+
+        {/* 矩形透明对焦距离窗 + MINOLTA 旭日徽标 + 椭圆形对焦保持键 */}
+        <rect x="92" y="74" width="112" height="92" strokeWidth="1.2" />
+        {/* 距离窗 */}
+        <rect x="116" y="84" width="64" height="22" rx="3" strokeWidth="1.05" />
+        <line x1="118" y1="95" x2="178" y2="95" strokeWidth="0.5" opacity="0.65" />
+        <text x="128" y="92" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.4" fontFamily={CAD_MONO}>1.5</text>
+        <text x="148" y="92" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.4" fontFamily={CAD_MONO}>5</text>
+        <text x="168" y="92" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.8" fontFamily={CAD_MONO}>∞</text>
+        <text x="148" y="103" textAnchor="middle" fill="currentColor" stroke="none" fontSize="4.6" fontFamily={CAD_MONO} opacity="0.72">m / ft</text>
+
+        {/* Minolta 旭日条纹徽标 */}
+        <circle cx="122" cy="134" r="9.5" strokeWidth="0.9" />
+        <line x1="113" y1="131" x2="131" y2="131" strokeWidth="0.65" />
+        <line x1="113" y1="134.5" x2="131" y2="134.5" strokeWidth="0.65" />
+        <line x1="114" y1="138" x2="130" y2="138" strokeWidth="0.65" />
+        <text x="122" y="152" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.8" letterSpacing="0.14em" fontFamily={CAD_MONO}>
+          MINOLTA
+        </text>
+        {/* 右侧椭圆锁定键 */}
+        <rect x="162" y="128" width="18" height="12" rx="6" strokeWidth="0.95" />
+        <circle cx="171" cy="134" r="2.2" strokeWidth="0.6" />
+
+        {/* 标志性粗棱橡胶变焦环 */}
+        <rect x="90" y="166" width="116" height="118" strokeWidth="1.25" />
+        <g strokeWidth="1.05" opacity="0.8">
+          {wideGrooves.map((x, i) => (
+            <line key={`m-${i}`} x1={x} y1="170" x2={x} y2="280" />
+          ))}
+        </g>
+
+        {/* 焦段刻环 100 135 200 300 */}
+        <rect x="92" y="284" width="112" height="22" strokeWidth="1.1" />
+        <g fill="currentColor" stroke="none" fontSize="6.4" fontFamily={CAD_MONO} textAnchor="middle">
+          <text x="110" y="298">100</text>
+          <text x="135" y="298">135</text>
+          <text x="161" y="298">200</text>
+          <text x="186" y="298">300</text>
+        </g>
+
+        {/* A-mount 后座 */}
+        <path d="M 92 306 L 102 364 H 194 L 204 306" strokeWidth="1.2" />
+        <text x={cx} y="340" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.6" fontFamily={CAD_MONO} opacity="0.72">
+          AF {focal} 1:{aperture}
+        </text>
+        <circle cx={cx} cy="354" r="2.4" fill="currentColor" stroke="none" opacity="0.82" />
+        <VerticalMountBase cx={cx} y={364} width={92} />
+      </g>
+    </svg>
+  );
+}
+
+/**
+ * 14. NiSi Athena Prime 电影定焦蓝图（35mm T1.9 等）
+ * 复刻统一 ø80 电影前口、双排 0.8-mod 对焦/光圈齿轮、300° 对焦标尺与标志性后置 Drop-in 插入式滤镜槽。
+ */
+export function NiSiAthenaCineBlueprint({
+  focal = "35mm",
+  aperture = "T1.9",
+  showDimensions = false,
+  className = "",
+}: {
+  focal?: string;
+  aperture?: string;
+  showDimensions?: boolean;
+  className?: string;
+}) {
+  const uid = useId();
+  const arrId = `nsa-${uid}`;
+  const cx = 148;
+  const focusGears = cylindricalGearTeeth(cx, 58, 29, 0.02);
+  const irisGears = cylindricalGearTeeth(cx, 55, 27, 0.02);
+
+  return (
+    <svg
+      viewBox={showDimensions ? "0 0 308 416" : "68 26 168 368"}
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-hidden="true"
+    >
+      <defs>
+        <CadArrowDef id={arrId} />
+      </defs>
+
+      {showDimensions && (
+        <g stroke="currentColor" strokeWidth="0.55" opacity="0.68">
+          <line x1="88" y1="16" x2="88" y2="40" />
+          <line x1="208" y1="16" x2="208" y2="40" />
+          <line x1="89.5" y1="22" x2="206.5" y2="22" markerStart={`url(#${arrId})`} markerEnd={`url(#${arrId})`} />
+          <text x={cx} y="17.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" fontFamily={CAD_MONO}>
+            ø80.0 · M77×0.75
+          </text>
+        </g>
+      )}
+
+      <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
+        {/* ø80 标准电影前口 + NiSi ATHENA 铭文段 */}
+        <rect x="88" y="40" width="120" height="86" strokeWidth="1.35" />
+        <line x1="88" y1="54" x2="208" y2="54" strokeWidth="0.7" opacity="0.72" />
+        <text x={cx} y="76" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.6" letterSpacing="0.2em" fontFamily={CAD_MONO}>
+          NiSi ATHENA
+        </text>
+        <text x={cx} y="96" textAnchor="middle" fill="currentColor" stroke="none" fontSize="14" fontWeight="600" letterSpacing="0.06em" fontFamily={CAD_MONO}>
+          {focal}
+        </text>
+        <text x={cx} y="111" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.8" letterSpacing="0.12em" fontFamily={CAD_MONO} opacity="0.82">
+          {aperture} · FULL FRAME
+        </text>
+
+        {/* 300° 荧光对焦刻度环 */}
+        <rect x="88" y="126" width="120" height="32" strokeWidth="1.15" />
+        <g fill="currentColor" stroke="none" fontSize="6" fontFamily={CAD_MONO} textAnchor="middle">
+          <text x="104" y="140">0.3</text>
+          <text x="122" y="140">0.5</text>
+          <text x="140" y="140">1</text>
+          <text x="158" y="140">2</text>
+          <text x="176" y="140">5</text>
+          <text x="194" y="140">∞</text>
+        </g>
+        <line x1="94" y1="149" x2="202" y2="149" strokeWidth="0.55" strokeDasharray="3 3" opacity="0.75" />
+
+        {/* 0.8-mod 对焦齿轮环 */}
+        <path d="M 85 158 H 211 L 214 161 V 176 L 211 179 H 85 L 82 176 V 161 Z" strokeWidth="1.3" />
+        <g strokeWidth="0.6" opacity="0.86">
+          {focusGears.map((g, i) => (
+            <g key={`fg-${i}`}>
+              <line x1={g.x1} y1="161" x2={g.x1} y2="176" />
+              <line x1={g.x2} y1="161" x2={g.x2} y2="176" />
+            </g>
+          ))}
+        </g>
+
+        {/* T 档光圈刻度环 + 0.8-mod 光圈齿轮 */}
+        <rect x="90" y="179" width="116" height="44" strokeWidth="1.15" />
+        <g fill="currentColor" stroke="none" fontSize="6" fontFamily={CAD_MONO} textAnchor="middle">
+          <text x="105" y="198">22</text>
+          <text x="121" y="198">11</text>
+          <text x="137" y="198">5.6</text>
+          <text x="154" y="198">4</text>
+          <text x="171" y="198">2.8</text>
+          <text x="190" y="198">{aperture}</text>
+        </g>
+        <path d="M 88 223 H 208 L 211 225.5 V 237.5 L 208 240 H 88 L 85 237.5 V 225.5 Z" strokeWidth="1.25" />
+        <g strokeWidth="0.56" opacity="0.86">
+          {irisGears.map((g, i) => (
+            <g key={`ig-${i}`}>
+              <line x1={g.x1} y1="225.5" x2={g.x1} y2="237.5" />
+              <line x1={g.x2} y1="225.5" x2={g.x2} y2="237.5" />
+            </g>
+          ))}
+        </g>
+
+        {/* 标志性后置 Drop-in 插入式滤镜槽 + 微型 VND 拨轮 */}
+        <path d="M 90 240 L 98 286 H 198 L 206 240" strokeWidth="1.2" />
+        <rect x="98" y="286" width="100" height="68" strokeWidth="1.2" />
+        {/* 侧插滤镜托架 + 顶部卡扣耳 */}
+        <rect x="176" y="302" width="28" height="28" rx="3" strokeWidth="1.05" />
+        <line x1="198" y1="306" x2="204" y2="306" strokeWidth="0.7" />
+        <line x1="198" y1="312" x2="204" y2="312" strokeWidth="0.7" />
+        <line x1="198" y1="318" x2="204" y2="318" strokeWidth="0.7" />
+        <line x1="198" y1="324" x2="204" y2="324" strokeWidth="0.7" />
+        <text x="136" y="319" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.4" letterSpacing="0.08em" fontFamily={CAD_MONO} opacity="0.75">
+          DROP-IN FILTER
+        </text>
+
+        <VerticalMountBase cx={cx} y={354} width={94} />
+      </g>
+    </svg>
+  );
+}
+
+/**
+ * 15. Leica Summilux-M 50mm f/1.4 ASPH 经典旁轴手动定焦蓝图（开源扩充）
+ * 复刻经典伸缩内置遮光罩、扇形景深标尺与标志性月牙对焦拨柄。
+ */
+export function LeicaSummiluxMBlueprint({
+  focal = "50mm",
+  aperture = "1:1.4",
+  showDimensions = false,
+  className = "",
+}: {
+  focal?: string;
+  aperture?: string;
+  showDimensions?: boolean;
+  className?: string;
+}) {
+  const uid = useId();
+  const arrId = `lsm-${uid}`;
+  const cx = 148;
+  const apRibs = cylindricalRibs(cx, 50, 25, 0.46);
+  const focusRibs = cylindricalRibs(cx, 53, 27, 0.46);
+
+  return (
+    <svg
+      viewBox={showDimensions ? "0 0 296 308" : "70 34 156 254"}
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-hidden="true"
+    >
+      <defs>
+        <CadArrowDef id={arrId} />
+      </defs>
+
+      {showDimensions && (
+        <g stroke="currentColor" strokeWidth="0.55" opacity="0.68">
+          <line x1="94" y1="22" x2="94" y2="48" />
+          <line x1="202" y1="22" x2="202" y2="48" />
+          <line x1="95.5" y1="28" x2="200.5" y2="28" markerStart={`url(#${arrId})`} markerEnd={`url(#${arrId})`} />
+          <text x={cx} y="23.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" fontFamily={CAD_MONO}>
+            ø53.5 · E46
+          </text>
+        </g>
+      )}
+
+      <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
+        {/* 内置拉出式遮光罩口 */}
+        <rect x="96" y="48" width="104" height="36" strokeWidth="1.25" />
+        <line x1="96" y1="56" x2="200" y2="56" strokeWidth="0.65" opacity="0.7" />
+        <text x={cx} y="72" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.8" letterSpacing="0.1em" fontFamily={CAD_MONO}>
+          SUMMILUX-M {focal} {aperture}
+        </text>
+
+        {/* 机械光圈环 */}
+        <rect x="94" y="84" width="108" height="30" strokeWidth="1.2" />
+        <g fill="currentColor" stroke="none" fontSize="6" fontFamily={CAD_MONO} textAnchor="middle">
+          <text x="108" y="96">1.4</text>
+          <text x="124" y="96">2</text>
+          <text x="140" y="96">2.8</text>
+          <text x="156" y="96">4</text>
+          <text x="172" y="96">8</text>
+          <text x="188" y="96">16</text>
+        </g>
+        <g strokeWidth="0.5" opacity="0.75">
+          {apRibs.map((x, i) => (
+            <line key={`a-${i}`} x1={x} y1="100" x2={x} y2="112" />
+          ))}
+        </g>
+
+        {/* 经典扇形超焦距景深标尺 */}
+        <rect x="96" y="114" width="104" height="36" strokeWidth="1.15" />
+        <g strokeWidth="0.65" opacity="0.8">
+          <line x1={cx} y1="118" x2={cx} y2="146" />
+          <line x1={cx - 10} y1="146" x2={cx - 18} y2="122" />
+          <line x1={cx + 10} y1="146" x2={cx + 18} y2="122" />
+          <line x1={cx - 20} y1="146" x2={cx - 34} y2="122" />
+          <line x1={cx + 20} y1="146" x2={cx + 34} y2="122" />
+        </g>
+        <text x={cx} y="146" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.2" fontFamily={CAD_MONO}>
+          16 · 8 · 4 · 4 · 8 · 16
+        </text>
+
+        {/* 滚花对焦环 + 标志性凸出月牙对焦拨柄 */}
+        <rect x="92" y="150" width="112" height="44" strokeWidth="1.25" />
+        <g strokeWidth="0.55" opacity="0.8">
+          {focusRibs.map((x, i) => (
+            <line key={`f-${i}`} x1={x} y1="153" x2={x} y2="191" />
+          ))}
+        </g>
+        <path d="M 134 176 C 136 188, 160 188, 162 176 L 158 164 H 138 Z" fill="var(--color-surface, #fff)" strokeWidth="1.15" />
+
+        {/* M-mount 金属尾座 + 红点 */}
+        <path d="M 96 194 L 104 238 H 192 L 200 194" strokeWidth="1.2" />
+        <circle cx={cx} cy="220" r="2.6" fill="currentColor" stroke="none" opacity="0.85" />
+        <VerticalMountBase cx={cx} y={238} width={88} />
+      </g>
+    </svg>
+  );
+}
+
+/**
+ * 16. Canon RF 红圈 L 系列镜头工程蓝图（RF 50mm F1.2L / 28-70 F2L / 24-70 F2.8L 等，开源扩充）
+ * 复刻标志性前置菱形滚花控制环、红圈装饰带与宽大 RF 卡口。
+ */
+export function CanonRFRedRingBlueprint({
+  focal = "50mm",
+  aperture = "F1.2L",
+  showDimensions = false,
+  className = "",
+}: {
+  focal?: string;
+  aperture?: string;
+  showDimensions?: boolean;
+  className?: string;
+}) {
+  const uid = useId();
+  const arrId = `crf-${uid}`;
+  const cx = 148;
+  const ctrlRibs = cylindricalRibs(cx, 60, 27, 0.46);
+  const focusRibs = cylindricalRibs(cx, 62, 33, 0.475);
+
+  return (
+    <svg
+      viewBox={showDimensions ? "0 0 304 368" : "66 28 164 316"}
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-hidden="true"
+    >
+      <defs>
+        <CadArrowDef id={arrId} />
+      </defs>
+      {showDimensions && (
+        <g stroke="currentColor" strokeWidth="0.55" opacity="0.68">
+          <line x1="84" y1="16" x2="84" y2="42" />
+          <line x1="212" y1="16" x2="212" y2="42" />
+          <line x1="85.5" y1="22" x2="210.5" y2="22" markerStart={`url(#${arrId})`} markerEnd={`url(#${arrId})`} />
+          <text x={cx} y="17.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" fontFamily={CAD_MONO}>
+            ø89.8 · ø77
+          </text>
+        </g>
+      )}
+      <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
+        {/* 前口菱形滚花 Control Ring + 标志性红圈双线 */}
+        <path d="M 90 42 H 206 L 210 48 V 68 H 86 V 48 Z" strokeWidth="1.3" />
+        <g strokeWidth="0.55" opacity="0.78">
+          {ctrlRibs.map((x, i) => (
+            <line key={`c-${i}`} x1={x} y1="49" x2={x} y2="66" />
+          ))}
+        </g>
+        {/* 红圈 L 环带 */}
+        <rect x="86" y="68" width="124" height="7" strokeWidth="1.15" />
+        <line x1="86" y1="71.5" x2="210" y2="71.5" strokeWidth="0.7" strokeDasharray="4 2" />
+
+        {/* 超宽橡胶对焦环 */}
+        <rect x="84" y="79" width="128" height="96" strokeWidth="1.25" />
+        <g strokeWidth="0.58" opacity="0.84">
+          {focusRibs.map((x, i) => (
+            <line key={`f-${i}`} x1={x} y1="82" x2={x} y2="172" />
+          ))}
+        </g>
+
+        {/* 铭文段 + AF/MF 开关 + RF 大口径镜尾 */}
+        <rect x="88" y="175" width="120" height="78" strokeWidth="1.2" />
+        <text x={cx} y="204" textAnchor="middle" fill="currentColor" stroke="none" fontSize="9.4" fontWeight="600" letterSpacing="0.12em" fontFamily={CAD_MONO}>
+          CANON RF
+        </text>
+        <text x={cx} y="222" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.8" letterSpacing="0.08em" fontFamily={CAD_MONO} opacity="0.82">
+          {focal} {aperture} USM
+        </text>
+        <rect x="98" y="232" width="22" height="9" rx="2" strokeWidth="0.8" />
+        <path d="M 88 253 L 98 302 H 198 L 208 253" strokeWidth="1.25" />
+        <VerticalMountBase cx={cx} y={302} width={104} />
+      </g>
+    </svg>
+  );
+}
+
+/**
+ * 17. Nikon NIKKOR Z S-Line 带 OLED 信息窗定焦/变焦蓝图（Z 50/1.2 S、24-70/2.8 S 等，开源扩充）
+ */
+export function NikonZSRingBlueprint({
+  focal = "50mm",
+  aperture = "f/1.2 S",
+  showDimensions = false,
+  className = "",
+}: {
+  focal?: string;
+  aperture?: string;
+  showDimensions?: boolean;
+  className?: string;
+}) {
+  const uid = useId();
+  const arrId = `nks-${uid}`;
+  const cx = 148;
+  const focusRibs = cylindricalRibs(cx, 58, 31, 0.475);
+  const ctrlRibs = cylindricalRibs(cx, 54, 27, 0.475);
+
+  return (
+    <svg
+      viewBox={showDimensions ? "0 0 304 396" : "66 28 164 344"}
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-hidden="true"
+    >
+      <defs>
+        <CadArrowDef id={arrId} />
+      </defs>
+      {showDimensions && (
+        <g stroke="currentColor" strokeWidth="0.55" opacity="0.68">
+          <line x1="88" y1="16" x2="88" y2="40" />
+          <line x1="208" y1="16" x2="208" y2="40" />
+          <line x1="89.5" y1="22" x2="206.5" y2="22" markerStart={`url(#${arrId})`} markerEnd={`url(#${arrId})`} />
+          <text x={cx} y="17.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" fontFamily={CAD_MONO}>
+            ø89.5 · ø82
+          </text>
+        </g>
+      )}
+      <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M 92 40 H 204 L 208 48 V 74 H 88 V 48 Z" strokeWidth="1.3" />
+        {/* 宽对焦环 */}
+        <rect x="88" y="74" width="120" height="82" strokeWidth="1.25" />
+        <g strokeWidth="0.56" opacity="0.82">
+          {focusRibs.map((x, i) => (
+            <line key={`f-${i}`} x1={x} y1="77" x2={x} y2="153" />
+          ))}
+        </g>
+
+        {/* 标志性 OLED 参数小屏 + L-Fn 按键 + S 标 */}
+        <rect x="90" y="156" width="116" height="86" strokeWidth="1.2" />
+        <rect x="118" y="172" width="60" height="28" rx="4" strokeWidth="1.1" />
+        <text x={cx} y="185" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.6" fontWeight="600" fontFamily={CAD_MONO}>
+          {aperture.toUpperCase()}
+        </text>
+        <text x={cx} y="195" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.2" fontFamily={CAD_MONO} opacity="0.72">
+          0.45m ─── ∞
+        </text>
+        <text x={cx} y="220" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7" letterSpacing="0.14em" fontFamily={CAD_MONO}>
+          NIKKOR Z {focal}
+        </text>
+        <circle cx="106" cy="218" r="5" strokeWidth="0.85" />
+        <text x="190" y="221" textAnchor="middle" fill="currentColor" stroke="none" fontSize="8.5" fontWeight="600" fontFamily={CAD_MONO}>
+          S
+        </text>
+
+        {/* 后置细纹自定义控制环 + 超大 Z 卡口 */}
+        <rect x="92" y="242" width="112" height="32" strokeWidth="1.15" />
+        <g strokeWidth="0.5" opacity="0.76">
+          {ctrlRibs.map((x, i) => (
+            <line key={`c-${i}`} x1={x} y1="245" x2={x} y2="271" />
+          ))}
+        </g>
+        <path d="M 92 274 L 98 330 H 198 L 204 274" strokeWidth="1.25" />
+        <VerticalMountBase cx={cx} y={330} width={106} />
+      </g>
+    </svg>
+  );
+}
+
+/**
+ * 18. ZEISS Otus / Batis 雕塑流线镜头工程蓝图（开源扩充）
+ */
+export function ZeissOtusBlueprint({
+  focal = "55mm",
+  aperture = "1.4",
+  showDimensions = false,
+  className = "",
+}: {
+  focal?: string;
+  aperture?: string;
+  showDimensions?: boolean;
+  className?: string;
+}) {
+  const uid = useId();
+  const arrId = `zis-${uid}`;
+  const cx = 148;
+
+  return (
+    <svg
+      viewBox={showDimensions ? "0 0 304 378" : "66 28 164 328"}
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-hidden="true"
+    >
+      <defs>
+        <CadArrowDef id={arrId} />
+      </defs>
+      {showDimensions && (
+        <g stroke="currentColor" strokeWidth="0.55" opacity="0.68">
+          <line x1="84" y1="16" x2="84" y2="42" />
+          <line x1="212" y1="16" x2="212" y2="42" />
+          <line x1="85.5" y1="22" x2="210.5" y2="22" markerStart={`url(#${arrId})`} markerEnd={`url(#${arrId})`} />
+          <text x={cx} y="17.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" fontFamily={CAD_MONO}>
+            ø92.4 · ø77
+          </text>
+        </g>
+      )}
+      <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
+        {/* 标志性蔡司一体化弧形外扩遮光罩 */}
+        <path d="M 80 42 H 216 C 214 68, 210 92, 204 114 H 92 C 86 92, 82 68, 80 42 Z" strokeWidth="1.35" />
+        <line x1="86" y1="88" x2="210" y2="88" strokeWidth="0.65" opacity="0.65" />
+
+        {/* 极简哑光无纹橡胶对焦大环（蔡司 Otus/Milvus/Batis 灵魂特征） */}
+        <path d="M 92 114 H 204 C 208 148, 208 186, 202 214 H 94 C 88 186, 88 148, 92 114 Z" strokeWidth="1.25" />
+        <line x1="91" y1="126" x2="205" y2="126" strokeWidth="0.45" opacity="0.5" />
+        <line x1="93" y1="202" x2="203" y2="202" strokeWidth="0.45" opacity="0.5" />
+
+        {/* 景深标尺 + 经典方盾 ZEISS 蓝标 */}
+        <path d="M 94 214 H 202 L 194 312 H 102 Z" strokeWidth="1.25" />
+        <g fill="currentColor" stroke="none" fontSize="5.8" fontFamily={CAD_MONO} textAnchor="middle">
+          <text x="114" y="232">0.5</text>
+          <text x="136" y="232">1</text>
+          <text x="158" y="232">3</text>
+          <text x="180" y="232">∞</text>
+        </g>
+        <line x1="104" y1="240" x2="192" y2="240" strokeWidth="0.55" opacity="0.65" />
+        <rect x="134" y="254" width="28" height="24" rx="2" strokeWidth="1.0" />
+        <text x={cx} y="269" textAnchor="middle" fill="currentColor" stroke="none" fontSize="6.6" fontWeight="600" letterSpacing="0.08em" fontFamily={CAD_MONO}>
+          ZEISS
+        </text>
+        <text x={cx} y="298" textAnchor="middle" fill="currentColor" stroke="none" fontSize="6.8" fontFamily={CAD_MONO} opacity="0.8">
+          Otus {aperture}/{focal}
+        </text>
+        <VerticalMountBase cx={cx} y={312} width={92} />
+      </g>
+    </svg>
+  );
+}
+
+/**
+ * 19. Tamron Di III VXD G2 标准变焦工程蓝图（28-75mm F2.8 / 35-150mm F2-2.8，开源扩充）
+ */
+export function TamronDiIIIBlueprint({
+  focal = "28-75mm",
+  aperture = "F2.8",
+  showDimensions = false,
+  className = "",
+}: {
+  focal?: string;
+  aperture?: string;
+  showDimensions?: boolean;
+  className?: string;
+}) {
+  const uid = useId();
+  const arrId = `tmr-${uid}`;
+  const cx = 148;
+  const zoomRibs = cylindricalRibs(cx, 54, 29, 0.475);
+  const focusRibs = cylindricalRibs(cx, 50, 27, 0.475);
+
+  return (
+    <svg
+      viewBox={showDimensions ? "0 0 300 388" : "68 28 160 338"}
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-hidden="true"
+    >
+      <defs>
+        <CadArrowDef id={arrId} />
+      </defs>
+      {showDimensions && (
+        <g stroke="currentColor" strokeWidth="0.55" opacity="0.68">
+          <line x1="92" y1="16" x2="92" y2="42" />
+          <line x1="204" y1="16" x2="204" y2="42" />
+          <line x1="93.5" y1="22" x2="202.5" y2="22" markerStart={`url(#${arrId})`} markerEnd={`url(#${arrId})`} />
+          <text x={cx} y="17.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" fontFamily={CAD_MONO}>
+            ø75.8 · ø67
+          </text>
+        </g>
+      )}
+      <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M 96 42 H 200 L 204 50 V 64 H 92 V 50 Z" strokeWidth="1.3" />
+        {/* 宽变焦环 */}
+        <rect x="92" y="64" width="112" height="84" strokeWidth="1.25" />
+        <g strokeWidth="0.55" opacity="0.82">
+          {zoomRibs.map((x, i) => (
+            <line key={`z-${i}`} x1={x} y1="67" x2={x} y2="145" />
+          ))}
+        </g>
+
+        {/* 焦段标尺 + 自定义按钮 */}
+        <rect x="94" y="148" width="108" height="32" strokeWidth="1.15" />
+        <text x={cx} y="162" textAnchor="middle" fill="currentColor" stroke="none" fontSize="6.4" fontFamily={CAD_MONO}>
+          {focal} · {aperture} Di III VXD
+        </text>
+        <circle cx="110" cy="171" r="4" strokeWidth="0.8" />
+
+        {/* 对焦环 */}
+        <rect x="96" y="180" width="104" height="44" strokeWidth="1.2" />
+        <g strokeWidth="0.52" opacity="0.78">
+          {focusRibs.map((x, i) => (
+            <line key={`f-${i}`} x1={x} y1="183" x2={x} y2="221" />
+          ))}
+        </g>
+
+        {/* 腾龙流线收腰筒身 + 标志性尾端辉耀金/银环 */}
+        <path d="M 96 224 C 98 258, 102 288, 104 316 H 192 C 194 288, 198 258, 200 224" strokeWidth="1.25" />
+        <text x={cx} y="272" textAnchor="middle" fill="currentColor" stroke="none" fontSize="8" letterSpacing="0.18em" fontFamily={CAD_MONO}>
+          TAMRON
+        </text>
+        {/* Luminous Brand Ring */}
+        <rect x="103" y="304" width="90" height="12" strokeWidth="1.15" />
+        <line x1="103" y1="310" x2="193" y2="310" strokeWidth="0.55" opacity="0.7" />
+        <VerticalMountBase cx={cx} y={316} width={92} />
+      </g>
+    </svg>
+  );
+}
+
+/**
  * 智能镜头蓝图分发器（LensBlueprint）：
  * 按品牌、型号、焦段自动匹配最贴合的真实物理 CAD 蓝图，并把具体焦段/光圈/型号刻进线稿。
  */
@@ -1641,7 +2768,20 @@ export function LensBlueprint({
       ? `1:${m.match(/f\/?(\d+(?:\.\d+)?)/i)?.[1]}`
       : "1:2";
 
-  // 1. 电影镜头 / 变形宽银幕镜头（DZOFILM / T-stop / Anamorphic / Cine）
+  // 1. NiSi Athena 电影定焦
+  if (full.includes("nisi") || full.includes("athena")) {
+    const fNum = m.match(/(\d{2,3})/)?.[1] || cleanFocal.replace(/mm$/i, "");
+    return (
+      <NiSiAthenaCineBlueprint
+        focal={`${fNum}mm`}
+        aperture={aperture && /^t/i.test(aperture) ? aperture : "T1.9"}
+        showDimensions={showDimensions}
+        className={className}
+      />
+    );
+  }
+
+  // 2. 东正 DZOFILM / 变形宽银幕电影头
   if (full.includes("dzofilm") || full.includes("anamorphic") || full.includes("cine") || /\bt\d/.test(full)) {
     return (
       <CineLensBlueprint
@@ -1655,7 +2795,79 @@ export function LensBlueprint({
     );
   }
 
-  // 2. Sony Power Zoom G（E PZ 18-105mm F4 G 等）
+  // 3. Canon RF L 红圈镜头
+  if (b.includes("canon") || /\brf\s*\d/.test(full)) {
+    return (
+      <CanonRFRedRingBlueprint
+        focal={cleanFocal}
+        aperture={aperture || "F1.2L"}
+        showDimensions={showDimensions}
+        className={className}
+      />
+    );
+  }
+
+  // 4. Nikon NIKKOR Z S-Line
+  if (b.includes("nikon") || full.includes("nikkor z")) {
+    return (
+      <NikonZSRingBlueprint
+        focal={cleanFocal}
+        aperture={aperture || "f/1.2 S"}
+        showDimensions={showDimensions}
+        className={className}
+      />
+    );
+  }
+
+  // 5. ZEISS Otus / Batis / Milvus
+  if (b.includes("zeiss") || full.includes("otus") || full.includes("batis") || full.includes("milvus")) {
+    return (
+      <ZeissOtusBlueprint
+        focal={cleanFocal}
+        aperture={aperture.replace(/^[fF]\/?/, "") || "1.4"}
+        showDimensions={showDimensions}
+        className={className}
+      />
+    );
+  }
+
+  // 6. Tamron Di III VXD
+  if (b.includes("tamron") || full.includes("tamron")) {
+    return (
+      <TamronDiIIIBlueprint
+        focal={cleanFocal}
+        aperture={aperture || "F2.8"}
+        showDimensions={showDimensions}
+        className={className}
+      />
+    );
+  }
+
+  // 7. Sony FE 100-400mm GM 白炮（或 70-200 GM）
+  if ((b.includes("sony") || full.includes("gm")) && (full.includes("100-400") || full.includes("70-200")) && full.includes("gm")) {
+    return (
+      <SonyGMTelephotoBlueprint
+        focal={cleanFocal}
+        aperture={aperture || "F4.5-5.6"}
+        showDimensions={showDimensions}
+        className={className}
+      />
+    );
+  }
+
+  // 8. Sony FE 100-400mm F5.6-8 黑筒望远变焦
+  if (b.includes("sony") && (full.includes("100-400") || full.includes("200-600") || full.includes("70-300"))) {
+    return (
+      <SonyBlackTelephotoBlueprint
+        focal={cleanFocal}
+        aperture={aperture || "F5.6-8"}
+        showDimensions={showDimensions}
+        className={className}
+      />
+    );
+  }
+
+  // 9. Sony Power Zoom G（E PZ 18-105mm F4 G 等）
   if (full.includes("pz ") || full.includes("power zoom") || (b.includes("sony") && full.includes("18-105"))) {
     return (
       <SonyPowerZoomBlueprint
@@ -1666,19 +2878,61 @@ export function LensBlueprint({
     );
   }
 
-  // 3. 长焦大炮变焦（70-200 / 100-400 / 100-300 / Sports）
-  if (
-    full.includes("70-200") ||
-    full.includes("100-400") ||
-    full.includes("100-300") ||
-    full.includes("sports")
-  ) {
-    const filter = full.includes("100-400") ? "ø77" : full.includes("100-300") ? "ø55" : "ø77";
+  // 10. Minolta 经典胶片时代望远变焦（100-300 等）
+  if (b.includes("minolta") || full.includes("minolta")) {
+    return (
+      <MinoltaVintageZoomBlueprint
+        focal={cleanFocal}
+        aperture={aperture.replace(/^[fF]\/?/, "") || "4.5-5.6"}
+        showDimensions={showDimensions}
+        className={className}
+      />
+    );
+  }
+
+  // 11. Fujifilm GF 中画幅变焦（GF 45-100mm F4 等）
+  if ((b.includes("fuji") || full.includes("gf")) && (full.includes("45-100") || (full.includes("gf") && cleanFocal.includes("-")))) {
+    return (
+      <FujinonGFZoomBlueprint
+        focal={cleanFocal}
+        aperture={cleanApRatio}
+        showDimensions={showDimensions}
+        className={className}
+      />
+    );
+  }
+
+  // 12. Fujifilm GF 中画幅大光圈定焦（GF 80mm F1.7 等）
+  if (full.includes("gf80") || full.includes("gf 80") || (b.includes("fuji") && full.includes("gf"))) {
+    return (
+      <FujinonGFPrimeBlueprint
+        focal={cleanFocal}
+        aperture={cleanApRatio}
+        showDimensions={showDimensions}
+        className={className}
+      />
+    );
+  }
+
+  // 13. Leica M 旁轴手动定焦（开源扩充）
+  if (b.includes("leica") || full.includes("summilux") || full.includes("summicron")) {
+    return (
+      <LeicaSummiluxMBlueprint
+        focal={cleanFocal}
+        aperture={cleanApRatio}
+        showDimensions={showDimensions}
+        className={className}
+      />
+    );
+  }
+
+  // 14. 长焦大炮变焦（Sigma 70-200 Sports 等）
+  if (full.includes("70-200") || full.includes("100-400") || full.includes("sports")) {
     return (
       <SigmaTelephotoZoomBlueprint
         focal={cleanFocal}
         aperture={cleanApRatio}
-        filterSize={filter}
+        filterSize="ø77"
         brandText={(brand || "SIGMA").toUpperCase()}
         showDimensions={showDimensions}
         className={className}
@@ -1686,7 +2940,7 @@ export function LensBlueprint({
     );
   }
 
-  // 4. Sigma I-Series Contemporary 定焦（35mm F2 / 50mm F2 / 24mm F2 / 65mm F2 等）
+  // 15. Sigma I-Series Contemporary 定焦（35mm F2 / 50mm F2 / 24mm F2 / 65mm F2 等）
   if (b.includes("sigma") && full.includes("contemporary") && !cleanFocal.includes("-")) {
     const isCompact = full.includes("35") || full.includes("24") || full.includes("20") || full.includes("45");
     return (
@@ -1701,7 +2955,7 @@ export function LensBlueprint({
     );
   }
 
-  // 5. SG-image 深光超薄金属饼干头（SG 25/1.8 XF 等）
+  // 16. SG-image 深光超薄金属饼干头（SG 25/1.8 XF 等）
   if (b.includes("sg-image") || m.includes("sg 25") || m.includes("sg-image")) {
     return (
       <SgImagePancakeBlueprint
@@ -1715,24 +2969,28 @@ export function LensBlueprint({
     );
   }
 
-  // 6. Viltrox Pro / 无罩粗筒金属大光圈定焦（Viltrox 27/1.2 E、35/1.4 Pro FE、TTArtisan、GF80）
-  if (
-    b.includes("viltrox") ||
-    b.includes("ttartisan") ||
-    full.includes("gf80")
-  ) {
-    const isViltrox = b.includes("viltrox");
+  // 17. 铭匠 TTArtisan 紧凑自动定焦（AF 35mm F1.8 II 等）
+  if (b.includes("ttartisan") || full.includes("ttartisan")) {
+    return (
+      <TTArtisanCompactAFBlueprint
+        focal={cleanFocal}
+        aperture={aperture || "1.8"}
+        showDimensions={showDimensions}
+        className={className}
+      />
+    );
+  }
+
+  // 18. Viltrox Pro 大光圈金属定焦（27/1.2 E、35/1.4 Pro FE）
+  if (b.includes("viltrox") || full.includes("viltrox")) {
     const focalNum = cleanFocal.replace(/mm$/i, "");
     const apNum = aperture.replace(/^[ft]/i, "") || "1.2";
-    const mountTag = full.includes("fe") ? "FE" : full.includes("xf") || full.includes(" x") ? "X" : full.includes("gf") ? "GF" : "E";
-    const code = isViltrox
-      ? `AF ${focalNum}/${apNum} ${mountTag}`
-      : `${focalNum}mm F${apNum} ${mountTag}`;
+    const mountTag = full.includes("fe") ? "FE" : full.includes("xf") || full.includes(" x") ? "X" : "E";
     return (
       <ViltroxProPrimeBlueprint
-        modelCode={code}
-        brandText={(brand || "VILTROX").toUpperCase().slice(0, 9)}
-        showProBadge={isViltrox}
+        modelCode={`AF ${focalNum}/${apNum} ${mountTag}`}
+        brandText="VILTROX"
+        showProBadge
         maxAperture={apNum}
         showDimensions={showDimensions}
         className={className}
@@ -1740,18 +2998,16 @@ export function LensBlueprint({
     );
   }
 
-  // 6. 标准/广角变焦（Sigma 24-70 / 28-70 / 17-40 / Fujifilm GF45-100 等带 - 的变焦镜头）
+  // 19. 标准/广角变焦（Sigma 24-70 / 28-70 / 17-40 等带 - 的变焦镜头）
   if (cleanFocal.includes("-") || full.includes("zoom")) {
     const isContemp = full.includes("contemporary") || full.includes("28-70");
     const filter = full.includes("24-70") ? "ø82" : full.includes("28-70") ? "ø67" : full.includes("17-40") ? "ø67" : "ø82";
     const marks = full.includes("28-70")
       ? ["28", "35", "50", "70"]
       : full.includes("17-40")
-        ? ["17", "24", "35", "40"]
-        : full.includes("45-100")
-          ? ["45", "55", "70", "100"]
-          : ["24", "35", "50", "70"];
-    const suffix = full.includes("ii") ? "DG DN II" : full.includes("dc") ? "DC" : full.includes("gf") ? "R LM OIS" : "DG DN";
+        ? ["17", "20", "24", "28", "35", "40"]
+        : ["24", "35", "50", "70"];
+    const suffix = full.includes("ii") ? "DG DN II" : full.includes("dc") ? "DC" : "DG DN";
     return (
       <SigmaArtZoomBlueprint
         focal={cleanFocal}
@@ -1767,7 +3023,7 @@ export function LensBlueprint({
     );
   }
 
-  // 7. Sigma Art 大光圈定焦（35mm F1.4 / 85mm F1.4 等）及其他现代定焦
+  // 20. Sigma Art 大光圈定焦（35mm F1.4 / 85mm F1.4 等）及其他现代定焦
   const filter = full.includes("85") ? "ø77" : "ø67";
   const suffix = full.includes("ii") ? "DG II" : "DG DN";
   return (

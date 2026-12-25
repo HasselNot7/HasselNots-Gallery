@@ -366,6 +366,7 @@ export default function SiteSettingsPanel({
     features: false,
   });
   const [presetCategory, setPresetCategory] = useState<PresetCategory>("all");
+  const [blueprintCategory, setBlueprintCategory] = useState<"all" | "lens" | "camera" | "optical">("all");
   const [advancedColors, setAdvancedColors] = useState(false);
   const iconInputRef = useRef<HTMLInputElement>(null);
 
@@ -1624,15 +1625,43 @@ export default function SiteSettingsPanel({
 
             {/* 2. 器材卡片蓝图选择与铭文定制 */}
             <div className="rounded-xl border border-border-subtle bg-surface-container-low/40 p-4 space-y-4">
-              <div>
-                <div className="text-sm font-medium text-primary">器材卡片 · 光学工程蓝图</div>
-                <div className="mt-0.5 text-xs text-outline">
-                  选择展示的电影镜头、摄影镜头、光学剖面或相机机身 CAD 蓝图，并可自定义镜筒铭文
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="text-sm font-medium text-primary">器材卡片 · 光学与机身工程蓝图</div>
+                  <div className="mt-0.5 text-xs text-outline">
+                    内置 {EQUIPMENT_BLUEPRINT_CATALOG.length - 1} 款电影镜头、摄影镜头、微单/中画幅/影像手机与光学图谱 CAD 蓝图
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-1 rounded-full border border-border-subtle bg-surface p-0.5">
+                  {(
+                    [
+                      { id: "all", label: `全部 (${EQUIPMENT_BLUEPRINT_CATALOG.length})` },
+                      { id: "lens", label: `镜头 (${EQUIPMENT_BLUEPRINT_CATALOG.filter((i) => i.category === "lens").length})` },
+                      { id: "camera", label: `机身/手机 (${EQUIPMENT_BLUEPRINT_CATALOG.filter((i) => i.category === "camera").length})` },
+                      { id: "optical", label: "光学/隐藏" },
+                    ] as const
+                  ).map((cat) => (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setBlueprintCategory(cat.id)}
+                      className={`rounded-full px-2.5 py-1 text-[11px] transition-colors cursor-pointer ${
+                        blueprintCategory === cat.id
+                          ? "bg-primary text-white"
+                          : "text-on-surface-variant hover:text-primary"
+                      }`}
+                    >
+                      {cat.label}
+                    </button>
+                  ))}
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-                {EQUIPMENT_BLUEPRINT_CATALOG.map((item) => {
+              <div className="grid max-h-[280px] grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3 lg:grid-cols-4">
+                {(blueprintCategory === "all"
+                  ? EQUIPMENT_BLUEPRINT_CATALOG
+                  : EQUIPMENT_BLUEPRINT_CATALOG.filter((item) => item.category === blueprintCategory)
+                ).map((item) => {
                   const active = eqId === item.id;
                   return (
                     <button
@@ -1661,7 +1690,7 @@ export default function SiteSettingsPanel({
                       value={settings.home_equipment_blueprint_brand}
                       onChange={(v) => patch({ home_equipment_blueprint_brand: v })}
                     >
-                      <Label>{eqId === "camera_body" ? "机身型号铭文" : "镜筒品牌铭文"}</Label>
+                      <Label>{eqMeta.category === "camera" || eqId === "camera_body" ? "机身型号铭文" : "镜筒品牌铭文"}</Label>
                       <Input placeholder="DZOFILM" className="font-mono text-xs uppercase" />
                     </TextField>
                   )}

@@ -1,6 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
+import { motion } from "motion/react";
 import { Card } from "@heroui/react";
 import CountUp from "@/components/reactbits/CountUp";
 import Reveal from "@/components/reactbits/Reveal";
@@ -72,7 +74,15 @@ function ChartCard({
   );
 }
 
-function GearGrid({ items, empty }: { items: GearUsage[]; empty: string }) {
+function GearGrid({
+  items,
+  empty,
+  displayMode,
+}: {
+  items: GearUsage[];
+  empty: string;
+  displayMode: "blueprint" | "photo";
+}) {
   if (!items.length) {
     return <p className="text-body-md text-outline">{empty}</p>;
   }
@@ -80,7 +90,7 @@ function GearGrid({ items, empty }: { items: GearUsage[]; empty: string }) {
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       {items.map((g, i) => (
         <Reveal key={`${g.kind}-${g.id}`} delay={(i % 4) * 55} amount={0.1}>
-          <GearCard gear={g} />
+          <GearCard gear={g} displayMode={displayMode} />
         </Reveal>
       ))}
     </div>
@@ -88,6 +98,8 @@ function GearGrid({ items, empty }: { items: GearUsage[]; empty: string }) {
 }
 
 export default function EquipmentStatsView({ stats }: { stats: EquipmentStats }) {
+  const [displayMode, setDisplayMode] = useState<"blueprint" | "photo">("blueprint");
+  const hasAnyPhoto = stats.gear.some((g) => g.has_image);
   const cameras = stats.gear.filter((g) => g.kind === "camera");
   const lenses = stats.gear.filter((g) => g.kind === "lens");
   // 「未记录」是后端给没存过 Make 的老照片兜的底，不该算进品牌数
@@ -203,15 +215,57 @@ export default function EquipmentStatsView({ stats }: { stats: EquipmentStats })
 
       {cameras.length > 0 && (
         <section>
-          <SectionTitle index="03" aside={`${cameras.length} 台`}>机身</SectionTitle>
-          <GearGrid items={cameras} empty="暂无机身" />
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle pb-3">
+            <div className="flex items-baseline gap-3" style={{ fontFamily: "var(--font-display)" }}>
+              <span className="text-xs tracking-[0.2em] text-outline">03</span>
+              <h2 className="text-xl font-normal tracking-[0.04em] text-primary sm:text-2xl">机身</h2>
+              <span className="text-xs uppercase tracking-[0.16em] text-outline tabular-nums">
+                {cameras.length} 台
+              </span>
+            </div>
+            {hasAnyPhoto && (
+              <div className="inline-flex items-center rounded-full border border-border-subtle bg-surface p-0.5">
+                {(
+                  [
+                    { id: "blueprint", label: "工程蓝图", icon: "architecture" },
+                    { id: "photo", label: "实拍图", icon: "photo_camera" },
+                  ] as const
+                ).map((mode) => {
+                  const active = displayMode === mode.id;
+                  return (
+                    <button
+                      key={mode.id}
+                      type="button"
+                      onClick={() => setDisplayMode(mode.id)}
+                      className={`relative inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs transition-colors cursor-pointer ${
+                        active ? "text-white" : "text-on-surface-variant hover:text-primary"
+                      }`}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="gear-view-mode"
+                          transition={{ type: "spring", stiffness: 440, damping: 34 }}
+                          className="absolute inset-0 rounded-full bg-primary"
+                        />
+                      )}
+                      <span aria-hidden className="material-symbols-outlined relative z-10 text-[14px]">
+                        {mode.icon}
+                      </span>
+                      <span className="relative z-10">{mode.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+          <GearGrid items={cameras} empty="暂无机身" displayMode={displayMode} />
         </section>
       )}
 
       {lenses.length > 0 && (
         <section>
           <SectionTitle index="04" aside={`${lenses.length} 支`}>镜头</SectionTitle>
-          <GearGrid items={lenses} empty="暂无镜头" />
+          <GearGrid items={lenses} empty="暂无镜头" displayMode={displayMode} />
         </section>
       )}
 

@@ -1,9 +1,10 @@
+import { useState } from "react";
 import Link from "next/link";
 import { Card, Separator } from "@heroui/react";
 import { GearUsage } from "@/lib/api-server";
 import { getGearImageUrl } from "@/lib/api";
 import { BrandChip, Sparkline } from "@/components/gear/Charts";
-import { CameraBodyBlueprint } from "@/components/OpticalBlueprints";
+import { CameraBlueprint } from "@/components/CameraBlueprints";
 import { LensBlueprint } from "@/components/LensBlueprints";
 import { SpotlightSurface } from "@/components/MotionPrimitives";
 
@@ -40,14 +41,17 @@ function Tile({ icon, label, value, hint }: { icon: string; label: string; value
   );
 }
 
-/** 没有封面时的光学工程蓝图占位：暖纸底细墨线，悬停微放大加深，呈现仪器图纸质感 */
-function CoverPlaceholder({ gear }: { gear: GearUsage }) {
+/** 光学工程蓝图封面：暖纸底细墨线，悬停微放大加深，呈现仪器图纸质感 */
+function CoverBlueprint({ gear }: { gear: GearUsage }) {
   return (
-    <div className="flex h-full w-full items-center justify-center overflow-hidden bg-[#f6f5f0] p-3 text-primary/52 transition-colors duration-500 group-hover:text-primary/85">
+    <div className="flex h-full w-full items-center justify-center overflow-hidden bg-[#f6f5f0] p-3 text-primary/58 transition-colors duration-500 group-hover:text-primary/90">
       {gear.kind === "camera" ? (
-        <CameraBodyBlueprint
-          model={gear.model || gear.brand}
-          className="h-full w-full max-w-[230px] transition-transform duration-700 ease-out group-hover:scale-[1.035]"
+        <CameraBlueprint
+          brand={gear.brand}
+          model={gear.model}
+          label={gear.label}
+          showDimensions={false}
+          className="h-full w-full max-w-[240px] transition-transform duration-700 ease-out group-hover:scale-[1.035]"
         />
       ) : (
         <LensBlueprint
@@ -63,7 +67,15 @@ function CoverPlaceholder({ gear }: { gear: GearUsage }) {
   );
 }
 
-export default function GearCard({ gear }: { gear: GearUsage }) {
+export default function GearCard({
+  gear,
+  displayMode = "blueprint",
+}: {
+  gear: GearUsage;
+  displayMode?: "blueprint" | "photo";
+}) {
+  const [imgFailed, setImgFailed] = useState(false);
+  const showPhoto = displayMode === "photo" && gear.has_image && !imgFailed;
   const name = gear.label || (gear.brand ? `${gear.brand} ${gear.model}` : gear.model);
   const period =
     gear.first_shot && gear.last_shot && gear.first_shot !== gear.last_shot
@@ -89,19 +101,17 @@ export default function GearCard({ gear }: { gear: GearUsage }) {
     >
     <Card className="gap-0 overflow-hidden rounded-2xl border-0 bg-transparent p-0 shadow-none">
       <div className="relative aspect-[4/3] w-full overflow-hidden">
-        {gear.has_image ? (
+        {showPhoto ? (
           <img
             src={getGearImageUrl(gear.id)}
             alt={name}
             loading="lazy"
             className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
-            onError={(e) => {
-              // 图挂了（R2 对象被删、后台还没重传）就退回占位，别留一个浏览器破图标
-              e.currentTarget.style.display = "none";
-            }}
+            onError={() => setImgFailed(true)}
           />
-        ) : null}
-        {!gear.has_image && <CoverPlaceholder gear={gear} />}
+        ) : (
+          <CoverBlueprint gear={gear} />
+        )}
         <div className="absolute left-3 top-3 flex gap-2">
           <BrandChip>{gear.kind === "camera" ? "机身" : "镜头"}</BrandChip>
           {gear.brand ? <BrandChip>{gear.brand}</BrandChip> : null}
