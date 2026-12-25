@@ -979,39 +979,70 @@ export function CameraBodyBlueprint({
         </text>
       </g>
 
-      {/* 机身外框与顶部结构 */}
+      {/* 机身外框与顶部结构（专利正视工程图） */}
       <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-        {/* 顶盖军舰部 / 热靴 / 拨盘 */}
-        <rect x="64" y="54" width="32" height="10" rx="1.5" strokeWidth="0.9" />
-        <rect x="104" y="56" width="22" height="8" rx="1" strokeWidth="0.8" />
-        <rect x="156" y="48" width="48" height="16" rx="2" strokeWidth="1" />
-        <rect x="166" y="53" width="28" height="6" strokeWidth="0.65" opacity="0.7" />
-        <rect x="242" y="55" width="26" height="9" rx="1" strokeWidth="0.9" />
-        <rect x="278" y="57" width="18" height="7" rx="1" strokeWidth="0.8" />
+        {/* 顶盖滚花拨盘 + 螺纹快门 + 热靴轨 */}
+        <rect x="64" y="54" width="32" height="10" rx="1.5" strokeWidth="0.92" />
+        <g strokeWidth="0.42" opacity="0.65">
+          {[68, 72, 76.5, 80, 83.5, 88, 92].map((x) => (
+            <line key={x} x1={x} y1="55" x2={x} y2="63" />
+          ))}
+        </g>
+        <rect x="103" y="56" width="16" height="8" rx="1.2" strokeWidth="0.88" />
+        <line x1="111" y1="50" x2="111" y2="56" strokeWidth="1.15" />
+        <line x1="108.5" y1="50" x2="113.5" y2="50" strokeWidth="0.85" />
+        <path d="M 164 64 L 168 53 H 216 L 220 64" strokeWidth="0.95" />
+        <rect x="174" y="57" width="36" height="4" rx="0.8" strokeWidth="0.55" opacity="0.65" />
+        <rect x="242" y="54" width="28" height="10" rx="1.5" strokeWidth="0.92" />
+        <g strokeWidth="0.42" opacity="0.65">
+          {[246, 250, 254, 258, 262, 266].map((x) => (
+            <line key={x} x1={x} y1="55" x2={x} y2="63" />
+          ))}
+        </g>
 
-        {/* 主机身矩形（微圆角） */}
-        <rect x="48" y="64" width="264" height="144" rx="10" strokeWidth="1.25" />
-        {/* 顶盖分模线 */}
-        <line x1="48" y1="88" x2="312" y2="88" strokeWidth="0.6" opacity="0.55" />
-        {/* 手柄轮廓线 */}
-        <path d="M 96 88 V 208" strokeWidth="0.7" opacity="0.55" />
-        <rect x="60" y="96" width="24" height="102" rx="4" strokeWidth="0.6" strokeDasharray="2 2" opacity="0.45" />
-        {/* 旁轴取景窗 / 对焦辅助灯 */}
-        <rect x="266" y="70" width="24" height="12" rx="2" strokeWidth="0.8" />
-        <circle cx="114" cy="104" r="4" strokeWidth="0.75" />
+        {/* 左右背带环 */}
+        <circle cx="44.5" cy="88" r="3.4" strokeWidth="0.8" />
+        <circle cx="315.5" cy="88" r="3.4" strokeWidth="0.8" />
 
-        {/* 镜头卡口同心圆 + 三爪 + 中心轴 */}
-        <line x1="120" y1="142" x2="264" y2="142" strokeWidth="0.55" strokeDasharray="8 3 2 3" opacity="0.45" />
-        <line x1="192" y1="74" x2="192" y2="210" strokeWidth="0.55" strokeDasharray="8 3 2 3" opacity="0.45" />
-        <circle cx="192" cy="142" r="56" strokeWidth="1.2" />
-        <circle cx="192" cy="142" r="49" strokeWidth="0.7" opacity="0.7" />
-        <circle cx="192" cy="142" r="42" strokeWidth="0.85" />
-        {/* 36×24 全画幅 CMOS 框 */}
-        <rect x="165" y="124" width="54" height="36" strokeWidth="0.8" opacity="0.75" />
-        <line x1="165" y1="124" x2="219" y2="160" strokeWidth="0.45" opacity="0.35" />
-        <line x1="219" y1="124" x2="165" y2="160" strokeWidth="0.45" opacity="0.35" />
+        {/* 主机身连续外轮廓（带左握把微凸弧线与顶底倒角） */}
+        <path
+          d="M 58 64 H 302 C 308 64, 312 68.5, 312 74 V 198 C 312 204, 307.5 208, 301 208 H 104 C 92 210, 66 210, 56 208 C 51 206.5, 48 202.5, 48 197 V 74 C 48 68.5, 52 64, 58 64 Z"
+          strokeWidth="1.35"
+        />
+        {/* 顶盖双分模线与底盖分模线 */}
+        <line x1="48" y1="90" x2="136" y2="90" strokeWidth="0.85" />
+        <line x1="248" y1="90" x2="312" y2="90" strokeWidth="0.85" />
+        <line x1="50" y1="199" x2="310" y2="199" strokeWidth="0.62" opacity="0.58" />
+        {/* 立体握把轮廓线 + 前指令滚轮 + 3D 曲面高光虚线 */}
+        <path d="M 102 64 C 105 108, 105 166, 101 208" strokeWidth="0.9" />
+        <rect x="64" y="96" width="26" height="6.5" rx="1.4" strokeWidth="0.78" />
+        <path d="M 59 112 C 56 144, 56 174, 60 198" strokeWidth="0.45" strokeDasharray="4 2" opacity="0.36" />
+        {/* 旁轴取景窗 / 对焦辅助灯 / 镜头释放钮 */}
+        <rect x="266" y="70" width="26" height="14" rx="2" strokeWidth="0.9" />
+        <rect x="271" y="74" width="16" height="6" rx="1" strokeWidth="0.48" opacity="0.6" />
+        <circle cx="116" cy="104" r="3.4" strokeWidth="0.82" />
+        <circle cx="122" cy="174" r="5.6" strokeWidth="0.9" />
+
+        {/* 精密镜头卡口同心圆 + 暗箱遮光框 + 4 沉头螺钉 + 全画幅 CMOS */}
+        <line x1="120" y1="142" x2="264" y2="142" strokeWidth="0.4" strokeDasharray="8 3 1.5 3" opacity="0.34" />
+        <line x1="192" y1="74" x2="192" y2="210" strokeWidth="0.4" strokeDasharray="8 3 1.5 3" opacity="0.34" />
+        <circle cx="192" cy="142" r="59.5" strokeWidth="0.65" opacity="0.52" />
+        <circle cx="192" cy="142" r="56" strokeWidth="1.25" />
+        <circle cx="192" cy="142" r="44" strokeWidth="0.95" />
+        <circle cx="192" cy="142" r="40.5" strokeWidth="0.45" opacity="0.42" />
+        {[45, 135, 225, 315].map((deg) => {
+          const rad = (deg * Math.PI) / 180;
+          const sx = Number((192 + Math.cos(rad) * 50).toFixed(1));
+          const sy = Number((142 + Math.sin(rad) * 50).toFixed(1));
+          return <circle key={deg} cx={sx} cy={sy} r="2" strokeWidth="0.55" opacity="0.72" />;
+        })}
+        {/* 暗箱遮光内框 + 36×24 全画幅 CMOS */}
+        <rect x="160" y="120" width="64" height="44" rx="2.5" strokeWidth="0.5" opacity="0.46" />
+        <rect x="165" y="124" width="54" height="36" rx="1.2" strokeWidth="0.92" opacity="0.86" />
+        <rect x="167.4" y="126.4" width="49.2" height="31.2" strokeWidth="0.4" opacity="0.4" />
+        <line x1="173" y1="129" x2="184" y2="142" strokeWidth="0.42" opacity="0.3" />
         {/* 卡口定位红点 */}
-        <circle cx="192" cy="90" r="2.2" fill="currentColor" stroke="none" opacity="0.8" />
+        <circle cx="192" cy="90" r="2.2" fill="#d3542e" stroke="none" opacity="0.88" />
       </g>
 
       {/* 底部型号规格标刻 */}

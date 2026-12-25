@@ -20,10 +20,12 @@ function CadArrowDef({ id }: { id: string }) {
 }
 
 /**
- * 真实比例金属卡口复用件：
- * 包含外装饰环、不锈钢法兰盘、内口径倒角、4/6 颗沉头螺钉、卡口电子触点弧线、定位点与精确画幅 CMOS 线框。
+ * 专利工程正视图卡口总成（PatentMountFlange）：
+ * - 外凸卡口筒身倒角 + 金属法兰盘 + 3 片 120° 机加工内卡爪（Bayonet Lugs）
+ * - 暗箱矩形防反光遮光框（Mirror-box / Sensor Baffle）+ 精确画幅 CMOS 线框与微弱光学斜反射线
+ * - 真实非对称螺钉排布、电子触点弧线、点状/佳能红条定位标，杜绝与卡口铭文重叠
  */
-function MountFlangeDetails({
+function PatentMountFlange({
   cx,
   cy,
   outerR,
@@ -31,12 +33,16 @@ function MountFlangeDetails({
   screwCount = 6,
   screwAngles,
   contactsPosition = "bottom",
+  contactCount = 10,
   sensorW = 58,
   sensorH = 38.7,
   mountLabel = "",
   alignAngleDeg = -90,
-  showOuterAccentRing = false,
+  alignShape = "dot",
+  showOuterBezel = false,
+  outerAccentEmber = false,
   alignAccentEmber = false,
+  lugBaseDeg = -30,
 }: {
   cx: number;
   cy: number;
@@ -45,12 +51,16 @@ function MountFlangeDetails({
   screwCount?: number;
   screwAngles?: number[];
   contactsPosition?: "bottom" | "top" | "none";
+  contactCount?: number;
   sensorW?: number;
   sensorH?: number;
   mountLabel?: string;
   alignAngleDeg?: number;
-  showOuterAccentRing?: boolean;
+  alignShape?: "dot" | "bar";
+  showOuterBezel?: boolean;
+  outerAccentEmber?: boolean;
   alignAccentEmber?: boolean;
+  lugBaseDeg?: number;
 }) {
   const screwR = (outerR + innerR) / 2;
   const angles =
@@ -65,122 +75,201 @@ function MountFlangeDetails({
     };
   });
 
-  const pinAngles = [-42, -33, -24, -15, -6, 3, 12, 21, 30, 39];
-  const pinR = innerR - 4.4;
+  const pinSpread = 84;
+  const pinAngles = Array.from({ length: contactCount }, (_, i) =>
+    -pinSpread / 2 + (contactCount > 1 ? (i * pinSpread) / (contactCount - 1) : 0),
+  );
+  const pinR = innerR - 4.3;
   const alignRad = (alignAngleDeg * Math.PI) / 180;
-  const alignX = Number((cx + Math.cos(alignRad) * (outerR - 4.5)).toFixed(1));
-  const alignY = Number((cy + Math.sin(alignRad) * (outerR - 4.5)).toFixed(1));
+  const alignDist = outerR - 4.4;
+  const alignX = Number((cx + Math.cos(alignRad) * alignDist).toFixed(1));
+  const alignY = Number((cy + Math.sin(alignRad) * alignDist).toFixed(1));
+
+  // 3 片内卡口锁定耳（120° 均布）
+  const lugR1 = innerR;
+  const lugR2 = innerR - 3.2;
+  const lugs = [0, 120, 240].map((offset) => {
+    const a1 = ((lugBaseDeg + offset - 15) * Math.PI) / 180;
+    const a2 = ((lugBaseDeg + offset + 15) * Math.PI) / 180;
+    const x1 = (cx + Math.cos(a1) * lugR1).toFixed(1);
+    const y1 = (cy + Math.sin(a1) * lugR1).toFixed(1);
+    const x2 = (cx + Math.cos(a1) * lugR2).toFixed(1);
+    const y2 = (cy + Math.sin(a1) * lugR2).toFixed(1);
+    const x3 = (cx + Math.cos(a2) * lugR2).toFixed(1);
+    const y3 = (cy + Math.sin(a2) * lugR2).toFixed(1);
+    const x4 = (cx + Math.cos(a2) * lugR1).toFixed(1);
+    const y4 = (cy + Math.sin(a2) * lugR1).toFixed(1);
+    return `M ${x1} ${y1} L ${x2} ${y2} A ${lugR2} ${lugR2} 0 0 1 ${x3} ${y3} L ${x4} ${y4}`;
+  });
+
+  // 暗箱遮光内框（比传感器略宽 4.5px）
+  const baffleW = Math.min(sensorW + 9, innerR * 1.62);
+  const baffleH = Math.min(sensorH + 8, innerR * 1.32);
 
   return (
     <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-      {/* 细微中心光轴基准十字 */}
+      {/* ISO 128 中心光轴点划线 */}
       <line
-        x1={cx - outerR - 8}
+        x1={cx - outerR - 9}
         y1={cy}
-        x2={cx + outerR + 8}
+        x2={cx + outerR + 9}
         y2={cy}
-        strokeWidth="0.42"
-        strokeDasharray="6 3 1.2 3"
-        opacity="0.34"
+        strokeWidth="0.38"
+        strokeDasharray="7 3 1.2 3"
+        opacity="0.3"
       />
       <line
         x1={cx}
-        y1={cy - outerR - 8}
+        y1={cy - outerR - 9}
         x2={cx}
-        y2={cy + outerR + 8}
-        strokeWidth="0.42"
-        strokeDasharray="6 3 1.2 3"
-        opacity="0.34"
+        y2={cy + outerR + 9}
+        strokeWidth="0.38"
+        strokeDasharray="7 3 1.2 3"
+        opacity="0.3"
       />
 
-      {/* 卡口外装饰圈（如 Sony 橙金环 / 金属阶梯外沿） */}
-      {showOuterAccentRing && <circle cx={cx} cy={cy} r={outerR + 3.2} strokeWidth="0.7" opacity="0.6" />}
-      <circle cx={cx} cy={cy} r={outerR} strokeWidth="1.3" />
-      <circle cx={cx} cy={cy} r={outerR - 2.8} strokeWidth="0.5" opacity="0.5" />
+      {/* 外凸卡口喉部护环（机身前凸台阶） */}
+      {showOuterBezel && (
+        <circle
+          cx={cx}
+          cy={cy}
+          r={outerR + 3.8}
+          stroke={outerAccentEmber ? "#d3542e" : "currentColor"}
+          strokeWidth={outerAccentEmber ? "0.95" : "0.75"}
+          opacity={outerAccentEmber ? 0.8 : 0.58}
+        />
+      )}
+      {showOuterBezel && <circle cx={cx} cy={cy} r={outerR + 5.6} strokeWidth="0.4" opacity="0.3" />}
+
+      {/* 金属法兰盘主轮廓 + 外倒角 + 内孔壁 */}
+      <circle cx={cx} cy={cy} r={outerR} strokeWidth="1.25" />
+      <circle cx={cx} cy={cy} r={outerR - 2.3} strokeWidth="0.45" opacity="0.46" />
       <circle cx={cx} cy={cy} r={innerR} strokeWidth="0.95" />
-      {/* 暗箱内壁阶梯线 */}
-      <circle cx={cx} cy={cy} r={innerR - 2.6} strokeWidth="0.45" opacity="0.42" />
+      <circle cx={cx} cy={cy} r={innerR - 3.2} strokeWidth="0.42" opacity="0.35" />
 
-      {/* 卡口定位点 */}
-      <circle
-        cx={alignX}
-        cy={alignY}
-        r="2.1"
-        fill={alignAccentEmber ? "#d3542e" : "currentColor"}
-        stroke="none"
-        opacity={alignAccentEmber ? 0.9 : 0.85}
-      />
+      {/* 3 片机加工卡口内锁爪 */}
+      <g strokeWidth="0.6" opacity="0.58">
+        {lugs.map((d, i) => (
+          <path key={i} d={d} />
+        ))}
+      </g>
 
-      {/* 卡口法兰螺钉 */}
-      <g strokeWidth="0.55" opacity="0.74">
+      {/* 卡口定位标（圆点 或 佳能 RF 红短条） */}
+      {alignShape === "bar" ? (
+        <rect
+          x={Number((alignX - 3.2).toFixed(1))}
+          y={Number((alignY - 1.25).toFixed(1))}
+          width="6.4"
+          height="2.5"
+          rx="0.8"
+          fill={alignAccentEmber ? "#d3542e" : "currentColor"}
+          stroke="none"
+          opacity={alignAccentEmber ? 0.92 : 0.85}
+        />
+      ) : (
+        <circle
+          cx={alignX}
+          cy={alignY}
+          r="2.0"
+          fill={alignAccentEmber ? "#d3542e" : "currentColor"}
+          stroke="none"
+          opacity={alignAccentEmber ? 0.92 : 0.85}
+        />
+      )}
+
+      {/* 沉头十字螺钉 */}
+      <g strokeWidth="0.5" opacity="0.72">
         {screws.map((s, idx) => (
           <g key={idx}>
-            <circle cx={s.x} cy={s.y} r="2.2" />
-            <line x1={s.x - 1.1} y1={s.y} x2={s.x + 1.1} y2={s.y} />
-            <line x1={s.x} y1={s.y - 1.1} x2={s.x} y2={s.y + 1.1} />
+            <circle cx={s.x} cy={s.y} r="2.15" />
+            <line x1={s.x - 1.05} y1={s.y} x2={s.x + 1.05} y2={s.y} />
+            <line x1={s.x} y1={s.y - 1.05} x2={s.x} y2={s.y + 1.05} />
           </g>
         ))}
       </g>
 
-      {/* 电子触点弧线 */}
+      {/* 电子触点台与触点弧 */}
       {contactsPosition !== "none" && (
-        <g strokeWidth="0.55" opacity="0.82">
-          {pinAngles.map((deg, idx) => {
-            const baseDeg = contactsPosition === "top" ? -90 : 90;
-            const rad = ((baseDeg + deg) * Math.PI) / 180;
-            const x = Number((cx + Math.cos(rad) * pinR).toFixed(1));
-            const y = Number((cy + Math.sin(rad) * pinR).toFixed(1));
-            return <circle key={idx} cx={x} cy={y} r="1.15" fill="currentColor" stroke="none" />;
-          })}
+        <g>
+          <path
+            d={
+              contactsPosition === "top"
+                ? `M ${(cx - pinR * 0.72).toFixed(1)} ${(cy - pinR * 0.69).toFixed(1)} A ${pinR} ${pinR} 0 0 1 ${(cx + pinR * 0.72).toFixed(1)} ${(cy - pinR * 0.69).toFixed(1)}`
+                : `M ${(cx - pinR * 0.72).toFixed(1)} ${(cy + pinR * 0.69).toFixed(1)} A ${pinR} ${pinR} 0 0 0 ${(cx + pinR * 0.72).toFixed(1)} ${(cy + pinR * 0.69).toFixed(1)}`
+            }
+            strokeWidth="0.4"
+            opacity="0.38"
+          />
+          <g opacity="0.82">
+            {pinAngles.map((deg, idx) => {
+              const baseDeg = contactsPosition === "top" ? -90 : 90;
+              const rad = ((baseDeg + deg) * Math.PI) / 180;
+              const x = Number((cx + Math.cos(rad) * pinR).toFixed(1));
+              const y = Number((cy + Math.sin(rad) * pinR).toFixed(1));
+              return <circle key={idx} cx={x} cy={y} r="1.05" fill="currentColor" stroke="none" />;
+            })}
+          </g>
         </g>
       )}
 
-      {/* 传感器画幅线框 */}
+      {/* 暗箱矩形遮光内框 */}
       <rect
-        x={cx - sensorW / 2}
-        y={cy - sensorH / 2}
+        x={Number((cx - baffleW / 2).toFixed(1))}
+        y={Number((cy - baffleH / 2).toFixed(1))}
+        width={Number(baffleW.toFixed(1))}
+        height={Number(baffleH.toFixed(1))}
+        rx="2.6"
+        strokeWidth="0.52"
+        opacity="0.48"
+      />
+
+      {/* CMOS 图像传感器框 + 低通滤镜镀膜斜反光线 */}
+      <rect
+        x={Number((cx - sensorW / 2).toFixed(1))}
+        y={Number((cy - sensorH / 2).toFixed(1))}
         width={sensorW}
         height={sensorH}
-        rx="1.5"
-        strokeWidth="0.95"
-        opacity="0.86"
+        rx="1.2"
+        strokeWidth="0.92"
+        opacity="0.88"
       />
       <rect
-        x={cx - sensorW / 2 + 2.6}
-        y={cy - sensorH / 2 + 2.6}
-        width={sensorW - 5.2}
-        height={sensorH - 5.2}
-        strokeWidth="0.45"
-        opacity="0.45"
+        x={Number((cx - sensorW / 2 + 2.4).toFixed(1))}
+        y={Number((cy - sensorH / 2 + 2.4).toFixed(1))}
+        width={sensorW - 4.8}
+        height={sensorH - 4.8}
+        strokeWidth="0.4"
+        opacity="0.42"
       />
+      {/* 两条克制的光学玻璃镀膜反光斜线 */}
       <line
-        x1={cx - sensorW / 2}
-        y1={cy - sensorH / 2}
-        x2={cx + sensorW / 2}
-        y2={cy + sensorH / 2}
-        strokeWidth="0.38"
+        x1={Number((cx - sensorW * 0.34).toFixed(1))}
+        y1={Number((cy - sensorH * 0.36).toFixed(1))}
+        x2={Number((cx - sensorW * 0.14).toFixed(1))}
+        y2={Number((cy - sensorH * 0.04).toFixed(1))}
+        strokeWidth="0.4"
         opacity="0.28"
       />
       <line
-        x1={cx + sensorW / 2}
-        y1={cy - sensorH / 2}
-        x2={cx - sensorW / 2}
-        y2={cy + sensorH / 2}
-        strokeWidth="0.38"
-        opacity="0.28"
+        x1={Number((cx - sensorW * 0.25).toFixed(1))}
+        y1={Number((cy - sensorH * 0.36).toFixed(1))}
+        x2={Number((cx - sensorW * 0.08).toFixed(1))}
+        y2={Number((cy - sensorH * 0.1).toFixed(1))}
+        strokeWidth="0.35"
+        opacity="0.22"
       />
 
       {mountLabel && (
         <text
           x={cx}
-          y={cy - outerR + 10}
+          y={cy - outerR + 9.2}
           textAnchor="middle"
           fill="currentColor"
           stroke="none"
-          fontSize="5.4"
+          fontSize="5.2"
           letterSpacing="0.06em"
           fontFamily={CAD_MONO}
-          opacity="0.72"
+          opacity="0.74"
         >
           {mountLabel}
         </text>
@@ -189,7 +278,7 @@ function MountFlangeDetails({
   );
 }
 
-/** 顶部总宽与右侧总高 CAD 尺寸链 */
+/** 顶部总宽与右侧总高 ISO 128 尺寸标注链 */
 function BodyDimensions({
   arrowId,
   x1,
@@ -210,18 +299,18 @@ function BodyDimensions({
   const midX = (x1 + x2) / 2;
   const midY = (yTop + yBottom) / 2;
   return (
-    <g stroke="currentColor" strokeWidth="0.55" opacity="0.65">
-      <line x1={x1} y1="14" x2={x1} y2={yTop} />
-      <line x1={x2} y1="14" x2={x2} y2={yTop} />
+    <g stroke="currentColor" strokeWidth="0.5" opacity="0.62">
+      <line x1={x1} y1="12" x2={x1} y2={yTop} />
+      <line x1={x2} y1="12" x2={x2} y2={yTop} />
       <line
         x1={x1 + 1.5}
-        y1="20"
+        y1="18"
         x2={x2 - 1.5}
-        y2="20"
+        y2="18"
         markerStart={`url(#${arrowId})`}
         markerEnd={`url(#${arrowId})`}
       />
-      <text x={midX} y="15.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" fontFamily={CAD_MONO}>
+      <text x={midX} y="14" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.2" fontFamily={CAD_MONO}>
         {widthMm}
       </text>
 
@@ -242,7 +331,7 @@ function BodyDimensions({
         textAnchor="middle"
         fill="currentColor"
         stroke="none"
-        fontSize="7.2"
+        fontSize="7.0"
         fontFamily={CAD_MONO}
       >
         {heightMm}
@@ -251,27 +340,64 @@ function BodyDimensions({
   );
 }
 
-/** 通用横向滚花拨盘 */
-function KnurledDial({ x, y, w, h, ribs = 9 }: { x: number; y: number; w: number; h: number; ribs?: number }) {
-  const step = w / (ribs + 1);
+/**
+ * 余弦透视滚花拨盘（CosineDial）：
+ * 滚花竖纹按圆柱投影余弦分布（两侧密、中央疏），呈现真实机加工滚花转盘体积感。
+ */
+function CosineDial({
+  x,
+  y,
+  w,
+  h,
+  ribs = 12,
+  bevel = false,
+}: {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  ribs?: number;
+  bevel?: boolean;
+}) {
+  const lines = Array.from({ length: ribs }, (_, i) => {
+    const t = (1 - Math.cos((Math.PI * (i + 1)) / (ribs + 1))) / 2;
+    return Number((x + t * w).toFixed(1));
+  });
   return (
-    <g stroke="currentColor" strokeLinecap="round">
-      <rect x={x} y={y} width={w} height={h} rx="1.2" strokeWidth="0.95" />
-      <g strokeWidth="0.45" opacity="0.72">
-        {Array.from({ length: ribs }, (_, i) => {
-          const rx = Number((x + (i + 1) * step).toFixed(1));
-          return <line key={i} x1={rx} y1={y + 1} x2={rx} y2={y + h - 1} />;
-        })}
+    <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
+      <rect x={x} y={y} width={w} height={h} rx="1.4" strokeWidth="0.92" />
+      {bevel && (
+        <>
+          <line x1={x + 1.2} y1={y + 1.5} x2={x + w - 1.2} y2={y + 1.5} strokeWidth="0.4" opacity="0.45" />
+          <line x1={x + 1.2} y1={y + h - 1.5} x2={x + w - 1.2} y2={y + h - 1.5} strokeWidth="0.4" opacity="0.45" />
+        </>
+      )}
+      <g strokeWidth="0.42" opacity="0.72">
+        {lines.map((rx, i) => (
+          <line key={i} x1={rx} y1={y + (bevel ? 1.8 : 0.9)} x2={rx} y2={y + h - (bevel ? 1.8 : 0.9)} />
+        ))}
       </g>
     </g>
   );
 }
 
+/** 相机热靴顶轨复用件 */
+function HotshoeCap({ cx, y, w = 38, h = 4.5 }: { cx: number; y: number; w?: number; h?: number }) {
+  const x = cx - w / 2;
+  return (
+    <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
+      <path d={`M ${x} ${y} L ${x + 2} ${y - h} H ${x + w - 2} L ${x + w} ${y}`} strokeWidth="0.88" />
+      <line x1={x + 5} y1={y - h + 1.6} x2={x + w - 5} y2={y - h + 1.6} strokeWidth="0.42" opacity="0.52" />
+    </g>
+  );
+}
+
 /**
- * 1. Sony 紧凑平顶微单正视工程蓝图（α7C II / α6700 / ZV-E1）
- * 1:1 复刻真实照片 a7c2.webp / a6700.webp：
- * 超大 E 卡口占机身高度 86%（顶缘紧贴顶盖、底缘紧贴底板）、左握把阶梯肩线 + 指槽凹线 + 前滚轮、
- * α7C II 外露顶置模式拨盘、α6700 无外露模式盘且仅右上 α、ZV-E1 顶置三胶囊定向麦。
+ * 1. Sony 紧凑平顶微单专利正视蓝图（α7C II / α6700 / ZV-E1）
+ * 严格区分三款实机几何：
+ * - α7C II：顶置外露模式盘 + U 型前指槽滚轮 + 双 mic 孔 + 橙环超大 E 卡口（占高 86%）
+ * - α6700：无外露顶盘 + 更深前指槽 + APS-C 传感器
+ * - ZV-E1：极简流线 Vlog 机身（无前拨轮！）+ 顶置内嵌三胶囊定向麦防风网 + W/T 变焦快门环 + 正面水平红 Tally 录制灯 + 顶天立地 E 卡口
  */
 export function SonyCompactBodyBlueprint({
   variant = "a7c2",
@@ -290,15 +416,157 @@ export function SonyCompactBodyBlueprint({
   const isZv = variant === "zve1";
   const subBadge = (badge || (isZv ? "ZV-E1" : variant === "a7c2" ? "7C" : "6700")).toUpperCase();
 
-  const bx = isZv ? 49 : 46;
-  const bw = isZv ? 262 : 268;
+  // ZV-E1 专用独立专利正视图（121.0 × 71.9mm）
+  if (isZv) {
+    const bx = 50;
+    const bw = 260;
+    const by = 60;
+    const bh = 154;
+    const br = bx + bw;
+    const bb = by + bh;
+    const mountCx = 197;
+    const mountCy = by + bh / 2 + 2;
+    const mountR = 67; // 60mm 外径占 71.9mm 机身高度 86%
+
+    return (
+      <svg viewBox="0 0 360 258" fill="none" xmlns="http://www.w3.org/2000/svg" className={className} aria-hidden="true">
+        <defs>
+          <CadArrowDef id={arrId} />
+        </defs>
+        {showDimensions && (
+          <BodyDimensions arrowId={arrId} x1={bx} x2={br} yTop={by} yBottom={bb} widthMm="121.0" heightMm="71.9" />
+        )}
+
+        <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
+          {/* 顶部左肩：倾斜快门座 + 标志性 W/T 变焦拨杆环 + 微露红色 REC 录像键 */}
+          <path d={`M ${bx + 10} ${by + 3} C ${bx + 15} ${by - 4}, ${bx + 22} ${by - 6}, ${bx + 44} ${by - 6} C ${bx + 54} ${by - 6}, ${bx + 58} ${by - 2}, ${bx + 62} ${by}`} strokeWidth="1.05" />
+          {/* 快门键与外圈 W/T 拨杆耳 */}
+          <ellipse cx={bx + 34} cy={by - 6.5} rx="11.5" ry="2.6" strokeWidth="0.95" />
+          <ellipse cx={bx + 34} cy={by - 7.5} rx="6.2" ry="1.4" strokeWidth="0.58" opacity="0.72" />
+          <path d={`M ${bx + 20} ${by - 4} L ${bx + 14} ${by - 5.5} V ${by - 1.5}`} strokeWidth="0.85" />
+          {/* 微露红色 REC 录像键 */}
+          <rect x={bx + 62} y={by - 4.2} width="12" height="4.2" rx="1.6" stroke="#d3542e" strokeWidth="0.9" opacity="0.86" />
+
+          {/* 顶部居中：内嵌式三胶囊定向麦克风防风网槽 + MI 热靴前沿 */}
+          <path d={`M 148 ${by} L 151 ${by - 4.5} H 196 L 199 ${by}`} strokeWidth="0.92" />
+          <g strokeWidth="0.4" opacity="0.58">
+            {[155, 160, 165, 170, 175, 180, 185, 190].map((x) => (
+              <line key={x} x1={x} y1={by - 3.6} x2={x} y2={by - 0.8} />
+            ))}
+          </g>
+          <HotshoeCap cx={224} y={by} w={34} h={3.6} />
+
+          {/* 极简背带孔耳（左侧三角金属环 + 右侧侧穿孔） */}
+          <path d={`M ${bx} 88 L ${bx - 6.5} 91 C ${bx - 9} 92.5, ${bx - 9} 99.5, ${bx - 6.5} 101 L ${bx} 104`} strokeWidth="0.88" />
+          <circle cx={bx - 4.8} cy="96" r="1.8" strokeWidth="0.55" />
+          <path d={`M ${br} 78 L ${br + 6} 80.5 C ${br + 8.5} 82, ${br + 8.5} 88, ${br + 6} 89.5 L ${br} 92`} strokeWidth="0.88" />
+          <circle cx={br + 4.6} cy="85" r="1.7" strokeWidth="0.55" />
+
+          {/* 连续流线 ZV-E1 主外轮廓：左肩微低斜切 + 顶部卡口轻微隆起护唇 + 圆润握把底角 */}
+          <path
+            d={`M ${bx + 7} ${by + 3}
+                C ${bx + 22} ${by + 2}, ${bx + 54} ${by + 1}, ${bx + 68} ${by}
+                H 156 C 174 ${by - 2.2}, 220 ${by - 2.2}, 238 ${by}
+                H ${br - 8} C ${br - 2.5} ${by}, ${br} ${by + 3}, ${br} ${by + 8}
+                V ${bb - 9} C ${br} ${bb - 3}, ${br - 3.5} ${bb}, ${br - 9} ${bb}
+                H ${bx + 68} C ${bx + 58} ${bb + 2}, ${bx + 20} ${bb + 2.2}, ${bx + 9} ${bb}
+                C ${bx + 3} ${bb - 1}, ${bx} ${bb - 4.5}, ${bx} ${bb - 10}
+                V ${by + 11} C ${bx} ${by + 5.5}, ${bx + 2.5} ${by + 3.2}, ${bx + 7} ${by + 3} Z`}
+            strokeWidth="1.35"
+          />
+
+          {/* 左侧平滑弧面 Vlog 握把结构线（ZV-E1 正面无前拨轮！）：顶部指托折面 + 弧形立体高光线 + 内侧包边缝 */}
+          <path
+            d={`M ${bx + 64} ${by + 1} C ${bx + 67} ${by + 36}, ${bx + 67} ${bb - 34}, ${bx + 63} ${bb}`}
+            strokeWidth="0.88"
+          />
+          <path
+            d={`M ${bx + 2} ${by + 18} C ${bx + 22} ${by + 21.5}, ${bx + 46} ${by + 21.5}, ${bx + 65} ${by + 17.5}`}
+            strokeWidth="0.65"
+            opacity="0.6"
+          />
+          {/* 握把 3D 曲面高光轮廓线 */}
+          <path
+            d={`M ${bx + 15} ${by + 28} C ${bx + 12} ${by + 68}, ${bx + 12} ${bb - 44}, ${bx + 16} ${bb - 10}`}
+            strokeWidth="0.45"
+            strokeDasharray="4 2"
+            opacity="0.38"
+          />
+          <path
+            d={`M ${bx + 55} ${by + 28} C ${bx + 58} ${by + 68}, ${bx + 58} ${bb - 44}, ${bx + 54} ${bb - 10}`}
+            strokeWidth="0.45"
+            opacity="0.34"
+          />
+
+          {/* ZV-E1 标志性正面水平红 Tally 录像指示灯（位于握把与卡口左上之间） */}
+          <rect
+            x={bx + 72}
+            y={by + 20}
+            width="13.5"
+            height="4.2"
+            rx="2.1"
+            stroke="#d3542e"
+            strokeWidth="1.05"
+            opacity="0.92"
+          />
+          <line x1={bx + 75} y1={by + 22.1} x2={bx + 82.5} y2={by + 22.1} stroke="#d3542e" strokeWidth="0.9" opacity="0.7" />
+
+          {/* 7:30 泪滴形镜头释放键 */}
+          <path
+            d={`M ${mountCx - 60} ${mountCy + 30} C ${mountCx - 69} ${mountCy + 36}, ${mountCx - 67} ${mountCy + 49}, ${mountCx - 56} ${mountCy + 52} L ${mountCx - 46} ${mountCy + 44}`}
+            strokeWidth="0.95"
+          />
+          <path
+            d={`M ${mountCx - 58} ${mountCy + 35} C ${mountCx - 63} ${mountCy + 39}, ${mountCx - 61} ${mountCy + 46}, ${mountCx - 55} ${mountCy + 47}`}
+            strokeWidth="0.42"
+            opacity="0.45"
+          />
+
+          {/* 真实位置铭文：左上 SONY、右上 α + ZV-E1 */}
+          <text x={bx + 73} y={by + 13.5} fill="currentColor" stroke="none" fontSize="9.2" fontWeight="600" letterSpacing="0.14em" fontFamily={CAD_MONO}>
+            SONY
+          </text>
+          <text x={br - 21} y={by + 20} textAnchor="middle" fill="currentColor" stroke="none" fontSize="14.5" fontFamily={CAD_MONO}>
+            α
+          </text>
+          <line x1={br - 34} y1={by + 25} x2={br - 8} y2={by + 25} strokeWidth="0.42" opacity="0.48" />
+          <text x={br - 21} y={by + 35} textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" fontWeight="600" letterSpacing="0.06em" fontFamily={CAD_MONO}>
+            {subBadge}
+          </text>
+
+          {/* 顶天立地的超大 E-mount 全画幅卡口（无 12 点螺钉冲突） */}
+          <PatentMountFlange
+            cx={mountCx}
+            cy={mountCy}
+            outerR={mountR}
+            innerR={mountR - 14}
+            screwAngles={[-132, -45, 0, 56, 124, 180]}
+            contactsPosition="bottom"
+            sensorW={62}
+            sensorH={41.3}
+            mountLabel="E-mount"
+            alignAngleDeg={-58}
+            showOuterBezel
+          />
+        </g>
+
+        <text x="180" y="242" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.2" letterSpacing="0.16em" fontFamily={CAD_MONO} opacity="0.66">
+          SONY {subBadge} · 36×24MM FULL FRAME VLOG
+        </text>
+      </svg>
+    );
+  }
+
+  // α7C II & α6700 精密专利正视图（1:1 复刻 a7c2.webp & a6700.webp）
+  const bx = 46;
+  const bw = 268;
   const by = 58;
-  const bh = isZv ? 156 : variant === "a7c2" ? 154 : 152;
+  const bh = variant === "a7c2" ? 154 : 152;
   const br = bx + bw;
   const bb = by + bh;
   const mountCx = 198;
-  const mountCy = by + bh / 2 + 1;
-  const mountR = isFF ? 65 : 63;
+  const mountCy = by + bh / 2 + 2;
+  const mountR = isFF ? 66 : 64;
 
   return (
     <svg viewBox="0 0 360 258" fill="none" xmlns="http://www.w3.org/2000/svg" className={className} aria-hidden="true">
@@ -312,109 +580,134 @@ export function SonyCompactBodyBlueprint({
           x2={br}
           yTop={by}
           yBottom={bb}
-          widthMm={isZv ? "121.0" : variant === "a7c2" ? "124.0" : "122.0"}
-          heightMm={isZv ? "71.9" : variant === "a7c2" ? "71.1" : "69.0"}
+          widthMm={variant === "a7c2" ? "124.0" : "122.0"}
+          heightMm={variant === "a7c2" ? "71.1" : "69.0"}
         />
       )}
 
       <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-        {/* 左肩倾斜快门座 + 电源拨杆 + 模式转盘（α7C II 外露 / ZV-E1 三胶囊麦） */}
-        <path d={`M ${bx + 12} ${by + 2} L ${bx + 20} ${by - 6} H ${bx + 52} L ${bx + 59} ${by}`} strokeWidth="1.0" />
-        <ellipse cx={bx + 36} cy={by - 6.5} rx="12" ry="2.8" strokeWidth="1.0" />
-        <ellipse cx={bx + 36} cy={by - 7.5} rx="7" ry="1.6" strokeWidth="0.6" opacity="0.7" />
-        {variant === "a7c2" && <KnurledDial x={bx + 59} y={by - 10} w={39} h={10} ribs={12} />}
-        {isZv && (
+        {/* 左肩微露后波轮 + 倾斜快门座 + 电源环 */}
+        <CosineDial x={bx + 6} y={by - 3} w={16} h={5} ribs={6} />
+        <path d={`M ${bx + 18} ${by + 2} L ${bx + 24} ${by - 6} H ${bx + 54} L ${bx + 61} ${by}`} strokeWidth="1.05" />
+        <ellipse cx={bx + 39} cy={by - 6.5} rx="12" ry="2.7" strokeWidth="0.95" />
+        <ellipse cx={bx + 39} cy={by - 7.5} rx="6.8" ry="1.5" strokeWidth="0.58" opacity="0.72" />
+        {/* α7C II 标志性外露高滚花模式转盘（带下部挡圈） */}
+        {variant === "a7c2" && (
           <g>
-            <rect x="160" y={by - 7} width="62" height="7" rx="3" strokeWidth="1.0" />
-            <g strokeWidth="0.45" opacity="0.65">
-              {[168, 174, 180, 186, 192, 198, 204, 210, 215].map((x) => (
-                <line key={x} x1={x} y1={by - 5.5} x2={x} y2={by - 1.5} />
-              ))}
-            </g>
+            <CosineDial x={bx + 62} y={by - 11} w={40} h={10} ribs={14} bevel />
+            <line x1={bx + 64} y1={by - 1} x2={bx + 100} y2={by - 1} strokeWidth="0.7" />
           </g>
         )}
 
-        {/* 左右金属背带耳环 */}
-        <path d={`M ${bx} 82 H ${bx - 6} C ${bx - 10} 82, ${bx - 10} 92, ${bx - 6} 92 H ${bx}`} strokeWidth="0.9" />
-        <circle cx={bx - 5.5} cy="87" r="2" strokeWidth="0.6" />
-        <path d={`M ${br} 70 H ${br + 6} C ${br + 10} 70, ${br + 10} 80, ${br + 6} 80 H ${br}`} strokeWidth="0.9" />
-        <circle cx={br + 5.5} cy="75" r="2" strokeWidth="0.6" />
+        {/* 顶盖中央微露热靴轨与立体声麦克风双长孔 */}
+        <HotshoeCap cx={198} y={by} w={36} h={3.2} />
+        <rect x="148" y={by + 3.5} width="8" height="2" rx="1" strokeWidth="0.55" opacity="0.65" />
+        <rect x="240" y={by + 3.5} width="8" height="2" rx="1" strokeWidth="0.55" opacity="0.65" />
 
-        {/* 主机身外轮廓（左肩略低阶梯 + 底部握把弧线） */}
+        {/* 左右金属背带耳环 */}
+        <path d={`M ${bx} 82 L ${bx - 6.5} 84.5 C ${bx - 9.5} 86, ${bx - 9.5} 92.5, ${bx - 6.5} 94 L ${bx} 96.5`} strokeWidth="0.88" />
+        <circle cx={bx - 5} cy="89.2" r="2.0" strokeWidth="0.55" />
+        <path d={`M ${br} 70 L ${br + 6.5} 72.5 C ${br + 9.5} 74, ${br + 9.5} 80.5, ${br + 6.5} 82 L ${br} 84.5`} strokeWidth="0.88" />
+        <circle cx={br + 5} cy="77.2" r="2.0" strokeWidth="0.55" />
+
+        {/* 连续机身外轮廓（左肩阶梯台 + 顶盖卡口护沿微拱 + 底部握把弧线） */}
         <path
-          d={`M ${bx + 7} ${by + 2} H ${bx + 62} L ${bx + 68} ${by} H ${br - 6} C ${br - 2} ${by}, ${br} ${by + 2.5}, ${br} ${by + 6} V ${bb - 7} C ${br} ${bb - 2.5}, ${br - 3} ${bb}, ${br - 8} ${bb} H ${bx + 68} C ${bx + 62} ${bb + 1.5}, ${bx + 18} ${bb + 1.5}, ${bx + 8} ${bb} C ${bx + 3} ${bb - 1}, ${bx} ${bb - 4}, ${bx} ${bb - 9} V ${by + 9} C ${bx} ${by + 4.5}, ${bx + 3} ${by + 2}, ${bx + 7} ${by + 2} Z`}
+          d={`M ${bx + 7} ${by + 2.5} H ${bx + 63} L ${bx + 69} ${by}
+              H 160 C 178 ${by - 2.2}, 218 ${by - 2.2}, 236 ${by}
+              H ${br - 7} C ${br - 2.5} ${by}, ${br} ${by + 2.5}, ${br} ${by + 7}
+              V ${bb - 8} C ${br} ${bb - 2.5}, ${br - 3} ${bb}, ${br - 8} ${bb}
+              H ${bx + 70} C ${bx + 62} ${bb + 2.2}, ${bx + 18} ${bb + 2.2}, ${bx + 8} ${bb}
+              C ${bx + 3} ${bb - 1}, ${bx} ${bb - 4}, ${bx} ${bb - 9}
+              V ${by + 9} C ${bx} ${by + 4.5}, ${bx + 3} ${by + 2.5}, ${bx + 7} ${by + 2.5} Z`}
           strokeWidth="1.35"
         />
 
-        {/* 左侧立体握把分模线 + 前拨轮凹槽 + 顶部指槽横线 */}
-        <path d={`M ${bx + 68} ${by} V ${bb}`} strokeWidth="0.9" />
-        <path d={`M ${bx} ${by + 16} H ${bx + 68}`} strokeWidth="0.65" opacity="0.65" />
-        {!isZv && (
+        {/* α7C II 双色金属顶盖水平分模缝（精确止于卡口外护环外沿） */}
+        {variant === "a7c2" && (
           <>
-            <KnurledDial x={bx + 16} y={by + 13} w={36} h={7.5} ribs={11} />
-            <path d={`M ${bx + 2} ${by + 27} C ${bx + 22} ${by + 29}, ${bx + 48} ${by + 29}, ${bx + 68} ${by + 26}`} strokeWidth="0.7" opacity="0.6" />
+            <line x1={bx + 69} y1={by + 24} x2={mountCx - mountR - 6} y2={by + 24} strokeWidth="0.52" opacity="0.5" />
+            <line x1={mountCx + mountR + 6} y1={by + 24} x2={br} y2={by + 24} strokeWidth="0.52" opacity="0.5" />
           </>
         )}
+
+        {/* 左侧立体深握把 + U 型内凹前拨轮槽 + 皮革包裹双缝线 + 曲面轮廓线 */}
+        <path d={`M ${bx + 69} ${by} C ${bx + 71} ${by + 44}, ${bx + 71} ${bb - 38}, ${bx + 68} ${bb}`} strokeWidth="0.92" />
+        <path d={`M ${bx} ${by + 12} H ${bx + 69}`} strokeWidth="0.62" opacity="0.62" />
+        {/* 深 U 型前拨轮凹槽 */}
+        <path
+          d={`M ${bx + 11} ${by + 12} V ${by + 22} C ${bx + 11} ${by + 26}, ${bx + 58} ${by + 26}, ${bx + 58} ${by + 22} V ${by + 12}`}
+          strokeWidth="0.72"
+          opacity="0.75"
+        />
+        <CosineDial x={bx + 16} y={by + 13} w={37} h={8} ribs={13} />
+        {/* 指槽下缘高光弧与皮革立体轮廓 */}
+        <path d={`M ${bx + 2} ${by + 30} C ${bx + 22} ${by + 34}, ${bx + 49} ${by + 34}, ${bx + 69} ${by + 29}`} strokeWidth="0.72" opacity="0.6" />
+        <path
+          d={`M ${bx + 12} ${by + 36} C ${bx + 9} ${by + 74}, ${bx + 9} ${bb - 38}, ${bx + 13} ${bb - 9}`}
+          strokeWidth="0.45"
+          strokeDasharray="4 2"
+          opacity="0.36"
+        />
+        <line x1={bx + 3} y1={bb - 7} x2={bx + 68} y2={bb - 7} strokeWidth="0.5" opacity="0.45" />
 
         {/* AF 辅助灯 & 7:30 泪滴形镜头释放键 */}
-        <circle cx={bx + 78} cy={by + 27} r="2.8" strokeWidth="0.8" />
+        <circle cx={bx + 79} cy={by + 30} r="3.0" strokeWidth="0.82" />
+        <circle cx={bx + 79} cy={by + 30} r="1.2" strokeWidth="0.45" opacity="0.65" />
         <path
-          d={`M ${mountCx - 58} ${mountCy + 28} C ${mountCx - 66} ${mountCy + 34}, ${mountCx - 64} ${mountCy + 46}, ${mountCx - 54} ${mountCy + 49} L ${mountCx - 45} ${mountCy + 42}`}
-          strokeWidth="1.0"
+          d={`M ${mountCx - 59} ${mountCy + 28} C ${mountCx - 68} ${mountCy + 34}, ${mountCx - 66} ${mountCy + 47}, ${mountCx - 55} ${mountCy + 50} L ${mountCx - 46} ${mountCy + 42}`}
+          strokeWidth="0.98"
+        />
+        <path
+          d={`M ${mountCx - 57} ${mountCy + 33} C ${mountCx - 62} ${mountCy + 37}, ${mountCx - 60} ${mountCy + 44}, ${mountCx - 54} ${mountCy + 45}`}
+          strokeWidth="0.42"
+          opacity="0.45"
         />
 
-        {/* SONY & 型号铭文（严格对应实拍位置） */}
-        <text x={bx + 76} y={by + 15} fill="currentColor" stroke="none" fontSize="10" fontWeight="600" letterSpacing="0.14em" fontFamily={CAD_MONO}>
+        {/* SONY & 右上 α / 7C 标志 */}
+        <text x={bx + 76} y={by + 16} fill="currentColor" stroke="none" fontSize="9.8" fontWeight="600" letterSpacing="0.14em" fontFamily={CAD_MONO}>
           SONY
         </text>
-        {isZv ? (
-          <text x={br - 26} y={by + 18} textAnchor="middle" fill="currentColor" stroke="none" fontSize="8" fontWeight="600" letterSpacing="0.06em" fontFamily={CAD_MONO}>
-            {subBadge}
-          </text>
-        ) : (
+        <text x={br - 24} y={by + 18} textAnchor="middle" fill="currentColor" stroke="none" fontSize="15" fontFamily={CAD_MONO}>
+          α
+        </text>
+        {variant === "a7c2" && (
           <>
-            <text x={br - 26} y={by + 17} textAnchor="middle" fill="currentColor" stroke="none" fontSize="15" fontFamily={CAD_MONO}>
-              α
+            <line x1={br - 36} y1={by + 22.5} x2={br - 12} y2={by + 22.5} strokeWidth="0.45" opacity="0.55" />
+            <text x={br - 24} y={by + 33} textAnchor="middle" fill="currentColor" stroke="none" fontSize="8.5" fontWeight="600" fontFamily={CAD_MONO}>
+              {subBadge}
             </text>
-            {variant === "a7c2" && (
-              <>
-                <line x1={br - 38} y1={by + 21} x2={br - 14} y2={by + 21} strokeWidth="0.45" opacity="0.55" />
-                <text x={br - 26} y={by + 31} textAnchor="middle" fill="currentColor" stroke="none" fontSize="8.5" fontWeight="600" fontFamily={CAD_MONO}>
-                  {subBadge}
-                </text>
-              </>
-            )}
           </>
         )}
 
-        {/* 占机身高度 86% 的超大 E 卡口 */}
-        <MountFlangeDetails
+        {/* 占机身高度 86% 的超大 E-mount 卡口（全画幅带标志性橙金环） */}
+        <PatentMountFlange
           cx={mountCx}
           cy={mountCy}
           outerR={mountR}
           innerR={mountR - 14}
-          screwCount={6}
+          screwAngles={[-132, -45, 0, 56, 124, 180]}
           contactsPosition="bottom"
           sensorW={isFF ? 62 : 42}
           sensorH={isFF ? 41.3 : 28}
           mountLabel="E-mount"
-          alignAngleDeg={-48}
-          showOuterAccentRing={isFF}
+          alignAngleDeg={-58}
+          showOuterBezel
+          outerAccentEmber={isFF}
         />
       </g>
 
-      <text x="180" y="240" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" letterSpacing="0.16em" fontFamily={CAD_MONO} opacity="0.68">
-        SONY {isZv ? subBadge : `α${subBadge}`} · {isFF ? "36×24MM FF" : "23.5×15.6MM APS-C"}
+      <text x="180" y="240" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.2" letterSpacing="0.16em" fontFamily={CAD_MONO} opacity="0.66">
+        SONY α{subBadge} · {isFF ? "36×24MM FF" : "23.5×15.6MM APS-C"}
       </text>
     </svg>
   );
 }
 
 /**
- * 2. Sony 专业军舰部微单正视工程蓝图（α7R IV / α7R V / α7 IV / α1）
- * 1:1 复刻真实照片 a7r5.webp：
- * 高耸梯形 EVF 军舰部及其向下包裹卡口的裙边、左肩倾斜快门台与高耸滚花模式转盘、
- * 深邃立体握把（含中段红外窗）、占主体高 84% 的大 E 卡口与右上 α / 7R 标志。
+ * 2. Sony 专业军舰部微单专利正视蓝图（α7R IV / α7R V / α7 IV / α1）
+ * 1:1 复刻 a7r4.jpg & a7r5.webp：
+ * 一体化折面梯形 EVF 军舰部及其向下外扩包裹卡口的双侧裙边、双层热靴帽、
+ * 左肩后拨盘 + 倾斜快门座 + 高耸滚花模式转盘、U 型凹槽前拨轮 + 深握把竖排红外窗 + 橙金圈 E 卡口。
  */
 export function SonyAlphaPrismBlueprint({
   badge = "7R V",
@@ -428,7 +721,8 @@ export function SonyAlphaPrismBlueprint({
   const uid = useId();
   const arrId = `sap-${uid}`;
   const cleanBadge = badge.trim().toUpperCase().slice(0, 8) || "7R V";
-  const shortFront = cleanBadge.startsWith("7R") ? "7R" : cleanBadge.slice(0, 4);
+  const isR = cleanBadge.startsWith("7R");
+  const shortFront = isR ? "7" : cleanBadge.slice(0, 4);
 
   return (
     <svg viewBox="0 0 360 264" fill="none" xmlns="http://www.w3.org/2000/svg" className={className} aria-hidden="true">
@@ -436,74 +730,103 @@ export function SonyAlphaPrismBlueprint({
         <CadArrowDef id={arrId} />
       </defs>
       {showDimensions && (
-        <BodyDimensions arrowId={arrId} x1={52} x2={308} yTop={36} yBottom={224} widthMm="131.3" heightMm="96.9" />
+        <BodyDimensions arrowId={arrId} x1={52} x2={308} yTop={34} yBottom={224} widthMm="131.3" heightMm="96.9" />
       )}
 
       <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-        {/* 梯形 EVF 军舰部（底部裙边自然过渡至卡口上方） */}
-        <path d="M 142 78 L 154 44 H 228 L 240 78" strokeWidth="1.35" />
-        <path d="M 164 44 L 167 36 H 215 L 218 44" strokeWidth="1.0" />
-        <line x1="147" y1="71" x2="235" y2="71" strokeWidth="0.6" opacity="0.58" />
-        {/* 军舰部下裙边斜线 */}
-        <path d="M 142 78 L 136 92 M 240 78 L 246 92" strokeWidth="0.8" opacity="0.68" />
-        <text x="191" y="62" textAnchor="middle" fill="currentColor" stroke="none" fontSize="11" fontWeight="600" letterSpacing="0.16em" fontFamily={CAD_MONO}>
-          SONY
-        </text>
+        {/* 顶部 MI 热靴帽 */}
+        <HotshoeCap cx={191} y={42} w={48} h={7} />
 
-        {/* 左肩滚花小拨盘 + 倾斜快门座 + 高耸大模式转盘 */}
-        <KnurledDial x={58} y={69} w={20} h={6} ribs={6} />
-        <path d="M 76 76 L 82 67 H 105 L 111 76" strokeWidth="1.0" />
-        <ellipse cx="93.5" cy="67" rx="11" ry="2.7" strokeWidth="1.0" />
-        <KnurledDial x={112} y={58} w={36} h={16} ribs={12} />
-        <line x1="112" y1="68" x2="148" y2="68" strokeWidth="0.55" opacity="0.62" />
+        {/* 左肩后置拨盘 + 倾斜快门座 + 高耸双层滚花模式转盘 */}
+        <CosineDial x={58} y={68} w={20} h={6} ribs={7} />
+        <path d="M 75 76 L 81 66.5 H 105 L 111 76" strokeWidth="1.05" />
+        <ellipse cx="93" cy="66.5" rx="11.5" ry="2.8" strokeWidth="0.95" />
+        <ellipse cx="93" cy="65.6" rx="6.5" ry="1.5" strokeWidth="0.55" opacity="0.7" />
+        <CosineDial x={112} y={56} w={37} h={14} ribs={14} bevel />
+        <rect x="115" y="70" width="31" height="4" strokeWidth="0.7" />
 
-        {/* 左右金属背带三角扣 */}
-        <path d="M 52 84 L 44 88 L 44 95 L 52 98" strokeWidth="0.9" />
-        <path d="M 308 84 L 316 88 L 316 95 L 308 98" strokeWidth="0.9" />
+        {/* 左右三角背带金属耳环 */}
+        <path d="M 52 83 L 43 87 C 41 88.5, 41 94.5, 43 96 L 52 99" strokeWidth="0.9" />
+        <circle cx="46" cy="91.5" r="2.2" strokeWidth="0.55" />
+        <path d="M 308 83 L 317 87 C 319 88.5, 319 94.5, 317 96 L 308 99" strokeWidth="0.9" />
+        <circle cx="314" cy="91.5" r="2.2" strokeWidth="0.55" />
 
-        {/* 主机身外轮廓（256 × 148，总高 188） */}
+        {/* 一体化连续外轮廓：梯形 EVF 军舰部流畅衔接左右双肩与圆角机身底缘 */}
         <path
-          d="M 60 78 H 300 C 305 78, 308 81, 308 87 V 213 C 308 220, 303 224, 296 224 H 64 C 57 224, 52 220, 52 213 V 87 C 52 81, 55 78, 60 78 Z"
+          d="M 60 76 H 146 L 157 42 H 225 L 236 76 H 300
+             C 305 76, 308 79.5, 308 86 V 212
+             C 308 219.5, 302.5 224, 295 224 H 118
+             C 110 225.5, 68 225.5, 60 224
+             C 54.5 223, 52 219, 52 212 V 86
+             C 52 79.5, 55 76, 60 76 Z"
           strokeWidth="1.35"
         />
 
-        {/* 深邃立体握把 + 嵌入式前滚轮 + 指槽线 + 红外窗 */}
-        <path d="M 118 78 V 224" strokeWidth="0.95" />
-        <KnurledDial x={70} y={84} w={34} h={7.5} ribs={10} />
-        <path d="M 54 98 C 72 101, 98 101, 118 97" strokeWidth="0.7" opacity="0.6" />
-        <rect x="82" y="114" width="6.5" height="16" rx="3.2" strokeWidth="0.85" />
+        {/* 军舰部内部折面结构线与向下外扩包裹卡口的双侧裙边 */}
+        <path d="M 150 69 H 232" strokeWidth="0.62" opacity="0.6" />
+        <path d="M 146 76 L 136 96 M 236 76 L 246 96" strokeWidth="0.82" opacity="0.72" />
+        <path d="M 154 50 L 146 76 M 228 50 L 236 76" strokeWidth="0.45" opacity="0.4" />
+        <text x="191" y="61" textAnchor="middle" fill="currentColor" stroke="none" fontSize="11" fontWeight="600" letterSpacing="0.16em" fontFamily={CAD_MONO}>
+          SONY
+        </text>
+
+        {/* 深邃立体握把 + U 型前拨轮凹槽 + 竖排胶囊红外窗 + 3D 皮革轮廓 */}
+        <path d="M 118 76 C 120 116, 120 184, 117 224" strokeWidth="0.95" />
+        <line x1="52" y1="88" x2="119" y2="88" strokeWidth="0.58" opacity="0.55" />
+        <path d="M 66 82 V 93 C 66 96.5, 108 96.5, 108 93 V 82" strokeWidth="0.7" opacity="0.72" />
+        <CosineDial x={70} y={83} w={34} h={8} ribs={12} />
+        <path d="M 54 102 C 74 106, 100 106, 119 101" strokeWidth="0.75" opacity="0.62" />
+        {/* 握把红外接收窗 */}
+        <rect x="81" y="114" width="7.2" height="16.5" rx="3.6" strokeWidth="0.88" />
+        <rect x="82.8" y="116" width="3.6" height="12.5" rx="1.8" strokeWidth="0.42" opacity="0.55" />
+        {/* 握把立体高光弧与底座分界 */}
+        <path d="M 63 108 C 60 144, 60 184, 64 214" strokeWidth="0.45" strokeDasharray="4 2" opacity="0.36" />
+        <line x1="55" y1="217" x2="117" y2="217" strokeWidth="0.52" opacity="0.48" />
 
         {/* AF 辅助灯 & 7:30 泪滴释放键 */}
-        <circle cx="131" cy="88" r="3.4" strokeWidth="0.85" />
-        <circle cx="131" cy="88" r="1.4" strokeWidth="0.5" opacity="0.7" />
-        <path d="M 134 182 C 126 188, 128 199, 138 202 L 147 195" strokeWidth="1.0" />
+        <circle cx="131" cy="88" r="3.6" strokeWidth="0.88" />
+        <circle cx="131" cy="88" r="1.5" strokeWidth="0.48" opacity="0.68" />
+        <path d="M 134 182 C 125 188, 127 200, 138 203 L 147 195" strokeWidth="0.98" />
+        <path d="M 136 187 C 131 191, 133 197, 139 198" strokeWidth="0.42" opacity="0.45" />
 
-        {/* 右上标志性 α / 7R */}
-        <text x="279" y="103" textAnchor="middle" fill="currentColor" stroke="none" fontSize="15.5" fontFamily={CAD_MONO}>
+        {/* 右上 α + 金属框 7R 铭牌（R 带 Ember 红） */}
+        <text x="279" y="102" textAnchor="middle" fill="currentColor" stroke="none" fontSize="15.5" fontFamily={CAD_MONO}>
           α
         </text>
-        <line x1="266" y1="108" x2="292" y2="108" strokeWidth="0.45" opacity="0.55" />
-        <text x="279" y="120" textAnchor="middle" fill="currentColor" stroke="none" fontSize="9.5" fontWeight="600" letterSpacing="0.06em" fontFamily={CAD_MONO}>
-          {shortFront}
-        </text>
+        <rect x="265" y="108" width="28" height="14" rx="2" strokeWidth="0.65" opacity="0.72" />
+        {isR ? (
+          <>
+            <text x="275.5" y="118.2" textAnchor="middle" fill="currentColor" stroke="none" fontSize="9.2" fontWeight="600" fontFamily={CAD_MONO}>
+              {shortFront}
+            </text>
+            <text x="283.5" y="118.2" textAnchor="middle" fill="#d3542e" stroke="none" fontSize="9.2" fontWeight="700" fontFamily={CAD_MONO}>
+              R
+            </text>
+          </>
+        ) : (
+          <text x="279" y="118.2" textAnchor="middle" fill="currentColor" stroke="none" fontSize="8.8" fontWeight="600" fontFamily={CAD_MONO}>
+            {shortFront}
+          </text>
+        )}
 
-        {/* 占主体高 85% 的大口径 E 卡口 + 全画幅 CMOS */}
-        <MountFlangeDetails
+        {/* 占主体高 85% 的橙金环全画幅 E-mount 卡口 */}
+        <PatentMountFlange
           cx={191}
           cy={154}
           outerR={63}
           innerR={49}
-          screwCount={6}
+          screwAngles={[-132, -45, 0, 56, 124, 180]}
           contactsPosition="bottom"
           sensorW={60}
           sensorH={40}
           mountLabel="E-mount"
-          alignAngleDeg={-48}
-          showOuterAccentRing
+          alignAngleDeg={-58}
+          showOuterBezel
+          outerAccentEmber
         />
       </g>
 
-      <text x="180" y="246" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" letterSpacing="0.16em" fontFamily={CAD_MONO} opacity="0.68">
+      <text x="180" y="246" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.2" letterSpacing="0.16em" fontFamily={CAD_MONO} opacity="0.66">
         SONY α{cleanBadge} · 36×24MM FULL FRAME
       </text>
     </svg>
@@ -511,10 +834,10 @@ export function SonyAlphaPrismBlueprint({
 }
 
 /**
- * 3. Fujifilm GFX100S II 中画幅微单正视工程蓝图
- * 1:1 复刻真实照片 gfx1002.jpg：
- * 斜切左肩快门台、顶盖水平阶梯缝、占主体高 90% 且向上嵌入军舰部的超大 G 卡口与 44×33mm 传感器、
- * 右肩单大模式拨盘与右上圆环 AF 辅助灯、左圆 Fn 键 + 7:30 释放键。
+ * 3. Fujifilm GFX100 II / GFX100S II 中画幅专利正视蓝图
+ * 1:1 复刻 gfx1002.jpg：
+ * 标志性斜切多面体左肩 + 倾斜圆快门座、宽肩折面梯形 EVF 军舰部、右肩单大模式拨盘与大圆同步/AF 灯、
+ * 左侧圆 Fn 键 + 斜置 7:30 释放键槽、超大外凸台阶 G 卡口与 44×33mm 中画幅传感器。
  */
 export function FujiGfxBodyBlueprint({
   model = "GFX100S II",
@@ -535,66 +858,76 @@ export function FujiGfxBodyBlueprint({
         <CadArrowDef id={arrId} />
       </defs>
       {showDimensions && (
-        <BodyDimensions arrowId={arrId} x1={47} x2={313} yTop={38} yBottom={222} widthMm="150.0" heightMm="104.2" />
+        <BodyDimensions arrowId={arrId} x1={48} x2={312} yTop={36} yBottom={222} widthMm="150.0" heightMm="104.2" />
       )}
 
       <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-        {/* 宽肩梯形军舰部 */}
-        <path d="M 140 72 L 158 42 H 228 L 246 72" strokeWidth="1.35" />
-        <path d="M 170 42 L 174 38 H 212 L 216 42" strokeWidth="0.9" />
-        <text x="193" y="61" textAnchor="middle" fill="currentColor" stroke="none" fontSize="10.5" fontWeight="600" letterSpacing="0.14em" fontFamily={CAD_MONO}>
+        {/* 顶热靴微露 & 右肩单大滚花模式拨盘 */}
+        <HotshoeCap cx={194} y={41} w={42} h={5} />
+        <CosineDial x={256} y={53} w={44} h={10} ribs={14} bevel />
+        <line x1="259" y1="63" x2="297" y2="63" strokeWidth="0.7" />
+
+        {/* 左右圆环背带耳 */}
+        <circle cx="42" cy="75" r="5.2" strokeWidth="0.92" />
+        <circle cx="42" cy="75" r="2.2" strokeWidth="0.52" />
+        <circle cx="318" cy="75" r="5.2" strokeWidth="0.92" />
+        <circle cx="318" cy="75" r="2.2" strokeWidth="0.52" />
+
+        {/* 连续一体中画幅外轮廓：左斜切快门肩 → 水平顶肩 → 折面梯形 EVF 军舰部 → 右肩阶梯 → 敦实机身 */}
+        <path
+          d="M 50 86 L 64 60 H 114 L 122 68 H 142 L 159 41 H 229 L 246 65 H 302
+             C 308 65, 312 69, 312 76 V 212
+             C 312 218.5, 307.5 222, 301 222 H 60
+             C 53.5 222, 50 218, 50 211 Z"
+          strokeWidth="1.35"
+        />
+
+        {/* 军舰部折面斜线与前额 FUJIFILM */}
+        <path d="M 148 68 L 140 84 M 240 65 L 248 84" strokeWidth="0.72" opacity="0.62" />
+        <line x1="152" y1="67" x2="236" y2="67" strokeWidth="0.52" opacity="0.5" />
+        <text x="194" y="59.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="10.4" fontWeight="600" letterSpacing="0.14em" fontFamily={CAD_MONO}>
           FUJIFILM
         </text>
 
-        {/* 斜切左肩 + 倾斜圆快门 + 右肩单模式大拨盘 */}
-        <path d="M 52 84 L 66 61 H 116 L 122 72" strokeWidth="1.2" />
-        <ellipse cx="90" cy="64" rx="14" ry="4.2" strokeWidth="1.0" />
-        <circle cx="90" cy="64" r="5.5" strokeWidth="0.75" />
-        <KnurledDial x={256} y={55} w={42} h={10} ribs={13} />
-        <line x1="258" y1="65" x2="296" y2="65" strokeWidth="0.85" />
+        {/* 左斜切肩部倾斜圆快门座 + 电源拨杆 + 斜切折面线 */}
+        <ellipse cx="90" cy="64" rx="14.5" ry="4.5" strokeWidth="0.98" />
+        <ellipse cx="90" cy="63" rx="6.8" ry="2.2" strokeWidth="0.65" />
+        <path d="M 50 86 L 68 83 H 116 L 122 68" strokeWidth="0.72" opacity="0.68" />
+        {/* 标志性金属顶盖与蒙皮水平阶梯缝 + 嵌入式前滚轮 */}
+        <line x1="50" y1="93" x2="132" y2="93" strokeWidth="0.75" opacity="0.68" />
+        <line x1="258" y1="93" x2="312" y2="93" strokeWidth="0.75" opacity="0.68" />
+        <CosineDial x={66} y={85} w={34} h={6.8} ribs={11} />
+        {/* 立体握把曲线与底脚微凸 */}
+        <path d="M 116 93 C 118 134, 117 184, 114 222" strokeWidth="0.78" opacity="0.6" />
+        <path d="M 60 104 C 57 142, 57 182, 62 212" strokeWidth="0.45" strokeDasharray="4 2" opacity="0.34" />
+        <line x1="53" y1="216" x2="309" y2="216" strokeWidth="0.52" opacity="0.46" />
 
-        {/* 左右圆环背带耳 */}
-        <circle cx="42" cy="76" r="5" strokeWidth="0.9" />
-        <circle cx="42" cy="76" r="2.2" strokeWidth="0.55" />
-        <circle cx="318" cy="76" r="5" strokeWidth="0.9" />
-        <circle cx="318" cy="76" r="2.2" strokeWidth="0.55" />
+        {/* 左侧圆 Fn 键 + 7:30 斜向凹槽释放键 + 右上大圆同步/AF 辅助灯 */}
+        <circle cx="122" cy="142" r="7.2" strokeWidth="0.98" />
+        <circle cx="122" cy="142" r="4.6" strokeWidth="0.48" opacity="0.55" />
+        <path d="M 135 178 C 122 186, 121 202, 134 208 C 141 210, 148 205, 152 199" strokeWidth="0.88" opacity="0.75" />
+        <circle cx="136" cy="195" r="5.6" strokeWidth="0.98" />
+        <circle cx="288" cy="79" r="6.2" strokeWidth="0.95" />
+        <circle cx="288" cy="79" r="3.2" strokeWidth="0.62" opacity="0.72" />
 
-        {/* 中画幅敦实机身外廓（266 × 150，总高 184） */}
-        <path
-          d="M 52 84 V 214 C 52 219, 56 222, 62 222 H 303 C 309 222, 313 218, 313 212 V 76 C 313 70, 309 66, 302 66 H 246"
-          strokeWidth="1.35"
-        />
-        <line x1="122" y1="72" x2="140" y2="72" strokeWidth="1.2" />
-        {/* 标志性上沿水平分模阶梯缝 + 嵌入式前滚轮 */}
-        <line x1="52" y1="92" x2="136" y2="92" strokeWidth="0.7" opacity="0.65" />
-        <line x1="254" y1="92" x2="313" y2="92" strokeWidth="0.7" opacity="0.65" />
-        <KnurledDial x={66} y={85} w={34} h={6} ribs={10} />
-        <path d="M 116 92 V 222" strokeWidth="0.65" opacity="0.45" />
-
-        {/* 左侧圆 Fn 键 + 7:30 泪滴释放键 + 右上圆环 AF 辅助灯 */}
-        <circle cx="122" cy="142" r="6.8" strokeWidth="1.0" />
-        <path d="M 134 185 C 124 191, 126 203, 136 206 L 146 198" strokeWidth="1.0" />
-        <circle cx="288" cy="80" r="5.4" strokeWidth="0.95" />
-        <circle cx="288" cy="80" r="2.6" strokeWidth="0.65" opacity="0.75" />
-
-        {/* 占主体高 92% 且向上顶进军舰部的超大 G 卡口 + 44×33mm 中画幅传感器 */}
-        <MountFlangeDetails
+        {/* 超大外凸 G-mount 卡口 + 44×33mm 中画幅传感器 */}
+        <PatentMountFlange
           cx={196}
           cy={148}
           outerR={70}
           innerR={56}
-          screwCount={6}
           screwAngles={[0, 60, 120, 180, 240, 300]}
           contactsPosition="bottom"
+          contactCount={12}
           sensorW={68}
           sensorH={51}
-          alignAngleDeg={-150}
+          alignAngleDeg={-148}
           alignAccentEmber
-          showOuterAccentRing
+          showOuterBezel
         />
       </g>
 
-      <text x="180" y="246" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" letterSpacing="0.16em" fontFamily={CAD_MONO} opacity="0.68">
+      <text x="180" y="246" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.2" letterSpacing="0.16em" fontFamily={CAD_MONO} opacity="0.66">
         FUJIFILM {cleanModel} · 44×33MM MEDIUM FORMAT
       </text>
     </svg>
@@ -602,10 +935,11 @@ export function FujiGfxBodyBlueprint({
 }
 
 /**
- * 4. Panasonic LUMIX S1R II / S5 II 全画幅 L 卡口工程蓝图
- * 1:1 复刻真实照片 S1R2.png：
- * 硬朗折面 LUMIX 军舰部、左右双菱格大转盘（右盘底带标志性红圈）、左握把斜置大快门、
- * 占主体高 86% 的 L 卡口（顶部触点 + 4 错位螺钉 + 7:30 红点）、左下双圆键、右下大红 REC 键。
+ * 4. Panasonic LUMIX S1R II / S5 II 专利正视蓝图
+ * 1:1 复刻 S1R2.png & s52.png：
+ * 硬朗折面军舰部（LUMIX 下方带标志性水平散热进气格栅缝）、左右双带锁高耸滚花大拨盘（右盘底红环）、
+ * 左肩悬臂式前倾大快门台、右侧横缝背带耳、9:30 & 7:30 双圆键、L 卡口（顶部触点 + 5 螺钉 + 7:30 红点）、
+ * S1R II 独有右下大红 REC 键（S5 II 干净饰皮无红键）。
  */
 export function LumixSBodyBlueprint({
   badge = "S1R II",
@@ -621,6 +955,8 @@ export function LumixSBodyBlueprint({
   const uid = useId();
   const arrId = `lmx-${uid}`;
   const cleanBadge = badge.trim().toUpperCase().slice(0, 8) || "S1R II";
+  const hasMark2 = cleanBadge.endsWith(" II");
+  const mainModel = hasMark2 ? cleanBadge.slice(0, -3) : cleanBadge;
 
   return (
     <svg viewBox="0 0 360 264" fill="none" xmlns="http://www.w3.org/2000/svg" className={className} aria-hidden="true">
@@ -628,74 +964,105 @@ export function LumixSBodyBlueprint({
         <CadArrowDef id={arrId} />
       </defs>
       {showDimensions && (
-        <BodyDimensions arrowId={arrId} x1={55} x2={305} yTop={34} yBottom={224} widthMm="134.3" heightMm="102.3" />
+        <BodyDimensions arrowId={arrId} x1={55} x2={305} yTop={32} yBottom={224} widthMm="134.3" heightMm="102.3" />
       )}
 
       <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-        {/* 硬朗折面 LUMIX 军舰部 */}
-        <path d="M 146 76 L 160 40 H 222 L 236 76" strokeWidth="1.35" />
-        <path d="M 168 40 L 172 34 H 210 L 214 40" strokeWidth="0.95" />
-        <line x1="152" y1="68" x2="230" y2="68" strokeWidth="0.6" opacity="0.58" />
-        <path d="M 146 76 L 138 92 M 236 76 L 244 92" strokeWidth="0.75" opacity="0.6" />
-        <text x="191" y="60" textAnchor="middle" fill="currentColor" stroke="none" fontSize="10.8" fontWeight="600" letterSpacing="0.16em" fontFamily={CAD_MONO}>
+        {/* 顶热靴帽 */}
+        <HotshoeCap cx={191} y={38} w={42} h={5.5} />
+
+        {/* 左模式大滚花转盘（带中心锁钮与底座挡圈） */}
+        <rect x="123" y="48" width="12" height="4.5" rx="1" strokeWidth="0.78" />
+        <CosineDial x={109} y={52.5} w={40} h={13.5} ribs={14} bevel />
+        <line x1="112" y1="66" x2="146" y2="66" strokeWidth="0.7" />
+
+        {/* 右驱动大滚花转盘（带中心锁钮 + 底部标志性 Ember 红圈） */}
+        <rect x="253" y="48" width="12" height="4.5" rx="1" strokeWidth="0.78" />
+        <CosineDial x={238} y={52.5} w={43} h={11.5} ribs={14} bevel />
+        <rect x="240" y="64.5" width="39" height="4.8" rx="0.8" stroke="#d3542e" strokeWidth="1.2" opacity="0.9" />
+
+        {/* 右侧松下标志性横缝背带耳 */}
+        <path d="M 305 83 L 315 80.5 L 315 84.5 L 305 88" strokeWidth="0.95" />
+
+        {/* 连续一体硬朗折面 LUMIX 外轮廓 */}
+        <path
+          d="M 55 86 C 55 77, 60 72, 68 70 H 104 L 111 75 H 146
+             L 159 38 H 223 L 236 75 H 297
+             C 302 75, 305 78.5, 305 84 V 214
+             C 305 220, 300 224, 293 224 H 66
+             C 59.5 224, 55 220, 55 213 Z"
+          strokeWidth="1.35"
+        />
+
+        {/* 军舰部折面双翼 + LUMIX + 下方标志性水平散热格栅缝 */}
+        <path d="M 152 66 H 230" strokeWidth="0.62" opacity="0.6" />
+        <rect x="163" y="70" width="56" height="3.2" rx="1.4" strokeWidth="0.58" opacity="0.68" />
+        <path d="M 146 75 L 136 96 M 236 75 L 246 96" strokeWidth="0.85" opacity="0.72" />
+        <text x="191" y="59" textAnchor="middle" fill="currentColor" stroke="none" fontSize="10.8" fontWeight="600" letterSpacing="0.16em" fontFamily={CAD_MONO}>
           LUMIX
         </text>
 
-        {/* 左肩倾斜圆快门 + 左侧滚花大模式盘 */}
-        <path d="M 60 76 L 68 66 H 104 L 111 76" strokeWidth="1.1" />
-        <ellipse cx="86" cy="67" rx="13" ry="4" strokeWidth="1.0" />
-        <ellipse cx="86" cy="66" rx="8.5" ry="2.5" strokeWidth="0.7" opacity="0.72" />
-        <KnurledDial x={112} y={55} w={36} h={14} ribs={12} />
-        <rect x="125" y="51" width="10" height="4" strokeWidth="0.75" />
+        {/* 左肩悬臂式前倾大快门与前拨盘环 + 握把过桥折面 */}
+        <ellipse cx="86" cy="70" rx="15" ry="5.2" strokeWidth="1.05" />
+        <ellipse cx="86" cy="69" rx="9.5" ry="3.2" strokeWidth="0.72" />
+        <path d="M 55 88 C 72 93, 99 93, 115 88" strokeWidth="0.85" opacity="0.72" />
+        <path d="M 55 96 C 72 100, 99 100, 115 95" strokeWidth="0.58" opacity="0.52" />
+        <path d="M 115 75 C 117 116, 117 184, 114 224" strokeWidth="0.92" />
+        <path d="M 65 104 C 62 142, 62 182, 66 214" strokeWidth="0.45" strokeDasharray="4 2" opacity="0.34" />
+        <line x1="58" y1="217" x2="302" y2="217" strokeWidth="0.52" opacity="0.45" />
 
-        {/* 右肩驱动大转盘（底部红环 + 顶锁钮） */}
-        <KnurledDial x={238} y={55} w={42} h={11} ribs={13} />
-        <rect x="253" y="51" width="12" height="4" strokeWidth="0.75" />
-        <rect x="240" y="66" width="38" height="4.5" stroke="#d3542e" strokeWidth="1.2" opacity="0.88" />
+        {/* 卡口左侧双圆键（9:30 释放键 + 7:30 大 Fn 键带护圈） */}
+        <circle cx="123" cy="129" r="7.0" strokeWidth="0.98" />
+        <circle cx="123" cy="129" r="4.5" strokeWidth="0.45" opacity="0.5" />
+        <circle cx="131" cy="186" r="10.2" strokeWidth="0.65" opacity="0.62" />
+        <circle cx="131" cy="186" r="7.6" strokeWidth="1.02" />
 
-        {/* 主机身（宽 250 × 主体高 148，总高 190） */}
-        <path
-          d="M 62 76 H 298 C 302 76, 305 79, 305 84 V 214 C 305 220, 300 224, 294 224 H 66 C 60 224, 55 220, 55 214 V 84 C 55 79, 58 76, 62 76 Z"
-          strokeWidth="1.35"
-        />
-        {/* 立体握把分界 + 顶部过渡折面 */}
-        <path d="M 114 76 V 224" strokeWidth="0.9" />
-        <path d="M 56 96 C 72 99, 98 99, 114 95" strokeWidth="0.65" opacity="0.55" />
+        {/* 右上状态指示灯 + S1R II / S5 II 徽标 */}
+        <circle cx="268" cy="84" r="1.8" strokeWidth="0.65" opacity="0.65" />
+        <circle cx="282" cy="84" r="2.6" strokeWidth="0.78" />
+        <rect x="259" y="94" width="38" height="13.5" rx="1.8" strokeWidth="0.65" opacity="0.75" />
+        {hasMark2 ? (
+          <>
+            <text x="273" y="103.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.2" fontWeight="600" fontFamily={CAD_MONO}>
+              {mainModel}
+            </text>
+            <text x="289" y="103.5" textAnchor="middle" fill="#d3542e" stroke="none" fontSize="7.2" fontWeight="700" fontFamily={CAD_MONO}>
+              II
+            </text>
+          </>
+        ) : (
+          <text x="278" y="103.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.2" fontWeight="600" fontFamily={CAD_MONO}>
+            {cleanBadge}
+          </text>
+        )}
 
-        {/* 卡口左侧双圆键（Fn 键 + 大释放键） */}
-        <circle cx="123" cy="129" r="6.8" strokeWidth="1.0" />
-        <circle cx="129" cy="186" r="8.2" strokeWidth="1.0" />
-
-        {/* 右上 S1R II 徽标 + 指示灯 + 右下大圆红 REC 键 */}
-        <circle cx="281" cy="86" r="2.4" strokeWidth="0.7" />
-        <rect x="260" y="96" width="36" height="12" rx="1.5" strokeWidth="0.65" opacity="0.75" />
-        <text x="278" y="104.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="6.6" fontWeight="600" fontFamily={CAD_MONO}>
-          {cleanBadge}
-        </text>
+        {/* S1R II 独有右下大红 REC 键 */}
         {showRecButton && (
           <g>
-            <circle cx="282" cy="193" r="10.2" strokeWidth="1.05" />
-            <circle cx="282" cy="193" r="6.6" stroke="#d3542e" strokeWidth="1.15" opacity="0.9" />
+            <circle cx="282" cy="193" r="10.8" strokeWidth="0.98" />
+            <circle cx="282" cy="193" r="7.2" stroke="#d3542e" strokeWidth="1.25" opacity="0.92" />
+            <circle cx="282" cy="193" r="4.6" fill="#d3542e" stroke="none" opacity="0.18" />
           </g>
         )}
 
-        {/* 占主体高 86% 的 L 卡口（顶部触点 + 4 错位螺钉 + 7:30 红点） */}
-        <MountFlangeDetails
+        {/* 占主体高 86% 的 L 卡口（顶部电子触点 + 5 错位螺钉 + 7:30 红点） */}
+        <PatentMountFlange
           cx={191}
           cy={153}
           outerR={63}
           innerR={50}
-          screwAngles={[-132, -62, 52, 168]}
+          screwAngles={[-132, -62, 0, 52, 168]}
           contactsPosition="top"
+          contactCount={10}
           sensorW={60}
           sensorH={40}
           alignAngleDeg={136}
           alignAccentEmber
-          showOuterAccentRing
+          showOuterBezel
         />
       </g>
 
-      <text x="180" y="246" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" letterSpacing="0.16em" fontFamily={CAD_MONO} opacity="0.68">
+      <text x="180" y="246" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.2" letterSpacing="0.16em" fontFamily={CAD_MONO} opacity="0.66">
         LUMIX {cleanBadge} · L-MOUNT FULL FRAME
       </text>
     </svg>
@@ -703,10 +1070,9 @@ export function LumixSBodyBlueprint({
 }
 
 /**
- * 5. Fujifilm X-E4 极简平板旁轴微单正视工程蓝图
- * 1:1 复刻真实 X-E4（121.3 × 72.9mm）：
- * 零凸起极简直角扁平前脸、顶/底金属双分模线、占机身高度 82% 且微偏右的超大 X 卡口、
- * 左顶曝光补偿盘 + 螺纹快门 + 大快门速度盘、左前嵌入式小竖滚轮、AF 灯、左上 X-E4 与右上 FUJIFILM。
+ * 5. Fujifilm X-E4 极简机加工平板旁轴专利正视蓝图
+ * 1:1 复刻 X-E4（121.3 × 72.9mm）：零凸起锐角直面机加工铝顶盖、顶/底精密双分模线、
+ * 曝光补偿盘 + 螺纹快门键 + 快门速度盘 + 嵌入式热靴、占机身高度 83% 且微偏右的 X 卡口。
  */
 export function FujiRangefinderBlueprint({
   model = "X-E4",
@@ -731,54 +1097,61 @@ export function FujiRangefinderBlueprint({
       )}
 
       <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-        {/* 顶盖三件套（面对机身左侧 = 拍摄者右手）：曝光补偿拨盘 + 螺纹快门开关 + 大快门速度盘 + 热靴 */}
-        <KnurledDial x={64} y={48} w={22} h={10} ribs={8} />
-        <rect x="92" y="51" width="14" height="7" rx="1" strokeWidth="0.95" />
-        <line x1="99" y1="45" x2="99" y2="51" strokeWidth="1.25" />
-        <KnurledDial x={112} y={46} w={36} h={12} ribs={12} />
-        <rect x="176" y="53" width="42" height="5" strokeWidth="0.9" />
+        {/* 顶盖机加工三件套 + 嵌入式热靴 */}
+        <CosineDial x={64} y={48} w={23} h={10} ribs={9} bevel />
+        <rect x="92" y="51" width="14" height="7" rx="1.2" strokeWidth="0.95" />
+        <line x1="99" y1="45" x2="99" y2="51" strokeWidth="1.2" />
+        <line x1="96.5" y1="45" x2="101.5" y2="45" strokeWidth="0.9" />
+        <CosineDial x={112} y={46} w={37} h={12} ribs={13} bevel />
+        <HotshoeCap cx={198} y={58} w={42} h={5} />
 
-        {/* 左右极简穿孔式背带耳 */}
-        <rect x="49" y="76" width="3" height="12" rx="1" strokeWidth="0.8" />
-        <rect x="308" y="76" width="3" height="12" rx="1" strokeWidth="0.8" />
+        {/* 左右极简侧穿背带孔 */}
+        <rect x="48.5" y="75" width="3.5" height="13" rx="1.2" strokeWidth="0.82" />
+        <rect x="308" y="75" width="3.5" height="13" rx="1.2" strokeWidth="0.82" />
 
-        {/* 极简直角平板机身（256 × 154，零凸起握把） */}
+        {/* 极简锐角 CNC 铝平板外廓（256 × 154） */}
         <rect x="52" y="58" width="256" height="154" rx="4.5" strokeWidth="1.35" />
-        {/* 顶金属盖与饰皮分模线（X 卡口直接穿过此线） + 底盖分模线 */}
-        <line x1="52" y1="88" x2="146" y2="88" strokeWidth="0.85" />
-        <line x1="252" y1="88" x2="308" y2="88" strokeWidth="0.85" />
-        <line x1="52" y1="202" x2="308" y2="202" strokeWidth="0.65" opacity="0.62" />
+        {/* 顶盖斜倒角高光线 + 金属顶盖与饰皮双分模线 + 底盖分模线 */}
+        <line x1="56" y1="61.5" x2="304" y2="61.5" strokeWidth="0.42" opacity="0.4" />
+        <line x1="52" y1="88" x2="140" y2="88" strokeWidth="0.88" />
+        <line x1="258" y1="88" x2="308" y2="88" strokeWidth="0.88" />
+        <line x1="52" y1="90.5" x2="138" y2="90.5" strokeWidth="0.38" opacity="0.42" />
+        <line x1="260" y1="90.5" x2="308" y2="90.5" strokeWidth="0.38" opacity="0.42" />
+        <line x1="52" y1="201" x2="308" y2="201" strokeWidth="0.72" opacity="0.65" />
 
-        {/* 左前嵌入式小滚轮 + 右上 AF 辅助灯 + 8 点钟镜头释放圆钮 */}
-        <KnurledDial x={66} y={96} w={22} h={5.5} ribs={7} />
-        <circle cx="284" cy="99" r="3.2" strokeWidth="0.85" />
-        <circle cx="122" cy="166" r="5.5" strokeWidth="0.95" />
+        {/* 左前嵌入式小滚轮 + 右上 AF 辅助灯 + 8 点钟护圈释放钮 */}
+        <rect x="64" y="95" width="26" height="8" rx="2" strokeWidth="0.52" opacity="0.55" />
+        <CosineDial x={66} y={96} w={22} h={6} ribs={8} />
+        <circle cx="284" cy="99" r="3.4" strokeWidth="0.85" />
+        <circle cx="284" cy="99" r="1.4" strokeWidth="0.45" opacity="0.65" />
+        <circle cx="122" cy="166" r="7.2" strokeWidth="0.58" opacity="0.55" />
+        <circle cx="122" cy="166" r="4.8" strokeWidth="0.95" />
 
-        {/* 顶部金属盖铭文：左上 X-E4，右上 FUJIFILM */}
-        <text x="68" y="77" fill="currentColor" stroke="none" fontSize="8" letterSpacing="0.14em" fontFamily={CAD_MONO} opacity="0.85">
+        {/* 顶盖铭文：左上 X-E4，右上 FUJIFILM */}
+        <text x="68" y="77.5" fill="currentColor" stroke="none" fontSize="8.2" letterSpacing="0.14em" fontFamily={CAD_MONO} opacity="0.86">
           {cleanModel}
         </text>
-        <text x="294" y="77" textAnchor="end" fill="currentColor" stroke="none" fontSize="9.2" fontWeight="600" letterSpacing="0.14em" fontFamily={CAD_MONO}>
+        <text x="294" y="77.5" textAnchor="end" fill="currentColor" stroke="none" fontSize="9.2" fontWeight="600" letterSpacing="0.14em" fontFamily={CAD_MONO}>
           FUJIFILM
         </text>
 
-        {/* 占机身高度 83% 且微偏右的超大 X-mount 卡口 */}
-        <MountFlangeDetails
+        {/* 占机身高度 83% 的超大 X-mount 卡口 */}
+        <PatentMountFlange
           cx={199}
           cy={142}
           outerR={63}
           innerR={49}
-          screwCount={4}
+          screwAngles={[45, 135, 225, 315]}
           contactsPosition="bottom"
           sensorW={43}
           sensorH={28.5}
           alignAngleDeg={-90}
           alignAccentEmber
-          showOuterAccentRing
+          showOuterBezel
         />
       </g>
 
-      <text x="180" y="238" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" letterSpacing="0.16em" fontFamily={CAD_MONO} opacity="0.68">
+      <text x="180" y="238" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.2" letterSpacing="0.16em" fontFamily={CAD_MONO} opacity="0.66">
         FUJIFILM {cleanModel} · X-MOUNT APS-C
       </text>
     </svg>
@@ -786,9 +1159,9 @@ export function FujiRangefinderBlueprint({
 }
 
 /**
- * 6. Sony NEX-7 经典 Tri-Navi 微单工程蓝图
- * 1:1 复刻 120.0 × 67.0mm 棱角分明低矮机身：
- * 顶底几乎齐平卡口的超大 E 卡口（占高 87%）、左肩大幅外凸立体厚握把、Tri-Navi 双金属转盘与内闪顶盖缝。
+ * 6. Sony NEX-7 经典 Tri-Navi 低矮镁合金微单专利正视蓝图
+ * 1:1 复刻 120.0 × 67.0mm：极低矮楔形机身、前凸深弧厚握把、顶置内闪盖缝 + Tri-Navi 双金属转盘、
+ * 顶底几乎突破机身的超大 E 卡口（88% 机身高度）。
  */
 export function SonyNexRangefinderBlueprint({
   model = "NEX-7",
@@ -809,50 +1182,60 @@ export function SonyNexRangefinderBlueprint({
         <CadArrowDef id={arrId} />
       </defs>
       {showDimensions && (
-        <BodyDimensions arrowId={arrId} x1={51} x2={309} yTop={62} yBottom={206} widthMm="120.0" heightMm="67.0" />
+        <BodyDimensions arrowId={arrId} x1={51} x2={309} yTop={60} yBottom={206} widthMm="120.0" heightMm="67.0" />
       )}
 
       <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-        {/* 顶部内置弹出闪光灯线 + Tri-Navi 双控制转盘轮廓 */}
-        <rect x="166" y="57" width="48" height="5" rx="1" strokeWidth="0.9" />
-        <KnurledDial x={66} y={54} w={25} h={8} ribs={8} />
-        <KnurledDial x={97} y={55} w={23} h={7} ribs={7} />
+        {/* 顶置内闪弹出盖 + Tri-Navi 双滚花转盘 + 斜快门 */}
+        <path d="M 164 62 L 167 56.5 H 215 L 218 62" strokeWidth="0.92" />
+        <line x1="170" y1="59" x2="212" y2="59" strokeWidth="0.42" opacity="0.5" />
+        <CosineDial x={62} y={53} w={26} h={9} ribs={9} bevel />
+        <CosineDial x={93} y={54.5} w={24} h={7.5} ribs={9} />
 
-        {/* 低矮锐角镁合金机身（258 × 144） */}
+        {/* 左右侧背带穿耳 */}
+        <path d="M 51 82 L 45 84.5 V 92.5 L 51 95" strokeWidth="0.85" />
+        <path d="M 309 82 L 315 84.5 V 92.5 L 309 95" strokeWidth="0.85" />
+
+        {/* 低矮锐角镁合金机身（顶底卡口位略微外拱包覆） */}
         <path
-          d="M 51 70 C 51 65, 55 62, 61 62 H 302 C 306 62, 309 65, 309 70 V 198 C 309 203, 305 206, 299 206 H 61 C 55 206, 51 202, 51 196 Z"
+          d="M 51 70 C 51 64.5, 55 62, 61 62 H 158 C 176 59.5, 216 59.5, 234 62 H 302
+             C 306.5 62, 309 65, 309 70 V 198
+             C 309 203.5, 305 206, 299 206 H 112
+             C 96 208.5, 68 208.5, 58 206 C 53 205, 51 201, 51 195 Z"
           strokeWidth="1.35"
         />
-        {/* 标志性厚实大握把分界 + 顶部斜快门台线 */}
-        <path d="M 109 62 C 114 104, 114 164, 109 206" strokeWidth="1.0" />
-        <path d="M 51 82 H 112" strokeWidth="0.7" opacity="0.65" />
-        <line x1="258" y1="82" x2="309" y2="82" strokeWidth="0.55" opacity="0.5" />
+        {/* 标志性大幅前凸深握把曲面轮廓 + 斜切顶台 */}
+        <path d="M 108 62 C 115 104, 115 164, 108 206" strokeWidth="1.0" />
+        <path d="M 51 82 C 70 86, 94 86, 112 81" strokeWidth="0.72" opacity="0.68" />
+        <path d="M 62 90 C 59 126, 59 166, 63 198" strokeWidth="0.45" strokeDasharray="4 2" opacity="0.36" />
+        <line x1="258" y1="82" x2="309" y2="82" strokeWidth="0.52" opacity="0.5" />
 
-        <text x="119" y="76" fill="currentColor" stroke="none" fontSize="9.2" fontWeight="600" letterSpacing="0.14em" fontFamily={CAD_MONO}>
+        <text x="118" y="76" fill="currentColor" stroke="none" fontSize="9.2" fontWeight="600" letterSpacing="0.14em" fontFamily={CAD_MONO}>
           SONY
         </text>
         <text x="296" y="76" textAnchor="end" fill="currentColor" stroke="none" fontSize="7.6" letterSpacing="0.1em" fontFamily={CAD_MONO}>
           {cleanModel}
         </text>
-        <circle cx="288" cy="95" r="2.8" strokeWidth="0.8" />
-        <path d="M 134 176 C 127 181, 128 190, 136 193 L 144 187" strokeWidth="0.95" />
+        <circle cx="288" cy="96" r="2.8" strokeWidth="0.82" />
+        <path d="M 134 176 C 126 181, 128 191, 137 194 L 145 187" strokeWidth="0.95" />
 
-        {/* 顶天立地的超大 E 卡口（占机身高度 88%） */}
-        <MountFlangeDetails
+        {/* 占高 88% 的超大 E-mount 卡口 */}
+        <PatentMountFlange
           cx={196}
-          cy={136}
-          outerR={63}
-          innerR={49}
-          screwCount={6}
+          cy={135}
+          outerR={64}
+          innerR={50}
+          screwAngles={[-132, -45, 0, 56, 124, 180]}
           contactsPosition="bottom"
           sensorW={42}
           sensorH={28}
           mountLabel="E-mount"
-          alignAngleDeg={-48}
+          alignAngleDeg={-58}
+          showOuterBezel
         />
       </g>
 
-      <text x="180" y="232" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" letterSpacing="0.16em" fontFamily={CAD_MONO} opacity="0.68">
+      <text x="180" y="232" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.2" letterSpacing="0.16em" fontFamily={CAD_MONO} opacity="0.66">
         SONY {cleanModel} · TRI-NAVI APS-C
       </text>
     </svg>
@@ -860,8 +1243,9 @@ export function SonyNexRangefinderBlueprint({
 }
 
 /**
- * 7. Xiaomi 15 徕卡三摄方阵影像手机背面工程蓝图
- * 官方真实尺寸：71.2 × 152.3mm（高宽比 2.14）。机身宽 122、高 261。
+ * 7. Xiaomi 15 徕卡三摄方阵影像手机背面专利正视蓝图
+ * 官方真实尺寸：71.2 × 152.3mm（机身宽 122、高 261）。
+ * 含 CNC 倒角边框、天线断口、火山口双阶徕卡 Deco、多环嵌套镜组与镀膜反光弧。
  */
 export function XiaomiSquareLeicaBlueprint({
   model = "XIAOMI 15",
@@ -886,34 +1270,44 @@ export function XiaomiSquareLeicaBlueprint({
       )}
 
       <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
+        {/* 外框 + 玻璃背板微倒角 + 天线注塑断口 */}
         <rect x="69" y="30" width="122" height="261" rx="20" strokeWidth="1.35" />
-        <rect x="73" y="34" width="114" height="253" rx="17" strokeWidth="0.45" opacity="0.4" />
-        <line x1="192.5" y1="86" x2="192.5" y2="116" strokeWidth="1.3" />
-        <line x1="192.5" y1="128" x2="192.5" y2="144" strokeWidth="1.3" />
+        <rect x="73" y="34" width="114" height="253" rx="16.5" strokeWidth="0.48" opacity="0.45" />
+        <line x1="69" y1="62" x2="73" y2="62" strokeWidth="0.7" opacity="0.55" />
+        <line x1="187" y1="62" x2="191" y2="62" strokeWidth="0.7" opacity="0.55" />
+        <line x1="69" y1="258" x2="73" y2="258" strokeWidth="0.7" opacity="0.55" />
+        <line x1="187" y1="258" x2="191" y2="258" strokeWidth="0.7" opacity="0.55" />
+        {/* 侧键（音量连键 + 电源键） */}
+        <rect x="191" y="84" width="2.2" height="32" rx="1" strokeWidth="0.9" />
+        <rect x="191" y="126" width="2.2" height="17" rx="1" strokeWidth="0.9" />
 
-        {/* 左上角圆角火山口方形 LEICA 三摄 Deco */}
-        <rect x="79" y="41" width="62" height="62" rx="14" strokeWidth="1.2" />
-        <rect x="82.5" y="44.5" width="55" height="55" rx="11" strokeWidth="0.5" opacity="0.55" />
+        {/* 左上火山口双阶 LEICA 方形 Deco */}
+        <rect x="77.5" y="39.5" width="66" height="66" rx="15.5" strokeWidth="0.52" opacity="0.48" />
+        <rect x="80" y="42" width="61" height="61" rx="13.5" strokeWidth="1.2" />
+        <rect x="83" y="45" width="55" height="55" rx="11" strokeWidth="0.5" opacity="0.55" />
 
         {[
-          { cx: 96.5, cy: 58.5, r: 9.0 },
-          { cx: 123.5, cy: 58.5, r: 9.0 },
-          { cx: 96.5, cy: 85.5, r: 9.0 },
+          { cx: 97, cy: 59, r: 9.2 },
+          { cx: 124, cy: 59, r: 9.2 },
+          { cx: 97, cy: 86, r: 9.2 },
         ].map((l, idx) => (
           <g key={idx}>
             <circle cx={l.cx} cy={l.cy} r={l.r} strokeWidth="1.05" />
-            <circle cx={l.cx} cy={l.cy} r={l.r - 3.2} strokeWidth="0.65" opacity="0.8" />
-            <circle cx={l.cx} cy={l.cy} r="2.1" strokeWidth="0.5" opacity="0.65" />
+            <circle cx={l.cx} cy={l.cy} r={l.r - 2.6} strokeWidth="0.55" opacity="0.75" />
+            <circle cx={l.cx} cy={l.cy} r={l.r - 5.2} strokeWidth="0.7" opacity="0.82" />
+            <circle cx={l.cx} cy={l.cy} r="1.7" strokeWidth="0.5" opacity="0.65" />
+            <path d={`M ${l.cx - 3.6} ${l.cy - 2.2} A 4.2 4.2 0 0 1 ${l.cx + 1.8} ${l.cy - 3.8}`} strokeWidth="0.42" opacity="0.5" />
           </g>
         ))}
 
-        {/* 右下角胶囊闪光灯 + 居中 LEICA 标 */}
-        <circle cx="123.5" cy="85.5" r="4.6" strokeWidth="0.75" strokeDasharray="1.8 1.4" />
-        <circle cx="123.5" cy="85.5" r="1.6" strokeWidth="0.6" />
-        <text x="110" y="74" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.0" letterSpacing="0.16em" fontFamily={CAD_MONO} opacity="0.84">
+        {/* 右下闪光灯 + 激光对焦传感器 + 居中 LEICA */}
+        <circle cx="124" cy="86" r="5.2" strokeWidth="0.8" />
+        <circle cx="124" cy="86" r="2.2" strokeWidth="0.55" opacity="0.72" />
+        <circle cx="124" cy="74" r="1.2" fill="currentColor" stroke="none" opacity="0.6" />
+        <text x="110.5" y="74.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="4.9" fontWeight="600" letterSpacing="0.16em" fontFamily={CAD_MONO} opacity="0.86">
           LEICA
         </text>
-        <text x="130" y="114" textAnchor="middle" fill="currentColor" stroke="none" fontSize="4.5" letterSpacing="0.06em" fontFamily={CAD_MONO} opacity="0.6">
+        <text x="130" y="116" textAnchor="middle" fill="currentColor" stroke="none" fontSize="4.4" letterSpacing="0.06em" fontFamily={CAD_MONO} opacity="0.58">
           VARIO-SUMMILUX 1:1.62-2.2
         </text>
 
@@ -926,8 +1320,8 @@ export function XiaomiSquareLeicaBlueprint({
 }
 
 /**
- * 8. Xiaomi 10 Ultra 潜望四摄旗舰手机背面工程蓝图
- * 官方真实尺寸：75.0 × 162.4mm（高宽比 2.17）。机身宽 120、高 260。
+ * 8. Xiaomi 10 Ultra 潜望四摄旗舰手机背面专利正视蓝图
+ * 官方真实尺寸：75.0 × 162.4mm（机身宽 120、高 260）。
  */
 export function XiaomiUltraPeriscopeBlueprint({
   model = "XIAOMI 10 ULTRA",
@@ -953,33 +1347,40 @@ export function XiaomiUltraPeriscopeBlueprint({
 
       <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
         <rect x="70" y="30" width="120" height="260" rx="19" strokeWidth="1.35" />
-        <rect x="74" y="34" width="112" height="252" rx="16" strokeWidth="0.45" opacity="0.4" />
-        <line x1="191.5" y1="86" x2="191.5" y2="116" strokeWidth="1.3" />
-        <line x1="191.5" y1="128" x2="191.5" y2="144" strokeWidth="1.3" />
+        <rect x="74" y="34" width="112" height="252" rx="16" strokeWidth="0.48" opacity="0.45" />
+        <rect x="190" y="84" width="2.2" height="32" rx="1" strokeWidth="0.9" />
+        <rect x="190" y="126" width="2.2" height="17" rx="1" strokeWidth="0.9" />
 
-        <rect x="80" y="42" width="42" height="108" rx="11" strokeWidth="1.15" />
-        <rect x="83.5" y="46" width="35" height="26" rx="6.5" strokeWidth="0.95" />
-        <rect x="92.5" y="52.5" width="17" height="13" rx="2.4" strokeWidth="0.95" />
-        <circle cx="101" cy="59" r="3.2" strokeWidth="0.6" />
-        <text x="129" y="60" fill="currentColor" stroke="none" fontSize="6.2" fontWeight="600" letterSpacing="0.08em" fontFamily={CAD_MONO}>
-          120X
-        </text>
-        <text x="129" y="68" fill="currentColor" stroke="none" fontSize="4.5" fontFamily={CAD_MONO} opacity="0.65">
-          12-120MM
-        </text>
+        {/* 竖向双阶陶瓷矩阵 Deco */}
+        <rect x="78.5" y="40.5" width="46" height="112" rx="12" strokeWidth="0.5" opacity="0.45" />
+        <rect x="80.5" y="42.5" width="42" height="108" rx="10.5" strokeWidth="1.15" />
 
-        {[88, 111, 134].map((cy, idx) => (
+        {/* 顶部潜望 120× 棱镜银环模块 */}
+        <rect x="87" y="48.5" width="29" height="22" rx="6" strokeWidth="1.05" />
+        <rect x="93" y="53" width="17" height="13" rx="2.8" strokeWidth="0.75" />
+        <rect x="97" y="56" width="9" height="7" rx="1.4" strokeWidth="0.48" opacity="0.72" />
+
+        {[85, 110, 134].map((cy, idx) => (
           <g key={idx}>
-            <circle cx="101" cy={cy} r="8.4" strokeWidth="1.05" />
-            <circle cx="101" cy={cy} r="5.0" strokeWidth="0.6" opacity="0.78" />
-            <circle cx="101" cy={cy} r="1.9" strokeWidth="0.45" opacity="0.6" />
+            <circle cx="101.5" cy={cy} r="9.4" strokeWidth="1.0" />
+            <circle cx="101.5" cy={cy} r="6.4" strokeWidth="0.58" opacity="0.78" />
+            <circle cx="101.5" cy={cy} r="2.6" strokeWidth="0.55" opacity="0.72" />
+            <path d={`M 98 ${cy - 3.6} A 4.4 4.4 0 0 1 103.5 ${cy - 4.2}`} strokeWidth="0.4" opacity="0.48" />
           </g>
         ))}
 
-        <circle cx="133" cy="88" r="3.0" strokeWidth="0.75" />
-        <rect x="131" y="100" width="4" height="13" rx="2" strokeWidth="0.65" opacity="0.65" />
+        {/* 右侧 120X 铭文、双色温灯、激光对焦条 */}
+        <text x="129" y="59" fill="currentColor" stroke="none" fontSize="6.4" fontWeight="600" letterSpacing="0.08em" fontFamily={CAD_MONO} opacity="0.82">
+          120X
+        </text>
+        <text x="129" y="67.5" fill="currentColor" stroke="none" fontSize="4.6" letterSpacing="0.04em" fontFamily={CAD_MONO} opacity="0.58">
+          12-120MM
+        </text>
+        <circle cx="135" cy="86" r="4.2" strokeWidth="0.82" />
+        <circle cx="135" cy="86" r="1.6" strokeWidth="0.45" opacity="0.65" />
+        <rect x="133" y="99" width="4.2" height="14" rx="2.1" strokeWidth="0.75" opacity="0.75" />
 
-        <text x="130" y="264" textAnchor="middle" fill="currentColor" stroke="none" fontSize="6.4" letterSpacing="0.14em" fontFamily={CAD_MONO} opacity="0.72">
+        <text x="130" y="264" textAnchor="middle" fill="currentColor" stroke="none" fontSize="6.6" letterSpacing="0.16em" fontFamily={CAD_MONO} opacity="0.72">
           {cleanModel}
         </text>
       </g>
@@ -988,8 +1389,8 @@ export function XiaomiUltraPeriscopeBlueprint({
 }
 
 /**
- * 9. LG G8 ThinQ 纯平横排三摄手机背面工程蓝图
- * 官方真实尺寸：71.8 × 151.9mm（高宽比 2.12）。机身宽 122、高 258。
+ * 9. LG G8 ThinQ 纯平无凸起横排三摄手机背面专利正视蓝图
+ * 官方真实尺寸：71.8 × 151.9mm（机身宽 123、高 260）。
  */
 export function LgFlushPhoneBlueprint({
   model = "LG G8 THINQ",
@@ -1010,26 +1411,33 @@ export function LgFlushPhoneBlueprint({
         <CadArrowDef id={arrId} />
       </defs>
       {showDimensions && (
-        <BodyDimensions arrowId={arrId} x1={69} x2={191} yTop={31} yBottom={289} widthMm="71.8" heightMm="151.9" />
+        <BodyDimensions arrowId={arrId} x1={68.5} x2={191.5} yTop={30} yBottom={290} widthMm="71.8" heightMm="151.9" />
       )}
 
       <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-        <rect x="69" y="31" width="122" height="258" rx="19" strokeWidth="1.35" />
-        <rect x="73" y="35" width="114" height="250" rx="16.5" strokeWidth="0.45" opacity="0.38" />
+        <rect x="68.5" y="30" width="123" height="260" rx="20" strokeWidth="1.35" />
+        <rect x="72.5" y="34" width="115" height="252" rx="17" strokeWidth="0.48" opacity="0.45" />
+        <rect x="66.5" y="80" width="2" height="20" rx="0.9" strokeWidth="0.85" />
+        <rect x="66.5" y="106" width="2" height="20" rx="0.9" strokeWidth="0.85" />
+        <rect x="191.5" y="96" width="2" height="19" rx="0.9" strokeWidth="0.85" />
 
-        <rect x="90" y="66" width="80" height="22" rx="11" strokeWidth="0.85" strokeDasharray="3 2" opacity="0.7" />
-        {[105, 124, 143].map((cx, idx) => (
+        {/* 纯平玻璃内嵌横排三摄跑道框 */}
+        <rect x="86" y="72" width="88" height="25" rx="12.5" strokeWidth="0.72" strokeDasharray="3.2 2" opacity="0.72" />
+        {[101, 122, 143].map((cx, idx) => (
           <g key={idx}>
-            <circle cx={cx} cy="77" r="6.4" strokeWidth="1.0" />
-            <circle cx={cx} cy="77" r="3.2" strokeWidth="0.6" opacity="0.75" />
+            <circle cx={cx} cy="84.5" r="7.4" strokeWidth="1.0" />
+            <circle cx={cx} cy="84.5" r="4.2" strokeWidth="0.58" opacity="0.76" />
+            <circle cx={cx} cy="84.5" r="1.6" strokeWidth="0.45" opacity="0.65" />
           </g>
         ))}
-        <circle cx="159" cy="77" r="2.8" strokeWidth="0.75" />
+        <circle cx="161" cy="84.5" r="3.4" strokeWidth="0.8" />
+        <circle cx="161" cy="84.5" r="1.2" strokeWidth="0.45" opacity="0.6" />
 
-        <circle cx="130" cy="112" r="10.0" strokeWidth="1.05" />
-        <circle cx="130" cy="112" r="7.0" strokeWidth="0.5" opacity="0.6" />
+        {/* 经典中置后置指纹凹环 */}
+        <circle cx="130" cy="118" r="10.2" strokeWidth="1.0" />
+        <circle cx="130" cy="118" r="7.2" strokeWidth="0.48" opacity="0.58" />
 
-        <text x="130" y="256" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.2" letterSpacing="0.16em" fontFamily={CAD_MONO} opacity="0.75">
+        <text x="130" y="264" textAnchor="middle" fill="currentColor" stroke="none" fontSize="6.8" letterSpacing="0.16em" fontFamily={CAD_MONO} opacity="0.72">
           {cleanModel}
         </text>
       </g>
@@ -1038,10 +1446,10 @@ export function LgFlushPhoneBlueprint({
 }
 
 /**
- * 10. Leica M11 经典旁轴工程蓝图
- * 1:1 复刻 139.0 × 80.0mm 半圆胶囊两端黄铜顶盖旁轴：
- * 大尺寸取景窗 + 棱纹采光窗 + 方形测距窗、左上圆形小红点、取景线框预览拨杆、
- * 占高 76% 的 M 卡口（含护圈释放键）、左顶 ISO/快门双转盘。
+ * 10. Leica M11 经典黄铜旁轴专利正视蓝图
+ * 1:1 复刻 139.0 × 80.0mm：
+ * 标志性胶囊半圆弧两端、机加工黄铜顶盖/底盖双分模线、三联旁轴光学窗（带内部透镜框与竖纹采光窗）、
+ * 左上经典红点 Leica 徽标、取景线框预览拨杆、护圈镜头释放键、无触点 M 卡口。
  */
 export function LeicaMRangefinderBlueprint({
   model = "LEICA M11",
@@ -1054,7 +1462,7 @@ export function LeicaMRangefinderBlueprint({
 }) {
   const uid = useId();
   const arrId = `lcm-${uid}`;
-  const cleanModel = model.trim().toUpperCase().slice(0, 12) || "LEICA M11";
+  const cleanModel = model.trim().toUpperCase().slice(0, 14) || "LEICA M11";
 
   return (
     <svg viewBox="0 0 360 258" fill="none" xmlns="http://www.w3.org/2000/svg" className={className} aria-hidden="true">
@@ -1066,54 +1474,63 @@ export function LeicaMRangefinderBlueprint({
       )}
 
       <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-        {/* 顶盖拨盘：左侧快门/速度盘 + 热靴 + 右侧 ISO 拔升盘 */}
-        <rect x="86" y="48" width="12" height="8" rx="1" strokeWidth="0.95" />
-        <line x1="92" y1="43" x2="92" y2="48" strokeWidth="1.25" />
-        <KnurledDial x={106} y={46} w={30} h={10} ribs={10} />
-        <rect x="172" y="51" width="38" height="5" strokeWidth="0.85" />
-        <KnurledDial x={262} y={47} w={26} h={9} ribs={9} />
+        {/* 顶盖精密拨盘：电源环快门 + 快门速度盘 + 热靴 + 右侧拔升式 ISO 拨盘 */}
+        <rect x="85" y="48" width="14" height="8" rx="1.2" strokeWidth="0.95" />
+        <line x1="92" y1="43" x2="92" y2="48" strokeWidth="1.2" />
+        <line x1="89.5" y1="43" x2="94.5" y2="43" strokeWidth="0.85" />
+        <CosineDial x={106} y={46} w={31} h={10} ribs={11} bevel />
+        <HotshoeCap cx={191} y={56} w={38} h={5} />
+        <CosineDial x={260} y={47} w={27} h={9} ribs={10} bevel />
 
-        {/* 左右背带保护环 */}
-        <circle cx="42" cy="86" r="4" strokeWidth="0.85" />
-        <circle cx="318" cy="86" r="4" strokeWidth="0.85" />
+        {/* 左右背带保护环与护垫 */}
+        <circle cx="41.5" cy="86" r="4.2" strokeWidth="0.88" />
+        <circle cx="41.5" cy="86" r="1.8" strokeWidth="0.5" />
+        <circle cx="318.5" cy="86" r="4.2" strokeWidth="0.88" />
+        <circle cx="318.5" cy="86" r="1.8" strokeWidth="0.5" />
 
-        {/* 经典胶囊半圆弧两端 M 机身（272 × 156） */}
+        {/* 经典半圆胶囊两端机身（272 × 156） */}
         <rect x="44" y="56" width="272" height="156" rx="28" strokeWidth="1.35" />
-        {/* 顶盖黄铜分模线（M 卡口穿过中段） + 底盖折线 */}
-        <line x1="44" y1="98" x2="140" y2="98" strokeWidth="0.95" />
-        <line x1="244" y1="98" x2="316" y2="98" strokeWidth="0.95" />
-        <line x1="50" y1="200" x2="310" y2="200" strokeWidth="0.65" opacity="0.6" />
+        {/* 顶盖斜倒角线 + 黄铜顶盖分模线 + 经典可拆底盖分模线 */}
+        <path d="M 64 59.5 H 296" strokeWidth="0.42" opacity="0.42" />
+        <line x1="44" y1="98" x2="138" y2="98" strokeWidth="0.95" />
+        <line x1="246" y1="98" x2="316" y2="98" strokeWidth="0.95" />
+        <line x1="44" y1="100.5" x2="136" y2="100.5" strokeWidth="0.38" opacity="0.4" />
+        <line x1="248" y1="100.5" x2="316" y2="100.5" strokeWidth="0.38" opacity="0.4" />
+        <line x1="51" y1="199" x2="309" y2="199" strokeWidth="0.72" opacity="0.65" />
 
-        {/* 标志性三联旁轴光学窗（右大取景窗 / 中右条纹采光窗 / 测距小方窗） */}
-        <rect x="254" y="68" width="30" height="22" rx="2.5" strokeWidth="1.1" />
-        <rect x="258.5" y="72" width="21" height="14" strokeWidth="0.55" opacity="0.68" />
-        <rect x="212" y="70" width="28" height="16" rx="1.5" strokeWidth="0.95" />
-        <g strokeWidth="0.45" opacity="0.55">
-          {[217, 222, 227, 232, 236].map((x) => (
+        {/* 三联旁轴光学窗（右大取景窗带反射斜线 / 中右竖纹采光窗 / 测距小方窗） */}
+        <rect x="252" y="67" width="32" height="23" rx="3" strokeWidth="1.1" />
+        <rect x="256.5" y="71.5" width="23" height="14" rx="1.2" strokeWidth="0.6" opacity="0.75" />
+        <line x1="260" y1="73.5" x2="266" y2="83.5" strokeWidth="0.4" opacity="0.35" />
+        <rect x="210" y="69.5" width="28" height="17" rx="2" strokeWidth="0.95" />
+        <g strokeWidth="0.42" opacity="0.55">
+          {[215, 219.5, 224, 228.5, 233].map((x) => (
             <line key={x} x1={x} y1="71.5" x2={x} y2="84.5" />
           ))}
         </g>
-        <rect x="148" y="72" width="13" height="13" rx="1.5" strokeWidth="0.95" />
+        <rect x="147" y="71" width="14" height="14" rx="1.8" strokeWidth="0.95" />
+        <rect x="150" y="74" width="8" height="8" rx="1" strokeWidth="0.45" opacity="0.55" />
 
-        {/* 标志性左上圆形红点徽标 */}
-        <circle cx="88" cy="79" r="9" stroke="#d3542e" strokeWidth="1.1" opacity="0.9" />
-        <text x="88" y="81.5" textAnchor="middle" fill="#d3542e" stroke="none" fontSize="5.2" fontWeight="600" fontFamily={CAD_MONO} opacity="0.9">
+        {/* 左上经典圆形 Leica 红标 */}
+        <circle cx="88" cy="78.5" r="9.5" stroke="#d3542e" strokeWidth="1.15" opacity="0.92" />
+        <circle cx="88" cy="78.5" r="7.8" stroke="#d3542e" strokeWidth="0.42" opacity="0.5" />
+        <text x="88" y="81.2" textAnchor="middle" fill="#d3542e" stroke="none" fontSize="5.2" fontWeight="600" fontFamily={CAD_MONO} opacity="0.92">
           Leica
         </text>
 
         {/* 经典取景线框预览拨杆 & 护圈镜头释放键 */}
-        <path d="M 114 114 V 136 L 122 141" strokeWidth="1.1" />
-        <circle cx="114" cy="114" r="3" strokeWidth="0.85" />
-        <circle cx="122" cy="176" r="6.8" strokeWidth="0.8" opacity="0.7" />
-        <circle cx="122" cy="176" r="4.2" strokeWidth="0.95" />
+        <circle cx="114" cy="113" r="3.6" strokeWidth="0.88" />
+        <path d="M 114 116.6 V 136 L 122 142" strokeWidth="1.15" />
+        <circle cx="122" cy="176" r="7.2" strokeWidth="0.75" opacity="0.68" />
+        <circle cx="122" cy="176" r="4.4" strokeWidth="0.98" />
 
-        {/* 占高 78% 的 M 卡口（4 螺钉 + 无触点） */}
-        <MountFlangeDetails
+        {/* 占高 78% 的 M 卡口（4 螺钉 + 无触点 + 12 点红标） */}
+        <PatentMountFlange
           cx={192}
           cy={148}
           outerR={60}
           innerR={47}
-          screwCount={4}
+          screwAngles={[45, 135, 225, 315]}
           contactsPosition="none"
           sensorW={58}
           sensorH={38.7}
@@ -1122,7 +1539,7 @@ export function LeicaMRangefinderBlueprint({
         />
       </g>
 
-      <text x="180" y="238" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" letterSpacing="0.18em" fontFamily={CAD_MONO} opacity="0.68">
+      <text x="180" y="238" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.2" letterSpacing="0.18em" fontFamily={CAD_MONO} opacity="0.66">
         {cleanModel} · RANGEFINDER 36×24MM
       </text>
     </svg>
@@ -1130,9 +1547,9 @@ export function LeicaMRangefinderBlueprint({
 }
 
 /**
- * 11. Hasselblad X2D 100C 北欧 CNC 铝块中画幅机身工程蓝图
- * 1:1 复刻 148.5 × 106.0mm：斜坡左握把与标志性橙环圆快门、极简梯形军舰部、
- * 占高 88% 的 XCD 中画幅卡口与 44×33mm 大传感器、内嵌自定义键与北欧 H 微标。
+ * 11. Hasselblad X2D 100C 北欧 CNC 铣削铝块中画幅专利正视蓝图
+ * 1:1 复刻 148.5 × 106.0mm：斜切左握把与标志性橙环圆快门台、建筑感锐角梯形军舰部、
+ * 极简斜切肩棱与拉丝面板、内嵌竖条自定义键、北欧 H 铭牌、超大 XCD 44×33mm 卡口。
  */
 export function HasselbladXBodyBlueprint({
   model = "X2D 100C",
@@ -1153,54 +1570,71 @@ export function HasselbladXBodyBlueprint({
         <CadArrowDef id={arrId} />
       </defs>
       {showDimensions && (
-        <BodyDimensions arrowId={arrId} x1={50} x2={310} yTop={37} yBottom={222} widthMm="148.5" heightMm="106.0" />
+        <BodyDimensions arrowId={arrId} x1={50} x2={310} yTop={36} yBottom={222} widthMm="148.5" heightMm="106.0" />
       )}
 
       <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-        {/* 极简锐角北欧军舰部 */}
-        <path d="M 148 72 L 160 37 H 226 L 238 72" strokeWidth="1.35" />
-        <text x="193" y="59" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" fontWeight="600" letterSpacing="0.18em" fontFamily={CAD_MONO}>
+        {/* 顶热靴槽微露 */}
+        <HotshoeCap cx={193} y={37} w={36} h={3.5} />
+
+        {/* 左右 CNC 凹嵌背带钉 */}
+        <rect x="47" y="88" width="3" height="10" rx="1" strokeWidth="0.85" />
+        <rect x="310" y="88" width="3" height="10" rx="1" strokeWidth="0.85" />
+
+        {/* 一体化 CNC 铣削铝块连续外轮廓：斜切左肩台 → 锐角梯形军舰部 → 平直右肩 */}
+        <path
+          d="M 50 84 C 50 79, 53 75, 56 72 L 70 55 H 112 L 122 70 H 148
+             L 160 37 H 226 L 238 70 H 302
+             C 307 70, 310 74, 310 79 V 214
+             C 310 219, 306 222, 300 222 H 60
+             C 54 222, 50 218, 50 212 Z"
+          strokeWidth="1.35"
+        />
+
+        {/* 军舰部建筑感折面线与 HASSELBLAD 铭文 */}
+        <line x1="154" y1="67" x2="232" y2="67" strokeWidth="0.52" opacity="0.5" />
+        <path d="M 148 70 L 142 84 M 238 70 L 244 84" strokeWidth="0.65" opacity="0.52" />
+        <text x="193" y="57.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" fontWeight="600" letterSpacing="0.18em" fontFamily={CAD_MONO}>
           HASSELBLAD
         </text>
 
-        {/* 左肩斜坡快门台（标志性大圆橙圈快门） */}
-        <path d="M 54 78 L 70 57 H 112 L 122 72" strokeWidth="1.15" />
-        <circle cx="88" cy="66" r="6.4" stroke="#d3542e" strokeWidth="1.1" opacity="0.88" />
-        <circle cx="88" cy="66" r="2.8" strokeWidth="0.7" />
+        {/* 左肩斜坡凹座 + 标志性橙圈大圆快门 */}
+        <path d="M 54 78 H 114 L 122 70" strokeWidth="0.65" opacity="0.58" />
+        <circle cx="88" cy="64" r="6.8" stroke="#d3542e" strokeWidth="1.15" opacity="0.9" />
+        <circle cx="88" cy="64" r="3.4" strokeWidth="0.72" />
 
-        {/* CNC 铣削铝块外轮廓（宽 260 × 主体高 150，总高 185） */}
-        <path
-          d="M 54 78 L 62 72 H 302 C 307 72, 310 75, 310 80 V 214 C 310 219, 306 222, 300 222 H 60 C 54 222, 50 218, 50 212 V 84 C 50 81, 52 79, 54 78 Z"
-          strokeWidth="1.35"
-        />
-        <path d="M 114 72 V 222" strokeWidth="0.85" />
-        <KnurledDial x={64} y={84} w={34} h={6.5} ribs={10} />
-        {/* 握把侧长条自定义键 */}
-        <rect x="119" y="132" width="5.5" height="18" rx="2.5" strokeWidth="0.85" />
-        <circle cx="128" cy="192" r="4.8" strokeWidth="0.85" />
+        {/* CNC 立体握把界线 + 嵌入式滚花前拨盘 + 握把侧长条自定义键 + 镜头释放钮 */}
+        <path d="M 114 70 C 116 116, 116 184, 113 222" strokeWidth="0.88" />
+        <CosineDial x={64} y={84} w={35} h={7} ribs={12} />
+        <path d="M 52 96 C 72 99, 96 99, 114 95" strokeWidth="0.62" opacity="0.52" />
+        <path d="M 62 104 C 59 142, 59 182, 63 212" strokeWidth="0.45" strokeDasharray="4 2" opacity="0.34" />
+        <rect x="119" y="130" width="5.8" height="20" rx="2.8" strokeWidth="0.88" />
+        <circle cx="128" cy="192" r="5.2" strokeWidth="0.92" />
+        <line x1="54" y1="216" x2="306" y2="216" strokeWidth="0.48" opacity="0.45" />
 
         {/* 右上极简 H 徽标 */}
-        <text x="286" y="100" textAnchor="middle" fill="currentColor" stroke="none" fontSize="11.5" fontWeight="600" fontFamily={CAD_MONO}>
+        <text x="286" y="100" textAnchor="middle" fill="currentColor" stroke="none" fontSize="12" fontWeight="600" fontFamily={CAD_MONO}>
           H
         </text>
 
-        {/* 超大 XCD 中画幅卡口（占主体高 90%） */}
-        <MountFlangeDetails
+        {/* 超大 XCD 中画幅卡口（44×33mm 传感器） */}
+        <PatentMountFlange
           cx={194}
           cy={148}
           outerR={68}
           innerR={54}
-          screwCount={6}
+          screwAngles={[0, 60, 120, 180, 240, 300]}
           contactsPosition="bottom"
+          contactCount={10}
           sensorW={66}
           sensorH={49.5}
           alignAngleDeg={-90}
           alignAccentEmber
-          showOuterAccentRing
+          showOuterBezel
         />
       </g>
 
-      <text x="180" y="246" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" letterSpacing="0.18em" fontFamily={CAD_MONO} opacity="0.68">
+      <text x="180" y="246" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.2" letterSpacing="0.18em" fontFamily={CAD_MONO} opacity="0.66">
         HASSELBLAD {cleanModel} · 44×33MM
       </text>
     </svg>
@@ -1208,9 +1642,12 @@ export function HasselbladXBodyBlueprint({
 }
 
 /**
- * 12. Canon EOS R 系列全画幅机身工程蓝图（EOS R5 / R6 II）
- * 1:1 复刻 138.5 × 97.5mm：流线型弧顶五棱镜、圆润左握把 + 横置前拨盘 + 斜快门、
- * 占主体高 86% 的 54mm 大 RF 卡口（红条定位标）、左景深预览键、右侧（3 点钟）经典大椭圆释放键。
+ * 12. Canon EOS R6 Mark II / EOS R5 专利正视蓝图
+ * 彻底重绘为真实佳能 EOS R 标志性「一体化流线溜肩轮廓」：
+ * - 宽大柔顺穹顶五棱镜无缝滑落至左右圆润肩部（绝非平顶硬扣半圆！）
+ * - 左侧经典前倾快门斜台 + 凹嵌横置主拨盘 + 饱满弧面握把包胶轮廓与指槽
+ * - 右肩模式拨盘 + 拍照/录像拨杆台阶、右上经典双行 EOS / R6 II 铭牌
+ * - 54mm 外凸 RF 大卡口（12 点标志性红色短横条定位标、4 螺钉、12 底部触点、左景深预览键、3 点钟曲面大椭圆释放键）
  */
 export function CanonRBodyBlueprint({
   model = "EOS R5",
@@ -1239,65 +1676,107 @@ export function CanonRBodyBlueprint({
         <CadArrowDef id={arrId} />
       </defs>
       {showDimensions && (
-        <BodyDimensions arrowId={arrId} x1={49} x2={311} yTop={37} yBottom={222} widthMm="138.5" heightMm="97.5" />
+        <BodyDimensions arrowId={arrId} x1={48} x2={312} yTop={35} yBottom={223} widthMm="138.4" heightMm="98.4" />
       )}
 
       <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-        {/* 标志性流线弧顶五棱镜 */}
-        <path d="M 134 78 C 144 43, 165 37, 190 37 C 215 37, 236 43, 246 78" strokeWidth="1.35" />
-        <text x="190" y="61" textAnchor="middle" fill="currentColor" stroke="none" fontSize="10.8" fontWeight="600" letterSpacing="0.12em" fontFamily={CAD_MONO}>
-          Canon
-        </text>
-        {/* 右肩模式转盘微露 */}
-        <KnurledDial x={252} y={67} w={30} h={9} ribs={9} />
+        {/* 多功能热靴盖微露于五棱镜穹顶 */}
+        <HotshoeCap cx={190} y={40} w={36} h={4.5} />
 
-        {/* 流线圆润机身（宽 262 × 主体高 144，总高 185） */}
+        {/* 右肩滚花模式转盘（带中心锁钮）与外沿斜台 */}
+        <rect x="262" y="59" width="11" height="3.5" rx="1" strokeWidth="0.72" />
+        <CosineDial x={250} y={62.5} w={35} h={10.5} ribs={12} bevel />
+
+        {/* 左侧斜肩上的倾斜快门键与 M-Fn 微露 */}
+        <path d="M 67 69 C 72 61, 83 59, 98 60 C 107 60.5, 112 65, 116 71" strokeWidth="1.05" />
+        <ellipse cx="89" cy="61.5" rx="12" ry="3.2" strokeWidth="0.95" />
+        <ellipse cx="89" cy="60.6" rx="6.6" ry="1.7" strokeWidth="0.55" opacity="0.68" />
+
+        {/* 左右内嵌佳能竖向背带穿孔耳 */}
+        <path d="M 48 93 L 44.5 96 V 108 L 48 111" strokeWidth="0.88" />
+        <path d="M 312 93 L 315.5 96 V 108 L 312 111" strokeWidth="0.88" />
+
+        {/* 佳能标志性连续一体化流线溜肩外轮廓（无任何生硬折角！） */}
         <path
-          d="M 59 78 H 301 C 307 78, 311 84, 311 92 V 208 C 311 217, 303 222, 293 222 H 67 C 57 222, 49 217, 49 208 V 92 C 49 84, 53 78, 59 78 Z"
+          d="M 48 104
+             C 48 84, 52 73, 64 69
+             C 78 65, 102 67, 118 71
+             C 127 73, 134 69, 141 58
+             C 150 44, 165 38.5, 190 38.5
+             C 215 38.5, 230 44, 239 58
+             C 246 69, 252 73, 266 73
+             H 294
+             C 305 73, 312 80, 312 92
+             V 204
+             C 312 216, 303 223, 289 223
+             H 71
+             C 56 223, 48 216, 48 203 Z"
           strokeWidth="1.35"
         />
-        {/* 流线圆弧握把分界 + 顶部横置前主拨盘 + 倾斜快门 */}
-        <path d="M 114 78 C 118 118, 116 180, 112 222" strokeWidth="0.95" />
-        <path d="M 62 78 L 70 67 H 102 L 109 78" strokeWidth="1.0" />
-        <ellipse cx="86" cy="67" rx="10" ry="2.6" strokeWidth="0.95" />
-        <KnurledDial x={68} y={85} w={30} h={6.5} ribs={9} />
 
-        {/* 左下景深预览键 + 右侧（3 点钟）佳能经典镜头释放大键 */}
-        <circle cx="128" cy="186" r="5.5" strokeWidth="0.9" />
-        <rect x="259" y="138" width="9" height="24" rx="4.5" strokeWidth="1.0" />
+        {/* 五棱镜穹顶流线腰线与两侧柔顺过渡裙弧 */}
+        <path d="M 142 74 C 166 70, 214 70, 238 74" strokeWidth="0.58" opacity="0.55" />
+        <path d="M 134 72 C 131 82, 128 92, 126 102" strokeWidth="0.68" opacity="0.55" />
+        <path d="M 246 72 C 249 82, 252 92, 254 102" strokeWidth="0.68" opacity="0.55" />
+        <text x="190" y="61" textAnchor="middle" fill="currentColor" stroke="none" fontSize="11.2" fontWeight="600" letterSpacing="0.1em" fontFamily={CAD_MONO}>
+          Canon
+        </text>
 
-        <text x="282" y="102" textAnchor="middle" fill="currentColor" stroke="none" fontSize="8.8" fontWeight="600" letterSpacing="0.08em" fontFamily={CAD_MONO}>
+        {/* 佳能标志性圆润大握把：上沿曲面 + 凹嵌横置主拨盘 + S 形包胶贴合缝 + 立体高光线 */}
+        <path d="M 114 71 C 119 108, 118 178, 110 223" strokeWidth="0.95" />
+        <path d="M 52 84 C 72 80, 96 81, 115 86" strokeWidth="0.62" opacity="0.55" />
+        <path d="M 65 78 C 76 76, 94 76, 104 78 V 89 C 94 91, 76 91, 65 89 Z" strokeWidth="0.68" opacity="0.68" />
+        <CosineDial x={67} y={79.5} w={35} h={8} ribs={12} />
+        {/* 握把食指凹槽弧线与 3D 曲面高光线 */}
+        <path d="M 50 100 C 68 106, 98 106, 116 99" strokeWidth="0.72" opacity="0.58" />
+        <path d="M 61 108 C 57 146, 58 184, 65 214" strokeWidth="0.45" strokeDasharray="4 2" opacity="0.36" />
+        <path d="M 102 108 C 105 146, 104 184, 99 214" strokeWidth="0.4" opacity="0.3" />
+
+        {/* 自拍/AF 辅助灯 + 7:30 景深预览键 + 3 点钟经典曲面大椭圆释放键 */}
+        <circle cx="127" cy="88" r="2.7" strokeWidth="0.8" />
+        <circle cx="129" cy="186" r="6.4" strokeWidth="0.92" />
+        <circle cx="129" cy="186" r="3.8" strokeWidth="0.45" opacity="0.5" />
+        <path d="M 262 138 C 266 138, 270 142, 270 151 C 270 160, 266 164, 262 164 C 259 164, 258 160, 258 151 C 258 142, 259 138, 262 138 Z" strokeWidth="0.98" />
+        <line x1="264" y1="143" x2="264" y2="159" strokeWidth="0.48" opacity="0.52" />
+
+        {/* 右上佳能经典双行 EOS / R6 II 铭牌 */}
+        <text x="282" y="96" textAnchor="middle" fill="currentColor" stroke="none" fontSize="6.6" letterSpacing="0.16em" fontFamily={CAD_MONO} opacity="0.78">
+          EOS
+        </text>
+        <text x="282" y="108" textAnchor="middle" fill="currentColor" stroke="none" fontSize="9.4" fontWeight="600" letterSpacing="0.06em" fontFamily={CAD_MONO}>
           {shortBadge}
         </text>
 
-        {/* 占主体高 87% 的 54mm 大口径 RF 卡口 */}
-        <MountFlangeDetails
+        {/* 54mm 大口径 RF 卡口（12 点标志性红色短横条 + 4 螺钉 + 12 底部触点） */}
+        <PatentMountFlange
           cx={190}
           cy={152}
-          outerR={63}
+          outerR={64}
           innerR={50}
-          screwCount={4}
+          screwAngles={[45, 135, 225, 315]}
           contactsPosition="bottom"
+          contactCount={12}
           sensorW={60}
           sensorH={40}
           alignAngleDeg={-90}
+          alignShape="bar"
           alignAccentEmber
-          showOuterAccentRing
+          showOuterBezel
         />
       </g>
 
-      <text x="180" y="246" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" letterSpacing="0.16em" fontFamily={CAD_MONO} opacity="0.68">
-        CANON {cleanModel} · RF-MOUNT 54MM
+      <text x="180" y="246" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.2" letterSpacing="0.16em" fontFamily={CAD_MONO} opacity="0.66">
+        CANON {cleanModel} · RF MOUNT 54MM
       </text>
     </svg>
   );
 }
 
 /**
- * 13. Nikon Z 系列全画幅机身工程蓝图（Z8）
- * 1:1 复刻 144.0 × 118.5mm 威猛高大机身：
- * 锐利梯形军舰部、左握把红斜杠标 + 嵌入式前副指令盘、竖排 Fn1/Fn2 双键、
- * 占高 82% 的 55mm 超大 Z 卡口（顶触点）、右下角对焦模式圆钮与右侧释放键。
+ * 13. Nikon Z8 / Z9 / Z6 III 专利正视蓝图
+ * 1:1 复刻尼康 Z8（144.0 × 118.5mm）：
+ * 高耸锐利折面五棱镜 + 热靴护盖、右肩四叶模式钮转盘、左肩斜坡快门 + 内凹副指令盘 + 经典尼康弯曲红标、
+ * 卡口左缘 Fn1/Fn2 双长条自定义键、右侧大释放钮 + 对焦模式键、占主体高 87% 的 55mm 超大 Z 卡口。
  */
 export function NikonZBodyBlueprint({
   model = "Z8",
@@ -1310,61 +1789,92 @@ export function NikonZBodyBlueprint({
 }) {
   const uid = useId();
   const arrId = `nkz-${uid}`;
-  const cleanModel = model.replace(/^nikon\s+/i, "").trim().toUpperCase().slice(0, 10) || "Z8";
+  const cleanModel = model.replace(/^nikon\s+/i, "").trim().toUpperCase().slice(0, 8) || "Z8";
 
   return (
-    <svg viewBox="0 0 360 270" fill="none" xmlns="http://www.w3.org/2000/svg" className={className} aria-hidden="true">
+    <svg viewBox="0 0 360 268" fill="none" xmlns="http://www.w3.org/2000/svg" className={className} aria-hidden="true">
       <defs>
         <CadArrowDef id={arrId} />
       </defs>
       {showDimensions && (
-        <BodyDimensions arrowId={arrId} x1={58} x2={302} yTop={30} yBottom={230} widthMm="144.0" heightMm="118.5" />
+        <BodyDimensions arrowId={arrId} x1={52} x2={308} yTop={30} yBottom={230} widthMm="144.0" heightMm="118.5" />
       )}
 
       <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-        {/* 锐利高耸梯形尼康军舰部 */}
-        <path d="M 142 74 L 158 30 H 224 L 240 74" strokeWidth="1.35" />
-        <text x="191" y="56" textAnchor="middle" fill="currentColor" stroke="none" fontSize="10.8" fontWeight="600" letterSpacing="0.1em" fontFamily={CAD_MONO}>
+        {/* 顶部热靴轨 + 右肩高耸三叶/四叶控制转盘 */}
+        <HotshoeCap cx={188} y={36} w={42} h={5.5} />
+        <CosineDial x={248} y={62} w={39} h={13} ribs={13} bevel />
+        <line x1="252" y1="60" x2="283" y2="60" strokeWidth="0.72" />
+
+        {/* 左右金属背带三角耳 */}
+        <path d="M 52 94 L 44 98 V 108 L 52 112" strokeWidth="0.88" />
+        <path d="M 308 94 L 316 98 V 108 L 308 112" strokeWidth="0.88" />
+
+        {/* 连续一体硬朗尼康 Z8 外轮廓：斜切左快门肩 → 高耸锐角五棱镜 → 平直右肩 */}
+        <path
+          d="M 52 90 C 52 82, 56 77, 63 75 L 72 64 H 108 L 116 77 H 146
+             L 162 36 H 214 L 230 77 H 297
+             C 304 77, 308 81, 308 88 V 218
+             C 308 225, 303 230, 296 230 H 64
+             C 56.5 230, 52 225, 52 218 Z"
+          strokeWidth="1.35"
+        />
+
+        {/* 五棱镜硬朗折面与 Nikon 铭文 */}
+        <path d="M 155 68 H 221" strokeWidth="0.58" opacity="0.55" />
+        <path d="M 146 77 L 138 92 M 230 77 L 238 92" strokeWidth="0.72" opacity="0.6" />
+        <text x="188" y="59" textAnchor="middle" fill="currentColor" stroke="none" fontSize="10.8" fontWeight="600" letterSpacing="0.1em" fontFamily={CAD_MONO}>
           Nikon
         </text>
-        <KnurledDial x={246} y={55} w={36} h={13} ribs={11} />
-        <path d="M 68 74 L 78 60 H 112 L 120 74" strokeWidth="1.1" />
-        <ellipse cx="95" cy="61" rx="11" ry="2.8" strokeWidth="0.95" />
 
-        {/* 高大威猛 Z8 机身轮廓（宽 244 × 主体高 156，总高 200） */}
-        <rect x="58" y="74" width="244" height="156" rx="9" strokeWidth="1.35" />
-        <path d="M 118 74 V 230" strokeWidth="0.95" />
-        <KnurledDial x={72} y={83} w={30} h={7} ribs={9} />
-        {/* 标志性尼康红三角斜杠 */}
-        <path d="M 80 99 L 97 104 L 91 118 L 80 109 Z" stroke="#d3542e" strokeWidth="1.1" opacity="0.9" />
-        {/* 竖排 Fn1 / Fn2 双前置功能键 */}
-        <rect x="122" y="138" width="7.5" height="13" rx="2" strokeWidth="0.85" />
-        <rect x="122" y="156" width="7.5" height="13" rx="2" strokeWidth="0.85" />
+        {/* 左肩倾斜快门与开关环 + 内凹横置副指令盘 */}
+        <ellipse cx="90" cy="65" rx="12" ry="3.2" strokeWidth="0.95" />
+        <path d="M 52 88 H 116" strokeWidth="0.6" opacity="0.55" />
+        <CosineDial x={67} y={85} w={34} h={7} ribs={11} />
+        <path d="M 116 77 C 119 120, 118 188, 114 230" strokeWidth="0.95" />
 
-        {/* 右上 Z 8 标 + AF 灯 + 右侧镜头释放键 + 右下对焦模式圆键 */}
-        <text x="276" y="100" textAnchor="middle" fill="currentColor" stroke="none" fontSize="12" fontWeight="600" fontFamily={CAD_MONO}>
+        {/* 尼康标志性优雅细长弧形红标（紧贴副指令盘下方，沿握把内缘流畅下收） */}
+        <path
+          d="M 76 101 C 86 100, 96 101, 105 103.5 C 103 112, 100 122, 97.5 130 C 96 121, 96 112, 95 107 C 89 105, 82 104, 76 101 Z"
+          stroke="#d3542e"
+          strokeWidth="1.1"
+          fill="#d3542e"
+          fillOpacity="0.14"
+          opacity="0.92"
+        />
+        <path d="M 62 112 C 59 152, 59 190, 64 220" strokeWidth="0.45" strokeDasharray="4 2" opacity="0.35" />
+
+        {/* 卡口左缘 Fn1 / Fn2 双长条指触键 + 右侧大释放钮 + 右下对焦模式键 */}
+        <rect x="119" y="138" width="6.2" height="17" rx="2.6" strokeWidth="0.92" />
+        <rect x="119" y="160" width="6.2" height="17" rx="2.6" strokeWidth="0.92" />
+        <circle cx="261" cy="156" r="6.8" strokeWidth="0.98" />
+        <circle cx="261" cy="156" r="4.0" strokeWidth="0.48" opacity="0.55" />
+        <circle cx="277" cy="206" r="7.4" strokeWidth="0.95" />
+        <circle cx="277" cy="206" r="4.4" strokeWidth="0.48" opacity="0.52" />
+
+        {/* 右上 AF 辅助灯 & 型号铭文 */}
+        <circle cx="256" cy="95" r="3.2" strokeWidth="0.82" />
+        <text x="281" y="100" textAnchor="middle" fill="currentColor" stroke="none" fontSize="10.2" fontWeight="600" letterSpacing="0.06em" fontFamily={CAD_MONO}>
           {cleanModel}
         </text>
-        <circle cx="256" cy="94" r="3" strokeWidth="0.8" />
-        <circle cx="262" cy="148" r="6" strokeWidth="0.95" />
-        <circle cx="268" cy="204" r="7" strokeWidth="0.95" />
 
-        {/* 占高 84% 的超大 55mm Z-mount 卡口 */}
-        <MountFlangeDetails
-          cx={191}
-          cy={155}
-          outerR={65}
+        {/* 超大 55mm Z 卡口（顶部电子触点 + 4 螺钉 + 约 10 点白点） */}
+        <PatentMountFlange
+          cx={188}
+          cy={158}
+          outerR={66}
           innerR={52}
-          screwCount={4}
+          screwAngles={[45, 135, 225, 315]}
           contactsPosition="top"
+          contactCount={11}
           sensorW={60}
           sensorH={40}
-          alignAngleDeg={-120}
-          showOuterAccentRing
+          alignAngleDeg={-122}
+          showOuterBezel
         />
       </g>
 
-      <text x="180" y="252" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" letterSpacing="0.16em" fontFamily={CAD_MONO} opacity="0.68">
+      <text x="180" y="250" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.2" letterSpacing="0.16em" fontFamily={CAD_MONO} opacity="0.66">
         NIKON {cleanModel} · Z-MOUNT 55MM
       </text>
     </svg>
@@ -1372,9 +1882,9 @@ export function NikonZBodyBlueprint({
 }
 
 /**
- * 14. Ricoh GR III 口袋街拍卡片机工程蓝图
- * 1:1 复刻 109.4 × 61.9mm：全平顶极简轮廓、左不对称橡胶深握把 + GR 徽标、
- * 占机身高度 86% 的三段同心伸缩 18.3mm f/2.8 镜筒（含叶片镜头盖中缝）。
+ * 14. Ricoh GR III / GR IIIx 口袋街拍相机专利正视蓝图
+ * 1:1 复刻 109.4 × 61.9mm：极简镁合金小机身、右侧微凸立体握把包胶、
+ * 双阶可伸缩 18.3mm f/2.8 镜头筒 + 标志性双片自动镜头帘 + 环形弧面文字（零重叠！）。
  */
 export function RicohGRCompactBlueprint({
   model = "GR III",
@@ -1387,59 +1897,76 @@ export function RicohGRCompactBlueprint({
 }) {
   const uid = useId();
   const arrId = `rgr-${uid}`;
+  const arcId = `rgr-arc-${uid}`;
   const cleanModel = model.replace(/^ricoh\s+/i, "").trim().toUpperCase().slice(0, 10) || "GR III";
+  const isX = cleanModel.includes("X");
 
   return (
     <svg viewBox="0 0 360 250" fill="none" xmlns="http://www.w3.org/2000/svg" className={className} aria-hidden="true">
       <defs>
         <CadArrowDef id={arrId} />
+        <path id={arcId} d="M 157 136 A 40 40 0 0 1 237 136" />
       </defs>
       {showDimensions && (
-        <BodyDimensions arrowId={arrId} x1={58} x2={302} yTop={66} yBottom={204} widthMm="109.4" heightMm="61.9" />
+        <BodyDimensions arrowId={arrId} x1={48} x2={312} yTop={62} yBottom={211} widthMm="109.4" heightMm="61.9" />
       )}
 
       <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-        <ellipse cx="94" cy="63" rx="13" ry="3" strokeWidth="0.95" />
-        <KnurledDial x={122} y={59} w={26} h={7} ribs={8} />
-        <rect x="172" y="62" width="34" height="4" strokeWidth="0.8" />
+        {/* 极简快门椭圆键 + 嵌入式模式盘 + 贴平热靴 */}
+        <ellipse cx="83" cy="59.5" rx="12" ry="3.2" strokeWidth="1.0" />
+        <CosineDial x={118} y={55.5} w={27} h={6.5} ribs={10} />
+        <HotshoeCap cx={197} y={62} w={36} h={3.5} />
 
-        {/* 口袋镁合金主体（244 × 138） */}
-        <rect x="58" y="66" width="244" height="138" rx="10" strokeWidth="1.35" />
-        {/* 左侧不对称橡胶握把轮廓 */}
-        <path d="M 105 66 V 204" strokeWidth="0.95" />
-        <path d="M 109 78 V 192" strokeWidth="0.45" opacity="0.45" />
-        <text x="82" y="186" textAnchor="middle" fill="currentColor" stroke="none" fontSize="11" fontWeight="600" letterSpacing="0.06em" fontFamily={CAD_MONO}>
+        {/* 镁合金口袋机身（264 × 149） */}
+        <path
+          d="M 58 62 H 302 C 308 62, 312 66.5, 312 72 V 201
+             C 312 207, 308 211, 302 211 H 58
+             C 52 211, 48 207, 48 201 V 72
+             C 48 66.5, 52 62, 58 62 Z"
+          strokeWidth="1.35"
+        />
+        {/* 左侧立体包胶握把分模线与微凹曲面 */}
+        <path d="M 98 62 C 102 104, 102 168, 98 211" strokeWidth="0.92" />
+        <path d="M 59 74 C 56 112, 56 160, 59 198" strokeWidth="0.45" strokeDasharray="4 2" opacity="0.34" />
+        <line x1="296" y1="62" x2="296" y2="211" strokeWidth="0.52" opacity="0.42" />
+
+        {/* 经典左下 GR 铭文 + 右上 RICOH 与 AF 辅助灯 */}
+        <text x="73" y="192" textAnchor="middle" fill="currentColor" stroke="none" fontSize="11.5" fontWeight="600" letterSpacing="0.08em" fontFamily={CAD_MONO}>
           GR
         </text>
-        <text x="288" y="83" textAnchor="end" fill="currentColor" stroke="none" fontSize="7.4" letterSpacing="0.16em" fontFamily={CAD_MONO} opacity="0.78">
+        <text x="285" y="81" textAnchor="end" fill="currentColor" stroke="none" fontSize="7.4" letterSpacing="0.16em" fontFamily={CAD_MONO} opacity="0.82">
           RICOH
         </text>
-        <circle cx="282" cy="96" r="3" strokeWidth="0.8" />
+        <circle cx="282" cy="96" r="3.4" strokeWidth="0.85" />
 
-        {/* 占高 86% 的超大伸缩定焦镜筒 + 镜头盖叶片中缝 */}
-        <circle cx="196" cy="136" r="59" strokeWidth="1.35" />
-        <circle cx="196" cy="136" r="53" strokeWidth="0.75" opacity="0.75" />
-        <circle cx="196" cy="136" r="42" strokeWidth="1.05" />
-        <circle cx="196" cy="136" r="28" strokeWidth="0.9" />
-        <circle cx="196" cy="136" r="16" strokeWidth="0.7" opacity="0.78" />
-        <line x1="168" y1="136" x2="224" y2="136" strokeWidth="0.65" opacity="0.6" />
-        <text x="196" y="104" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.4" fontFamily={CAD_MONO} opacity="0.74">
-          GR LENS 18.3mm 1:2.8
+        {/* 多阶定焦镜筒（含可拆前饰环 + 内双片镜头护帘 + 环形弧面铭文，绝不穿透圆环！） */}
+        <circle cx="197" cy="136" r="62" strokeWidth="1.3" />
+        <circle cx="197" cy="136" r="56.5" strokeWidth="0.55" opacity="0.62" />
+        <circle cx="197" cy="136" r="47" strokeWidth="1.05" />
+        <circle cx="197" cy="136" r="32.5" strokeWidth="0.95" />
+        <circle cx="197" cy="136" r="24" strokeWidth="0.62" opacity="0.65" />
+        <circle cx="197" cy="136" r="14" strokeWidth="0.55" opacity="0.52" />
+        {/* 前镜片镀膜斜反射线 */}
+        <path d="M 186 127 A 14 14 0 0 1 203 123" strokeWidth="0.52" opacity="0.45" />
+        {/* 环形弧面铭文 */}
+        <text fill="currentColor" stroke="none" fontSize="5.0" letterSpacing="0.08em" fontFamily={CAD_MONO} opacity="0.8">
+          <textPath href={`#${arcId}`} startOffset="50%" textAnchor="middle">
+            {isX ? "GR LENS 26.1mm 1:2.8" : "GR LENS 18.3mm 1:2.8"}
+          </textPath>
         </text>
       </g>
 
-      <text x="180" y="230" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" letterSpacing="0.18em" fontFamily={CAD_MONO} opacity="0.68">
-        RICOH {cleanModel} · 28MM EQ. APS-C
+      <text x="180" y="234" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.2" letterSpacing="0.18em" fontFamily={CAD_MONO} opacity="0.66">
+        RICOH {cleanModel} · {isX ? "40MM EQ. APS-C" : "28MM EQ. APS-C"}
       </text>
     </svg>
   );
 }
 
 /**
- * 15. Sigma fp / fp L 极简模块化全画幅方块机身工程蓝图
- * 1:1 复刻 112.6 × 69.9mm 纯粹几何铝块：
- * 零握把直角方块、两侧刚性长方螺孔耳与散热格栅、占高 88% 极具反差感的超大 L 卡口、
- * 左顶 CINE | STILL 拨钮与极简 SIGMA / fp L 激光雕刻。
+ * 15. SIGMA fp / fp L 模块化极简全画幅电影微单专利正视蓝图
+ * 1:1 复刻 112.6 × 69.9mm：精密 CNC 压铸铝方砖、两侧 1/4" 扩展螺孔凸台与多道散热鳍片槽、
+ * 顶置 CINE | STILL 拨杆 + 快门滚轮 + 红色 REC 键微露、几乎顶天立地的 L 卡口。
  */
 export function SigmaFpModularBlueprint({
   model = "SIGMA fp L",
@@ -1460,57 +1987,67 @@ export function SigmaFpModularBlueprint({
         <CadArrowDef id={arrId} />
       </defs>
       {showDimensions && (
-        <BodyDimensions arrowId={arrId} x1={58} x2={302} yTop={58} yBottom={210} widthMm="112.6" heightMm="69.9" />
+        <BodyDimensions arrowId={arrId} x1={55} x2={305} yTop={54} yBottom={209} widthMm="112.6" heightMm="69.9" />
       )}
 
       <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-        <rect x="76" y="51" width="24" height="7" rx="1.5" strokeWidth="0.95" />
-        <rect x="112" y="53" width="32" height="5" rx="1" strokeWidth="0.85" />
-        <text x="128" y="48.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.2" fontFamily={CAD_MONO} opacity="0.74">
+        {/* 顶置拨轮 + 红圈 REC 键 + CINE/STILL 滑动开关 */}
+        <CosineDial x={68} y={46} w={26} h={8} ribs={9} />
+        <rect x="99" y="49" width="12" height="5" rx="1.4" stroke="#d3542e" strokeWidth="0.92" opacity="0.88" />
+        <rect x="122" y="48.5" width="32" height="5.5" rx="1.8" strokeWidth="0.88" />
+        <line x1="138" y1="48.5" x2="138" y2="54" strokeWidth="0.65" />
+        <text x="138" y="44.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.0" letterSpacing="0.12em" fontFamily={CAD_MONO} opacity="0.78">
           CINE | STILL
         </text>
 
-        {/* 两侧标志性模块螺孔刚性耳座 */}
-        <rect x="49" y="102" width="9" height="44" rx="2" strokeWidth="1.05" />
-        <circle cx="53.5" cy="124" r="2.2" strokeWidth="0.7" />
-        <rect x="302" y="102" width="9" height="44" rx="2" strokeWidth="1.05" />
-        <circle cx="306.5" cy="124" r="2.2" strokeWidth="0.7" />
+        {/* 左侧可拆扩展握把凸块 & 两侧 1/4"-20 电影附件螺纹孔座 */}
+        <rect x="49" y="92" width="6" height="20" rx="1.5" strokeWidth="0.88" />
+        <circle cx="52" cy="102" r="2.0" strokeWidth="0.55" />
+        <rect x="46" y="117" width="9" height="82" rx="2.5" strokeWidth="1.05" />
+        <rect x="305" y="92" width="6" height="20" rx="1.5" strokeWidth="0.88" />
+        <circle cx="308" cy="102" r="2.0" strokeWidth="0.55" />
 
-        {/* 纯粹机械切削矩形方块（244 × 152） */}
-        <rect x="58" y="58" width="244" height="152" rx="3.5" strokeWidth="1.35" />
-        <g strokeWidth="0.75" opacity="0.72">
-          {[72, 82, 92, 158, 168, 178, 188, 198].map((y) => (
+        {/* 极简硬朗 CNC 铝砖机身（250 × 155） */}
+        <rect x="55" y="54" width="250" height="155" rx="4.5" strokeWidth="1.35" />
+        <rect x="58.5" y="57.5" width="243" height="148" rx="2.5" strokeWidth="0.4" opacity="0.34" />
+
+        {/* 标志性两侧散热鳍片水平刻槽 */}
+        <g strokeWidth="0.68" opacity="0.62">
+          {[78, 86, 94, 152, 160, 168, 176, 184, 192].map((y) => (
             <g key={y}>
-              <line x1="58" y1={y} x2="70" y2={y} />
-              <line x1="290" y1={y} x2="302" y2={y} />
+              <line x1="55" y1={y} x2="67" y2={y} />
+              <line x1="293" y1={y} x2="305" y2={y} />
             </g>
           ))}
         </g>
 
-        <text x="78" y="75" fill="currentColor" stroke="none" fontSize="8.8" fontWeight="600" letterSpacing="0.16em" fontFamily={CAD_MONO}>
+        <text x="69" y="71" fill="currentColor" stroke="none" fontSize="9.4" fontWeight="600" letterSpacing="0.16em" fontFamily={CAD_MONO}>
           SIGMA
         </text>
-        <text x="284" y="75" textAnchor="end" fill="currentColor" stroke="none" fontSize="7.6" fontFamily={CAD_MONO} opacity="0.84">
-          fp L
+        <text x="291" y="71" textAnchor="end" fill="currentColor" stroke="none" fontSize="8.2" letterSpacing="0.08em" fontFamily={CAD_MONO} opacity="0.85">
+          {cleanModel.replace(/^SIGMA\s*/i, "") || "fp L"}
         </text>
+        {/* 镜头释放键 */}
+        <circle cx="114" cy="176" r="5.2" strokeWidth="0.9" />
 
-        {/* 占满机身 88% 高度的超大 L 卡口 */}
-        <MountFlangeDetails
-          cx={180}
-          cy={136}
-          outerR={65}
+        {/* 几乎顶天立地的 L-mount 卡口 */}
+        <PatentMountFlange
+          cx={182}
+          cy={134}
+          outerR={66}
           innerR={52}
-          screwAngles={[-132, -62, 52, 168]}
+          screwAngles={[-132, -62, 0, 52, 168]}
           contactsPosition="top"
+          contactCount={10}
           sensorW={60}
           sensorH={40}
           alignAngleDeg={136}
           alignAccentEmber
-          showOuterAccentRing
+          showOuterBezel
         />
       </g>
 
-      <text x="180" y="236" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" letterSpacing="0.18em" fontFamily={CAD_MONO} opacity="0.68">
+      <text x="180" y="236" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.2" letterSpacing="0.16em" fontFamily={CAD_MONO} opacity="0.66">
         {cleanModel} · L-MOUNT MODULAR FULL FRAME
       </text>
     </svg>
@@ -1518,9 +2055,10 @@ export function SigmaFpModularBlueprint({
 }
 
 /**
- * 16. Fujifilm X-T5 复古中置取景器三拨盘工程蓝图
- * 1:1 复刻 129.5 × 91.0mm：经典胶片单反尖顶五棱镜、双肩三层机械拨盘（含底层测光/驱动拨杆）、
- * 左立握把与前拨盘、占高 84% 的大 X 卡口、标志性右下 S/C/M 对焦模式旋钮与右上闪光同步口。
+ * 16. Fujifilm X-T5 复古三拨盘微单专利正视蓝图
+ * 1:1 复刻 129.5 × 91.0mm：
+ * 经典单反风格折面镁合金五棱镜 + 热靴、三颗双层复古滚花拨盘（EC / 快门速度 / ISO）+ 螺纹快门、
+ * 左握把前指令盘 + 右下精致 S/C/M 对焦模式拨杆圆盘 + X-mount 卡口。
  */
 export function FujiXTClassicBlueprint({
   model = "X-T5",
@@ -1541,54 +2079,84 @@ export function FujiXTClassicBlueprint({
         <CadArrowDef id={arrId} />
       </defs>
       {showDimensions && (
-        <BodyDimensions arrowId={arrId} x1={50} x2={310} yTop={38} yBottom={220} widthMm="129.5" heightMm="91.0" />
+        <BodyDimensions arrowId={arrId} x1={52} x2={308} yTop={36} yBottom={216} widthMm="129.5" heightMm="91.0" />
       )}
+
       <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-        {/* 经典斜角单反军舰部 */}
-        <path d="M 146 74 L 164 38 H 220 L 238 74" strokeWidth="1.35" />
-        <line x1="154" y1="67" x2="230" y2="67" strokeWidth="0.55" opacity="0.55" />
-        <text x="192" y="60" textAnchor="middle" fill="currentColor" stroke="none" fontSize="9.6" fontWeight="600" letterSpacing="0.14em" fontFamily={CAD_MONO}>
+        {/* 顶部热靴帽 */}
+        <HotshoeCap cx={190} y={40} w={36} h={4} />
+
+        {/* 经典复古双层三拨盘（左：曝光补偿盘 + 螺纹快门 + 快门速度/测光盘；右：ISO/驱动盘） */}
+        <CosineDial x={61} y={59} w={22} h={11} ribs={8} bevel />
+        <rect x="88" y="61" width="13" height="9" rx="1.2" strokeWidth="0.95" />
+        <line x1="94.5" y1="54.5" x2="94.5" y2="61" strokeWidth="1.2" />
+        <line x1="92" y1="54.5" x2="97" y2="54.5" strokeWidth="0.88" />
+        <CosineDial x={106} y={55} w={35} h={13} ribs={12} bevel />
+        <rect x="109" y="68" width="29" height="4" strokeWidth="0.65" />
+        <CosineDial x={245} y={55} w={36} h={13} ribs={12} bevel />
+        <rect x="248" y="68" width="30" height="4" strokeWidth="0.65" />
+
+        {/* 左右背带保护环 */}
+        <circle cx="48" cy="86" r="3.6" strokeWidth="0.82" />
+        <circle cx="312" cy="86" r="3.6" strokeWidth="0.82" />
+
+        {/* 连续一体复古五棱镜 + 镁合金机身（256 × 144，总高 180） */}
+        <path
+          d="M 59 72 H 146 L 160 40 H 220 L 234 72 H 301
+             C 305.5 72, 308 75.5, 308 80 V 208
+             C 308 213, 304 216, 298 216 H 62
+             C 56 216, 52 213, 52 208 V 80
+             C 52 75.5, 54.5 72, 59 72 Z"
+          strokeWidth="1.35"
+        />
+
+        {/* 五棱镜折面与 FUJIFILM 铭文 */}
+        <line x1="152" y1="67" x2="228" y2="67" strokeWidth="0.52" opacity="0.52" />
+        <text x="190" y="59" textAnchor="middle" fill="currentColor" stroke="none" fontSize="9.8" fontWeight="600" letterSpacing="0.14em" fontFamily={CAD_MONO}>
           FUJIFILM
         </text>
-        {/* 左肩曝光补偿 + 螺纹快门 + 双层快门速度盘；右肩双层 ISO 盘 */}
-        <KnurledDial x={58} y={60} w={22} h={10} ribs={7} />
-        <rect x="86" y="62" width="12" height="8" rx="1" strokeWidth="0.95" />
-        <line x1="92" y1="56" x2="92" y2="62" strokeWidth="1.25" />
-        <KnurledDial x={104} y={54} w={35} h={14} ribs={11} />
-        <rect x="106" y="68" width="31" height="6" strokeWidth="0.85" />
-        <KnurledDial x={246} y={54} w={35} h={14} ribs={11} />
-        <rect x="248" y="68" width="31" height="6" strokeWidth="0.85" />
 
-        <rect x="50" y="74" width="260" height="146" rx="7" strokeWidth="1.35" />
-        <line x1="50" y1="95" x2="140" y2="95" strokeWidth="0.85" />
-        <line x1="244" y1="95" x2="310" y2="95" strokeWidth="0.85" />
-        <path d="M 106 95 V 220" strokeWidth="0.85" opacity="0.72" />
-        <KnurledDial x={66} y={102} w={26} h={6.5} ribs={8} />
-        {/* 标志性右下 S/C/M 对焦拨盘 + 右上同步端子盖 */}
-        <circle cx="284" cy="186" r="10" strokeWidth="1.0" />
-        <line x1="284" y1="176" x2="291" y2="170" strokeWidth="1.2" />
-        <circle cx="288" cy="112" r="5" strokeWidth="0.85" />
-        <circle cx="122" cy="176" r="5" strokeWidth="0.9" />
+        {/* 经典双色顶盖分模线 + 底盖线 + 立体握把 */}
+        <line x1="52" y1="95" x2="136" y2="95" strokeWidth="0.88" />
+        <line x1="244" y1="95" x2="308" y2="95" strokeWidth="0.88" />
+        <line x1="52" y1="205" x2="308" y2="205" strokeWidth="0.68" opacity="0.62" />
+        <path d="M 105 95 C 107 132, 107 174, 104 205" strokeWidth="0.88" />
+        <path d="M 62 114 C 59 144, 59 174, 62 198" strokeWidth="0.45" strokeDasharray="4 2" opacity="0.34" />
+        <CosineDial x={67} y={102} w={25} h={6.5} ribs={9} />
 
-        <text x="296" y="88.5" textAnchor="end" fill="currentColor" stroke="none" fontSize="7.6" letterSpacing="0.12em" fontFamily={CAD_MONO}>
+        {/* 8 点钟护圈释放键 + 右上同步盖与 X-T5 + 右下经典 S/C/M 对焦模式拨杆 */}
+        <circle cx="118" cy="172" r="5.2" strokeWidth="0.95" />
+        <circle cx="284" cy="112" r="5.6" strokeWidth="0.88" />
+        <circle cx="284" cy="112" r="2.6" strokeWidth="0.52" opacity="0.65" />
+        <text x="294" y="88" textAnchor="end" fill="currentColor" stroke="none" fontSize="8.2" fontWeight="600" letterSpacing="0.1em" fontFamily={CAD_MONO}>
           {cleanModel}
         </text>
+        {/* 精致 S/C/M 对焦选择圆盘与斜切指针拨耳 */}
+        <g>
+          <circle cx="282" cy="182" r="9.2" strokeWidth="0.88" />
+          <circle cx="282" cy="182" r="5.2" strokeWidth="0.55" opacity="0.65" />
+          <path d="M 288 175 L 294 169 L 296 171 L 290 177" strokeWidth="0.88" />
+          <text x="270" y="176" textAnchor="end" fill="currentColor" stroke="none" fontSize="4.6" fontFamily={CAD_MONO} opacity="0.72">S</text>
+          <text x="268" y="185" textAnchor="end" fill="currentColor" stroke="none" fontSize="4.6" fontFamily={CAD_MONO} opacity="0.72">C</text>
+          <text x="271" y="194" textAnchor="end" fill="currentColor" stroke="none" fontSize="4.6" fontFamily={CAD_MONO} opacity="0.72">M</text>
+        </g>
 
-        <MountFlangeDetails
-          cx={192}
-          cy={152}
+        <PatentMountFlange
+          cx={190}
+          cy={148}
           outerR={61}
           innerR={48}
-          screwCount={4}
+          screwAngles={[45, 135, 225, 315]}
           contactsPosition="bottom"
           sensorW={43}
           sensorH={28.5}
           alignAngleDeg={-90}
           alignAccentEmber
-          showOuterAccentRing
+          showOuterBezel
         />
       </g>
-      <text x="180" y="244" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" letterSpacing="0.16em" fontFamily={CAD_MONO} opacity="0.68">
+
+      <text x="180" y="242" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.2" letterSpacing="0.16em" fontFamily={CAD_MONO} opacity="0.66">
         FUJIFILM {cleanModel} · X-MOUNT APS-C
       </text>
     </svg>
@@ -1596,9 +2164,10 @@ export function FujiXTClassicBlueprint({
 }
 
 /**
- * 17. Fujifilm X100VI 固定镜头旁轴街拍机工程蓝图
- * 1:1 复刻 128.0 × 74.8mm：右上混合 OVF/EVF 取景大窗 + 内置闪光灯窗 + 标志性前 OVF 拨杆、
- * 占高 82% 的固定 23mm f/2 镜筒（含光圈环滚花耳）、顶盖三件套。
+ * 17. Fujifilm X100VI 固定镜头混合旁轴街拍机专利正视蓝图
+ * 1:1 复刻 128.0 × 74.8mm：
+ * 右上大混合 OVF/EVF 取景窗（含内光学折射窗框）+ 矩形闪光灯窗 + 经典正面 OVF 拨杆（带中心 Fn 键）、
+ * 固定 23mm F2 镜筒（含两侧光圈拨耳 + 环形弧面 SUPER EBC FUJINON 23mm 1:2 铭文，零重叠！）。
  */
 export function FujiX100CompactBlueprint({
   model = "X100VI",
@@ -1611,49 +2180,70 @@ export function FujiX100CompactBlueprint({
 }) {
   const uid = useId();
   const arrId = `fx100-${uid}`;
+  const arcId = `fx100-arc-${uid}`;
   const cleanModel = model.replace(/^fujifilm\s+/i, "").trim().toUpperCase().slice(0, 10) || "X100VI";
 
   return (
     <svg viewBox="0 0 360 258" fill="none" xmlns="http://www.w3.org/2000/svg" className={className} aria-hidden="true">
       <defs>
         <CadArrowDef id={arrId} />
+        <path id={arcId} d="M 157 146 A 35 35 0 0 1 227 146" />
       </defs>
       {showDimensions && (
         <BodyDimensions arrowId={arrId} x1={48} x2={312} yTop={58} yBottom={212} widthMm="128.0" heightMm="74.8" />
       )}
+
       <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-        <KnurledDial x={62} y={49} w={22} h={9} ribs={7} />
-        <rect x="92" y="51" width="12" height="7" rx="1" strokeWidth="0.95" />
-        <line x1="98" y1="45" x2="98" y2="51" strokeWidth="1.25" />
-        <KnurledDial x={112} y={47} w={34} h={11} ribs={11} />
-        <rect x="174" y="53" width="36" height="5" strokeWidth="0.85" />
+        {/* 复古三件套顶盖拨盘 + 热靴 */}
+        <CosineDial x={62} y={49} w={22} h={9} ribs={8} bevel />
+        <rect x="91" y="51" width="13" height="7" rx="1.2" strokeWidth="0.95" />
+        <line x1="97.5" y1="45" x2="97.5" y2="51" strokeWidth="1.2" />
+        <line x1="95" y1="45" x2="100" y2="45" strokeWidth="0.85" />
+        <CosineDial x={111} y={47} w={35} h={11} ribs={12} bevel />
+        <HotshoeCap cx={192} y={58} w={36} h={4.8} />
 
+        {/* 左右背带环 */}
+        <circle cx="44.5" cy="84" r="3.5" strokeWidth="0.82" />
+        <circle cx="315.5" cy="84" r="3.5" strokeWidth="0.82" />
+
+        {/* 经典旁轴机身（264 × 154） */}
         <rect x="48" y="58" width="264" height="154" rx="10" strokeWidth="1.35" />
-        <line x1="48" y1="95" x2="134" y2="95" strokeWidth="0.9" />
-        <line x1="250" y1="95" x2="312" y2="95" strokeWidth="0.9" />
-        <line x1="48" y1="200" x2="312" y2="200" strokeWidth="0.65" opacity="0.62" />
+        <line x1="54" y1="61.5" x2="306" y2="61.5" strokeWidth="0.4" opacity="0.38" />
+        <line x1="48" y1="95" x2="132" y2="95" strokeWidth="0.92" />
+        <line x1="252" y1="95" x2="312" y2="95" strokeWidth="0.92" />
+        <line x1="48" y1="200" x2="312" y2="200" strokeWidth="0.68" opacity="0.62" />
+        <path d="M 96 95 C 98 132, 98 172, 95 200" strokeWidth="0.68" opacity="0.48" />
 
-        {/* 右上混合 OVF 取景窗 + 闪光灯窗 + AF 灯 + 经典 OVF 切换拨杆 */}
-        <rect x="256" y="66" width="32" height="22" rx="3" strokeWidth="1.1" />
-        <rect x="262" y="71" width="20" height="12" strokeWidth="0.6" opacity="0.72" />
-        <rect x="220" y="71" width="24" height="11" rx="2" strokeWidth="0.9" />
-        <circle cx="118" cy="76" r="3" strokeWidth="0.8" />
-        <path d="M 118 110 V 134 L 126 139" strokeWidth="1.15" />
-        <circle cx="118" cy="110" r="3.4" strokeWidth="0.85" />
+        {/* 右上混合 OVF/EVF 大取景窗 + 矩形闪光灯窗 + AF 辅助灯 + 经典 OVF 拨杆 */}
+        <rect x="255" y="65.5" width="33" height="23" rx="3.2" strokeWidth="1.12" />
+        <rect x="260.5" y="70" width="22" height="14" rx="1.4" strokeWidth="0.62" opacity="0.76" />
+        <line x1="264" y1="72" x2="270" y2="82" strokeWidth="0.4" opacity="0.35" />
+        <rect x="219" y="70.5" width="24" height="12" rx="2.2" strokeWidth="0.92" />
+        <line x1="223" y1="76.5" x2="239" y2="76.5" strokeWidth="0.45" opacity="0.52" />
+        <circle cx="118" cy="76" r="3.2" strokeWidth="0.82" />
+        {/* 经典混合取景器切换拨杆（带中心 Fn 键） */}
+        <circle cx="118" cy="112" r="4.8" strokeWidth="0.92" />
+        <circle cx="118" cy="112" r="2.2" strokeWidth="0.52" opacity="0.65" />
+        <path d="M 118 116.8 V 134 L 126 140" strokeWidth="1.2" />
 
-        {/* 占高 82% 的固定 23mm F2 镜筒（含两侧光圈拨耳） */}
+        {/* 固定 23mm F2 镜筒（含两侧光圈滚花耳 + 环形弧面铭文，绝不穿透圆环！） */}
         <circle cx="192" cy="146" r="60" strokeWidth="1.35" />
-        <rect x="128" y="139" width="4" height="14" rx="1.5" strokeWidth="0.9" />
-        <rect x="252" y="139" width="4" height="14" rx="1.5" strokeWidth="0.9" />
-        <circle cx="192" cy="146" r="53" strokeWidth="0.75" strokeDasharray="2 2" opacity="0.72" />
-        <circle cx="192" cy="146" r="40" strokeWidth="1.05" />
-        <circle cx="192" cy="146" r="26" strokeWidth="0.9" />
-        <circle cx="192" cy="146" r="13" strokeWidth="0.65" opacity="0.72" />
-        <text x="192" y="114" textAnchor="middle" fill="currentColor" stroke="none" fontSize="5.0" fontFamily={CAD_MONO} opacity="0.78">
-          SUPER EBC FUJINON 23mm 1:2
+        <rect x="127.5" y="138" width="4.5" height="16" rx="1.6" strokeWidth="0.92" />
+        <rect x="252" y="138" width="4.5" height="16" rx="1.6" strokeWidth="0.92" />
+        <circle cx="192" cy="146" r="53.5" strokeWidth="0.72" strokeDasharray="2 2" opacity="0.7" />
+        <circle cx="192" cy="146" r="42" strokeWidth="1.05" />
+        <circle cx="192" cy="146" r="28" strokeWidth="0.92" />
+        <circle cx="192" cy="146" r="17" strokeWidth="0.65" opacity="0.7" />
+        <circle cx="192" cy="146" r="9.5" strokeWidth="0.48" opacity="0.48" />
+        <path d="M 183 139 A 12 12 0 0 1 198 135" strokeWidth="0.5" opacity="0.45" />
+        <text fill="currentColor" stroke="none" fontSize="4.8" letterSpacing="0.06em" fontFamily={CAD_MONO} opacity="0.82">
+          <textPath href={`#${arcId}`} startOffset="50%" textAnchor="middle">
+            SUPER EBC FUJINON 23mm 1:2
+          </textPath>
         </text>
       </g>
-      <text x="180" y="238" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" letterSpacing="0.18em" fontFamily={CAD_MONO} opacity="0.68">
+
+      <text x="180" y="238" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.2" letterSpacing="0.18em" fontFamily={CAD_MONO} opacity="0.66">
         FUJIFILM {cleanModel} · HYBRID OVF/EVF
       </text>
     </svg>
@@ -1661,9 +2251,9 @@ export function FujiX100CompactBlueprint({
 }
 
 /**
- * 18. Nikon Zf 复古 FM2 风格全画幅机身工程蓝图
- * 1:1 复刻 144.0 × 103.0mm：更窄更尖的经典 FM2 三角五棱镜、三颗高耸黄铜滚花拨盘、
- * 极简平脸微凸握把条 + 小竖前拨盘 + 小圆 Fn 键 + 占高 85% 的超大 55mm Z 卡口。
+ * 18. Nikon Zf 复古 FM2 风格全画幅机身专利正视蓝图
+ * 1:1 复刻 144.0 × 103.0mm：尖锐经典 FM2 折面五棱镜、三颗高耸黄铜滚花拨盘（EC / 快门速度 / ISO）、
+ * 极简微凸饰皮握把条 + 小竖前拨盘 + 小圆 Fn 键 + 55mm 超大 Z 卡口。
  */
 export function NikonZfRetroBlueprint({
   model = "Zf",
@@ -1684,50 +2274,73 @@ export function NikonZfRetroBlueprint({
         <CadArrowDef id={arrId} />
       </defs>
       {showDimensions && (
-        <BodyDimensions arrowId={arrId} x1={49} x2={311} yTop={36} yBottom={223} widthMm="144.0" heightMm="103.0" />
+        <BodyDimensions arrowId={arrId} x1={49} x2={311} yTop={34} yBottom={223} widthMm="144.0" heightMm="103.0" />
       )}
+
       <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-        {/* FM2 经典更尖锐的复古五棱镜 */}
-        <path d="M 150 74 L 168 36 H 216 L 234 74" strokeWidth="1.35" />
-        <line x1="158" y1="67" x2="226" y2="67" strokeWidth="0.55" opacity="0.55" />
-        <text x="192" y="60" textAnchor="middle" fill="currentColor" stroke="none" fontSize="10.2" fontWeight="600" letterSpacing="0.12em" fontFamily={CAD_MONO}>
+        {/* 顶热靴帽 */}
+        <HotshoeCap cx={192} y={37} w={36} h={4} />
+
+        {/* 三颗高耸黄铜拨盘（左 EC + 螺纹快门 + 快门速度盘；右 ISO 盘） */}
+        <CosineDial x={56} y={59} w={22} h={11} ribs={8} bevel />
+        <rect x="84" y="61" width="12" height="9" rx="1.2" strokeWidth="0.95" />
+        <line x1="90" y1="54.5" x2="90" y2="61" strokeWidth="1.2" />
+        <line x1="87.5" y1="54.5" x2="92.5" y2="54.5" strokeWidth="0.88" />
+        <CosineDial x={102} y={54} w={36} h={16} ribs={13} bevel />
+        <CosineDial x={246} y={54} w={37} h={16} ribs={13} bevel />
+
+        {/* 左右背带环 */}
+        <circle cx="45.5" cy="90" r="3.6" strokeWidth="0.85" />
+        <circle cx="314.5" cy="90" r="3.6" strokeWidth="0.85" />
+
+        {/* 连续一体 FM2 经典锐利折面五棱镜 + 机身轮廓 */}
+        <path
+          d="M 55 74 H 150 L 168 37 H 216 L 234 74 H 305
+             C 308.5 74, 311 77, 311 81 V 216
+             C 311 220.5, 307.5 223, 303 223 H 57
+             C 52.5 223, 49 220.5, 49 216 V 81
+             C 49 77, 51.5 74, 55 74 Z"
+          strokeWidth="1.35"
+        />
+
+        {/* 五棱镜棱脊折线与 Nikon 复古斜标 */}
+        <line x1="158" y1="67" x2="226" y2="67" strokeWidth="0.52" opacity="0.55" />
+        <path d="M 168 37 L 176 74 M 216 37 L 208 74" strokeWidth="0.42" opacity="0.34" />
+        <text x="192" y="59.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="10.2" fontWeight="600" letterSpacing="0.12em" fontFamily={CAD_MONO}>
           Nikon
         </text>
-        {/* 三颗高耸黄铜拨盘（左曝光补偿 + 快门 + 快门速度盘；右 ISO 盘） */}
-        <KnurledDial x={56} y={59} w={22} h={11} ribs={7} />
-        <rect x="84" y="61" width="12" height="9" rx="1" strokeWidth="0.95" />
-        <line x1="90" y1="55" x2="90" y2="61" strokeWidth="1.25" />
-        <KnurledDial x={102} y={54} w={36} h={16} ribs={12} />
-        <KnurledDial x={246} y={54} w={36} h={16} ribs={12} />
 
-        <rect x="49" y="74" width="262" height="149" rx="6" strokeWidth="1.35" />
-        <line x1="49" y1="97" x2="136" y2="97" strokeWidth="0.9" />
-        <line x1="248" y1="97" x2="311" y2="97" strokeWidth="0.9" />
-        <line x1="49" y1="211" x2="311" y2="211" strokeWidth="0.65" opacity="0.62" />
-        {/* 轻薄微凸握把线 + 低调前指令盘 + 小圆 Fn 键 */}
-        <path d="M 96 97 V 211" strokeWidth="0.7" opacity="0.55" />
-        <KnurledDial x={66} y={103} w={22} h={5.5} ribs={7} />
-        <circle cx="118" cy="186" r="5" strokeWidth="0.9" />
-        <circle cx="264" cy="148" r="5.5" strokeWidth="0.9" />
+        {/* 黄铜顶盖分模线 + 底盖线 + 轻薄微凸握把条 + 前指令盘 + 小圆 Fn 键 + 释放钮 */}
+        <line x1="49" y1="97" x2="136" y2="97" strokeWidth="0.92" />
+        <line x1="248" y1="97" x2="311" y2="97" strokeWidth="0.92" />
+        <line x1="49" y1="211" x2="311" y2="211" strokeWidth="0.68" opacity="0.62" />
+        <path d="M 96 97 V 211" strokeWidth="0.72" opacity="0.58" />
+        <path d="M 60 118 V 202" strokeWidth="0.42" strokeDasharray="4 2" opacity="0.32" />
+        <CosineDial x={66} y={103} w={22} h={6} ribs={8} />
+        <circle cx="118" cy="186" r="5.2" strokeWidth="0.92" />
+        <circle cx="264" cy="148" r="5.8" strokeWidth="0.92" />
+        <circle cx="264" cy="148" r="3.2" strokeWidth="0.45" opacity="0.52" />
 
         <text x="70" y="90" fill="currentColor" stroke="none" fontSize="9.8" fontWeight="600" fontFamily={CAD_MONO}>
           {cleanModel}
         </text>
 
-        <MountFlangeDetails
+        <PatentMountFlange
           cx={192}
           cy={154}
           outerR={63}
           innerR={50}
-          screwCount={4}
+          screwAngles={[45, 135, 225, 315]}
           contactsPosition="top"
+          contactCount={11}
           sensorW={60}
           sensorH={40}
-          alignAngleDeg={-120}
-          showOuterAccentRing
+          alignAngleDeg={-122}
+          showOuterBezel
         />
       </g>
-      <text x="180" y="246" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" letterSpacing="0.16em" fontFamily={CAD_MONO} opacity="0.68">
+
+      <text x="180" y="246" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.2" letterSpacing="0.16em" fontFamily={CAD_MONO} opacity="0.66">
         NIKON {cleanModel.toUpperCase()} · HERITAGE FULL FRAME
       </text>
     </svg>
@@ -1735,8 +2348,8 @@ export function NikonZfRetroBlueprint({
 }
 
 /**
- * 19. iPhone Pro 三摄三角阵影像手机背面工程蓝图
- * 官方真实尺寸：71.5 × 149.6mm（高宽比 2.09）。机身宽 124、高 259。
+ * 19. iPhone Pro 三摄三角阵影像手机背面专利正视蓝图
+ * 官方真实尺寸：71.5 × 149.6mm（机身宽 124、高 259）。
  */
 export function IPhoneProTripleBlueprint({
   model = "IPHONE 16 PRO",
@@ -1759,30 +2372,50 @@ export function IPhoneProTripleBlueprint({
       {showDimensions && (
         <BodyDimensions arrowId={arrId} x1={68} x2={192} yTop={30} yBottom={289} widthMm="71.5" heightMm="149.6" />
       )}
-      <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-        <rect x="68" y="30" width="124" height="259" rx="22" strokeWidth="1.35" />
-        <rect x="72" y="34" width="116" height="251" rx="18.5" strokeWidth="0.45" opacity="0.4" />
-        <line x1="66.5" y1="80" x2="66.5" y2="92" strokeWidth="1.2" />
-        <line x1="66.5" y1="102" x2="66.5" y2="120" strokeWidth="1.2" />
-        <line x1="66.5" y1="128" x2="66.5" y2="146" strokeWidth="1.2" />
-        <line x1="193.5" y1="100" x2="193.5" y2="128" strokeWidth="1.2" />
 
-        <rect x="79" y="42" width="60" height="62" rx="14.5" strokeWidth="1.15" />
+      <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
+        {/* 钛金属直边中框 + 背板微倒角 + 天线断口 + 侧键（含 Camera Control 凹槽） */}
+        <rect x="68" y="30" width="124" height="259" rx="22" strokeWidth="1.35" />
+        <rect x="72" y="34" width="116" height="251" rx="18.5" strokeWidth="0.48" opacity="0.45" />
+        <line x1="68" y1="60" x2="72" y2="60" strokeWidth="0.7" opacity="0.55" />
+        <line x1="188" y1="60" x2="192" y2="60" strokeWidth="0.7" opacity="0.55" />
+        <line x1="68" y1="258" x2="72" y2="258" strokeWidth="0.7" opacity="0.55" />
+        <line x1="188" y1="258" x2="192" y2="258" strokeWidth="0.7" opacity="0.55" />
+        <rect x="65.8" y="74" width="2.2" height="12" rx="1" strokeWidth="0.85" />
+        <rect x="65.8" y="96" width="2.2" height="22" rx="1" strokeWidth="0.85" />
+        <rect x="65.8" y="124" width="2.2" height="22" rx="1" strokeWidth="0.85" />
+        <rect x="192" y="98" width="2.2" height="32" rx="1" strokeWidth="0.85" />
+        <rect x="191.5" y="182" width="1.8" height="22" rx="0.9" strokeWidth="0.7" opacity="0.72" />
+
+        {/* 左上三摄双阶玻璃岛 */}
+        <rect x="76" y="38.5" width="66" height="68" rx="16.5" strokeWidth="0.5" opacity="0.45" />
+        <rect x="78" y="40.5" width="62" height="64" rx="14.5" strokeWidth="1.15" />
+
         {[
-          { cx: 95.5, cy: 58.5 },
-          { cx: 95.5, cy: 87.5 },
-          { cx: 122.5, cy: 73 },
+          { cx: 95, cy: 57.5 },
+          { cx: 95, cy: 87.5 },
+          { cx: 122.5, cy: 72.5 },
         ].map((l, idx) => (
           <g key={idx}>
-            <circle cx={l.cx} cy={l.cy} r="9.6" strokeWidth="1.1" />
-            <circle cx={l.cx} cy={l.cy} r="6.2" strokeWidth="0.65" opacity="0.78" />
-            <circle cx={l.cx} cy={l.cy} r="2.4" strokeWidth="0.5" opacity="0.62" />
+            <circle cx={l.cx} cy={l.cy} r="10.8" strokeWidth="1.05" />
+            <circle cx={l.cx} cy={l.cy} r="8.2" strokeWidth="0.55" opacity="0.75" />
+            <circle cx={l.cx} cy={l.cy} r="5.0" strokeWidth="0.72" opacity="0.82" />
+            <circle cx={l.cx} cy={l.cy} r="1.8" strokeWidth="0.5" opacity="0.65" />
+            <path d={`M ${l.cx - 4.2} ${l.cy - 2.6} A 4.8 4.8 0 0 1 ${l.cx + 2.0} ${l.cy - 4.4}`} strokeWidth="0.42" opacity="0.5" />
           </g>
         ))}
-        <circle cx="122.5" cy="53" r="3.4" strokeWidth="0.8" />
-        <circle cx="122.5" cy="93" r="3.4" strokeWidth="0.8" />
-        <circle cx="130" cy="166" r="22" strokeWidth="0.55" strokeDasharray="3 2.5" opacity="0.42" />
-        <line x1="130" y1="193" x2="130" y2="205" strokeWidth="0.7" opacity="0.45" />
+
+        {/* True Tone 闪光灯 + LiDAR 激光雷达 + 后置降噪麦 */}
+        <circle cx="122.5" cy="53" r="3.6" strokeWidth="0.82" />
+        <circle cx="122.5" cy="53" r="1.6" strokeWidth="0.45" opacity="0.6" />
+        <circle cx="122.5" cy="92.5" r="3.8" strokeWidth="0.85" />
+        <circle cx="122.5" cy="92.5" r="2.0" strokeWidth="0.45" opacity="0.55" />
+        <circle cx="131.5" cy="87.5" r="1.2" fill="currentColor" stroke="none" opacity="0.68" />
+
+        {/* MagSafe 磁吸环虚线 */}
+        <circle cx="130" cy="166" r="23" strokeWidth="0.52" strokeDasharray="3.2 2.4" opacity="0.4" />
+        <circle cx="130" cy="166" r="18" strokeWidth="0.38" strokeDasharray="3.2 2.4" opacity="0.28" />
+        <line x1="130" y1="194" x2="130" y2="207" strokeWidth="0.85" opacity="0.42" />
 
         <text x="130" y="264" textAnchor="middle" fill="currentColor" stroke="none" fontSize="6.6" letterSpacing="0.16em" fontFamily={CAD_MONO} opacity="0.72">
           {cleanModel}
@@ -1794,7 +2427,7 @@ export function IPhoneProTripleBlueprint({
 
 /**
  * 智能机身 / 手机蓝图分发器（CameraBlueprint）：
- * 按品牌与型号自动匹配对应真实机型的正视 / 背视工程蓝图。
+ * 按品牌与型号自动匹配对应真实机型的正视 / 背视专利工程蓝图。
  */
 export function CameraBlueprint({
   brand = "",
