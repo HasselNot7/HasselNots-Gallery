@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { Map as LeafletMap, Marker as LeafletMarker, TileLayer } from "leaflet";
 import { motion } from "motion/react";
-import { ScrollShadow, Spinner } from "@heroui/react";
+import { Button, ScrollShadow, Spinner } from "@heroui/react";
 import { DEFAULT_MAP_CONFIG, fetchMapConfig } from "@/lib/map-config";
 
 interface VisitorPoint {
@@ -150,6 +150,7 @@ export default function VisitorWorldMap({
   const [mapTheme, setMapTheme] = useState<"light" | "dark">("light");
   const [rankTab, setRankTab] = useState<"cities" | "countries">("cities");
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [zoomInfo, setZoomInfo] = useState({ z: 2, min: 2, max: 12 });
 
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LeafletMap | null>(null);
@@ -248,7 +249,10 @@ export default function VisitorWorldMap({
         ],
         maxBoundsViscosity: 0.9,
       });
-      L.control.zoom({ position: "bottomright" }).addTo(map);
+      const syncZoom = () =>
+        setZoomInfo({ z: map.getZoom(), min: map.getMinZoom(), max: map.getMaxZoom() });
+      syncZoom();
+      map.on("zoomend", syncZoom);
       mapRef.current = map;
       applyTileLayer("light");
     })();
@@ -466,14 +470,40 @@ export default function VisitorWorldMap({
         <div
           className={
             isEmbedded
-              ? "relative h-[320px] sm:h-[380px] overflow-hidden rounded-xl border border-border-subtle lg:col-span-8 lg:h-[440px]"
-              : "relative h-[52svh] min-h-[300px] lg:h-full lg:min-h-0 lg:flex-1"
+              ? "relative isolate h-[320px] sm:h-[380px] overflow-hidden rounded-xl border border-border-subtle lg:col-span-8 lg:h-[440px]"
+              : "relative isolate h-[52svh] min-h-[300px] lg:h-full lg:min-h-0 lg:flex-1"
           }
         >
           <div ref={containerRef} className="h-full w-full bg-[#f3f2ee]" />
 
-          {/* 左上浮层控制：全球视角 + 浅/深底图切换 */}
-          <div className="absolute left-3 top-3 z-[500] flex items-center gap-1.5">
+          {/* 左上缩放按钮：与「拍摄足迹」保持完全一致的 HeroUI 圆形控件与上下限置灰 */}
+          <div className="absolute left-3 top-3 z-[600] flex flex-col gap-1">
+            <Button
+              aria-label="放大"
+              size="sm"
+              variant="secondary"
+              isIconOnly
+              className="max-lg:h-11 max-lg:w-11 shadow-lg"
+              isDisabled={zoomInfo.z >= zoomInfo.max}
+              onPress={() => mapRef.current?.zoomIn()}
+            >
+              <span className="material-symbols-outlined" style={{ fontSize: 18 }}>add</span>
+            </Button>
+            <Button
+              aria-label="缩小"
+              size="sm"
+              variant="secondary"
+              isIconOnly
+              className="max-lg:h-11 max-lg:w-11 shadow-lg"
+              isDisabled={zoomInfo.z <= zoomInfo.min}
+              onPress={() => mapRef.current?.zoomOut()}
+            >
+              <span className="material-symbols-outlined" style={{ fontSize: 18 }}>remove</span>
+            </Button>
+          </div>
+
+          {/* 右上浮层控制：全球视角 + 浅/深底图切换（与拍摄足迹图层切换同侧对齐） */}
+          <div className="absolute right-3 top-3 z-[600] flex items-center gap-1.5">
             <button
               type="button"
               onClick={resetWorldView}
