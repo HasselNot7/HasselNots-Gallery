@@ -5,7 +5,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type CSSProperties,
   type KeyboardEvent,
   type ReactNode,
 } from "react";
@@ -47,33 +46,12 @@ const rowButtonClass = (active: boolean) =>
   ].join(" ");
 
 /**
- * 芯片三态。安静态（没在筛）与弱化态（被排除）必须互相分得清：
- * 前者描边完整、字色正常，后者整颗降透明度 —— 这样一眼能看出「现在有没有在筛」。
- * 强调态不用实心黑：黑药丸会把最该安静的默认态画成视觉负担，这里改用该年份自己的
- * 13% 底色 + 同色描边（见 chipStyle）。
+ * 年份刻度档位三态：
+ * - quiet：未筛选（全部年份同时展示），每个年份保持清晰图例色与比例曝光条
+ * - on：筛选中且命中，以该年份主色轻底 + 描边 + 光环高亮
+ * - off：筛选中被排除，整体降透明度并在悬停时复原以便随时勾选回来
  */
 type ChipState = "quiet" | "on" | "off";
-
-const chipClass = (state: ChipState) =>
-  [
-    // shrink-0 只在窄屏的 nowrap 轨道里起作用；lg 以上换行，芯片从不收缩
-    "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-metadata-sm font-mono",
-    "transition-all duration-500 ease-out",
-    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
-    state === "on"
-      ? "text-primary"
-      : state === "off"
-        ? "text-outline opacity-45 ring-1 ring-border-subtle hover:opacity-100"
-        : "text-on-surface ring-1 ring-border-subtle hover:ring-primary/40",
-  ].join(" ");
-
-/** 强调态的配色。文字一律用 --color-primary：色板里有浅青浅紫，直接当字色过不了对比度。 */
-const chipStyle = (state: ChipState, year: number | null): CSSProperties | undefined => {
-  if (state !== "on") return undefined;
-  if (year === null) return { background: "var(--color-primary-fixed)" };
-  const c = yearColor(year);
-  return { background: `${c}22`, boxShadow: `inset 0 0 0 1px ${c}66` };
-};
 
 /**
  * 足迹页的交互容器：持有年份筛选、地点选中与灯箱状态，并渲染头部统计、地图区、
@@ -134,6 +112,11 @@ export default function MapExplorer({
     return acc;
   }, [markers]);
 
+  const maxYearCount = useMemo(
+    () => Math.max(1, ...Array.from(yearCounts.values())),
+    [yearCounts]
+  );
+
   const filteredMarkers = useMemo(
     () =>
       markers.filter((m) => {
@@ -164,10 +147,14 @@ export default function MapExplorer({
 
   const toggleYear = (y: number) =>
     setActiveYears((prev) => {
+      // 全选态直接点某一年 = 聚焦看这一年；筛选中再点其他年份则支持多选叠加
+      if (prev.size === 0 || prev.size >= allYears.length) {
+        return new Set([y]);
+      }
       const next = new Set(prev);
       if (next.has(y)) next.delete(y);
       else next.add(y);
-      // 全部取消 = 全部：不允许出现「地图空了但不知道为什么」
+      // 全部取消 = 回到全部：不允许出现「地图空了但不知道为什么」
       return next.size === 0 ? new Set(allYears) : next;
     });
 
@@ -293,53 +280,137 @@ export default function MapExplorer({
 
           {viewMode === "photos" && allYears.length > 0 && (
             /*
-              窄屏独立占第二行横向滑动，避免与「拍摄足迹/全球访客」切换钮互相挤压。
-              lg 以上用 contents 把这一层盒子摘掉，恢复桌面端单行排布。
+              一体化光学年份刻度轨道（呼应图库页电影镜头对焦标尺）：
+              - 左侧固定「全部」复位锚点，切换筛选时零位移动；
+              - 年份间以极细光学分度线分隔，保留与地图标记一致的图例色；
+              - 每个年份下方嵌比例曝光条（开方缩放），一眼读出各年份拍摄密度。
             */
-            <ScrollShadow orientation="horizontal" hideScrollBar className="w-full min-w-0 lg:contents">
+            <ScrollShadow orientation="horizontal" hideScrollBar className="w-full min-w-0 lg:w-auto lg:max-w-full">
               <div
                 role="group"
                 aria-label="按年份筛选"
-                className="flex w-max flex-nowrap items-center gap-2 lg:w-auto lg:flex-wrap"
+                className="inline-flex w-max items-center rounded-full border border-primary/12 bg-surface/90 p-1 shadow-[0_1px_3px_rgba(20,20,20,0.04),inset_0_1px_0_rgba(255,255,255,0.75)] backdrop-blur-md"
               >
-                {/* 复位入口只在筛选中出现，且固定在行首：位置稳定，也不会在未筛选时
-                    留一个按不动的按钮占位 */}
-                {filtering && (
-                  <button
-                    type="button"
-                    onClick={() => setActiveYears(new Set(allYears))}
-                    className={chipClass("on")}
-                    style={chipStyle("on", null)}
-                  >
-                    <span aria-hidden className="material-symbols-outlined" style={{ fontSize: 13 }}>
-                      close
-                    </span>
+                {/* 左侧固定锚点：全部 */}
+                <button
+                  type="button"
+                  aria-pressed={!filtering}
+                  onClick={() => setActiveYears(new Set(allYears))}
+                  className={`relative inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-[11px] tracking-[0.06em] transition-colors duration-300 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                    !filtering
+                      ? "text-white"
+                      : "text-on-surface-variant hover:bg-primary/[0.05] hover:text-primary"
+                  }`}
+                >
+                  {!filtering && (
+                    <motion.span
+                      layoutId="map-year-all-pill"
+                      transition={{ type: "spring", stiffness: 440, damping: 34 }}
+                      className="absolute inset-0 rounded-full bg-primary shadow-[0_1px_3px_rgba(20,20,20,0.18)]"
+                    />
+                  )}
+                  <span className="relative z-10 flex items-center gap-1">
+                    {filtering && (
+                      <span aria-hidden className="material-symbols-outlined text-[13px] opacity-70">
+                        restart_alt
+                      </span>
+                    )}
                     全部
-                  </button>
-                )}
-                {allYears.map((y) => {
-                  const state: ChipState = filtering ? (activeYears.has(y) ? "on" : "off") : "quiet";
-                  return (
-                    <button
-                      key={y}
-                      type="button"
-                      aria-pressed={state !== "off"}
-                      onClick={() => toggleYear(y)}
-                      className={chipClass(state)}
-                      style={chipStyle(state, y)}
-                    >
-                      {/* 色点是图例（地图上标记就按这个颜色画），三态一律实心；
-                          弱化交给整颗芯片的 opacity，不掏空 */}
-                      <span
-                        aria-hidden
-                        className="h-2 w-2 rounded-full"
-                        style={{ background: yearColor(y) }}
-                      />
-                      {y}
-                      <span className="text-[10px] text-outline">{yearCounts.get(y)}</span>
-                    </button>
-                  );
-                })}
+                  </span>
+                </button>
+
+                {/* 雕刻分隔刻度 */}
+                <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-primary/12" />
+
+                {/* 年份光学刻度档位 */}
+                <div className="flex items-center">
+                  {allYears.map((y, idx) => {
+                    const state: ChipState = filtering ? (activeYears.has(y) ? "on" : "off") : "quiet";
+                    const color = yearColor(y);
+                    const count = yearCounts.get(y) ?? 0;
+                    const barPct = Math.max(22, Math.round(Math.sqrt(count / maxYearCount) * 100));
+                    const isOn = state === "on";
+                    const isOff = state === "off";
+
+                    return (
+                      <div key={y} className="flex items-center">
+                        {idx > 0 && (
+                          <span
+                            aria-hidden
+                            className="mx-0.5 flex shrink-0 items-center gap-[2px] opacity-60"
+                          >
+                            <span className="h-1 w-px bg-primary/15" />
+                            <span className="h-2.5 w-px bg-primary/20" />
+                            <span className="h-1 w-px bg-primary/15" />
+                          </span>
+                        )}
+                        <motion.button
+                          type="button"
+                          whileTap={{ scale: 0.96 }}
+                          aria-pressed={state !== "off"}
+                          onClick={() => toggleYear(y)}
+                          style={
+                            isOn
+                              ? {
+                                  backgroundColor: `${color}16`,
+                                  boxShadow: `inset 0 0 0 1px ${color}55, 0 1px 4px ${color}14`,
+                                }
+                              : undefined
+                          }
+                          className={`group relative flex shrink-0 flex-col items-center justify-center rounded-full px-3 py-1 transition-all duration-300 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                            isOn
+                              ? "text-primary"
+                              : isOff
+                                ? "text-outline opacity-35 hover:opacity-85 hover:bg-primary/[0.03]"
+                                : "text-primary/85 hover:bg-primary/[0.045] hover:text-primary"
+                          }`}
+                        >
+                          <span
+                            className="flex items-baseline gap-1.5 leading-none tabular-nums"
+                            style={{ fontFamily: "var(--font-display)" }}
+                          >
+                            {/* 地图图例同色圆点（激活时带柔和同色光环） */}
+                            <span
+                              aria-hidden
+                              className="h-[7px] w-[7px] shrink-0 self-center rounded-full transition-transform duration-300 group-hover:scale-[1.15]"
+                              style={{
+                                backgroundColor: color,
+                                boxShadow: isOn
+                                  ? `0 0 0 2.5px ${color}30`
+                                  : "0 0 0 1.5px rgba(255,255,255,0.85)",
+                              }}
+                            />
+                            <span className="text-[13px] tracking-[0.03em]">{y}</span>
+                            <span
+                              className={`text-[10px] transition-colors ${
+                                isOn ? "text-primary/70" : "text-outline/80 group-hover:text-primary/65"
+                              }`}
+                            >
+                              {count}
+                            </span>
+                          </span>
+
+                          {/* 底部比例曝光密度条 */}
+                          <span
+                            aria-hidden
+                            className="mt-1 h-[2px] w-10 overflow-hidden rounded-full bg-primary/[0.07]"
+                          >
+                            <span
+                              className="block h-full rounded-full transition-all duration-500 ease-out"
+                              style={{
+                                width: `${barPct}%`,
+                                backgroundColor: color,
+                                opacity: isOn ? 1 : isOff ? 0.25 : 0.65,
+                                transform: isOff ? "scaleX(0.45)" : "scaleX(1)",
+                                transformOrigin: "left center",
+                              }}
+                            />
+                          </span>
+                        </motion.button>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             </ScrollShadow>
           )}
