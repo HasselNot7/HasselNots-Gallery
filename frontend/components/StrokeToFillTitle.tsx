@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import { useId, type CSSProperties } from "react";
 
 interface CharItem {
   char: string;
@@ -46,10 +46,10 @@ function buildCascadeLines(text: string, uppercase: boolean): WordItem[][] {
 }
 
 /**
- * SIGMA 品牌片同款「极细发丝线框连锁勾勒 → 实体填充显影（Stroke-to-Fill）」标题组件：
- * - 极细 0.0105em（~0.55px）矢量描边，接近工程制图发丝线质感
- * - 逐字符 42ms 紧密重叠交错起笔，前字刚起笔、后字即跟进，呈波浪式连续绘制
- * - 整体 3.4s 舒缓电影节奏：缓慢勾勒轮廓 → 线框短暂停留呼吸 → 平滑充盈实体并消隐描边
+ * SIGMA 品牌片同款「内裁切极细线框连锁勾勒 → 实体填充显影（Stroke-to-Fill）」标题组件：
+ * - 使用字形自身 <clipPath> 裁掉向外膨胀的 50% 描边，仅保留内侧约 0.45px 高清晰锐利发丝线，
+ *   在不压低透明度的前提下消除常规 SVG 描边外扩发胖感
+ * - 逐字符 42ms 连锁波浪起笔，3.4s 舒缓电影节奏过渡到实心字标
  */
 export default function StrokeToFillTitle({
   text,
@@ -62,6 +62,7 @@ export default function StrokeToFillTitle({
   className?: string;
   style?: CSSProperties;
 }) {
+  const uid = useId().replace(/:/g, "");
   const lines = buildCascadeLines(text, uppercase);
 
   return (
@@ -73,34 +74,62 @@ export default function StrokeToFillTitle({
               <span key={`sp-${lineIdx}-${wordIdx}`}> </span>
             ) : (
               <span key={`wd-${lineIdx}-${wordIdx}`} className="inline-block whitespace-nowrap align-baseline">
-                {word.chars.map((item, chIdx) => (
-                  <span key={`ch-${lineIdx}-${wordIdx}-${chIdx}`} className="relative inline-block align-baseline">
-                    {/* 透明原生字符：保留精确字宽、行高、响应式折行与选中复制 */}
-                    <span className="select-text text-transparent">{item.char}</span>
-                    {/* 单字符发丝级矢量描边 → 实心显影 */}
-                    <svg
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
-                    >
-                      <text
-                        x="0"
-                        y="52%"
-                        dominantBaseline="central"
-                        textRendering="geometricPrecision"
-                        className="sigma-stroke-fill-text"
-                        style={{
-                          fontFamily: "inherit",
-                          fontSize: "inherit",
-                          fontWeight: "inherit",
-                          letterSpacing: "inherit",
-                          animationDelay: `${item.delayMs}ms`,
-                        }}
+                {word.chars.map((item, chIdx) => {
+                  const clipId = `stf-${uid}-${lineIdx}-${wordIdx}-${chIdx}`;
+                  const inheritedFont: CSSProperties = {
+                    fontFamily: "inherit",
+                    fontSize: "inherit",
+                    fontWeight: "inherit",
+                    letterSpacing: "inherit",
+                  };
+                  return (
+                    <span key={`ch-${lineIdx}-${wordIdx}-${chIdx}`} className="relative inline-block align-baseline">
+                      {/* 透明原生字符：保留精确字宽、行高、响应式折行与选中复制 */}
+                      <span className="select-text text-transparent">{item.char}</span>
+                      <svg
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
                       >
-                        {item.char}
-                      </text>
-                    </svg>
-                  </span>
-                ))}
+                        <defs>
+                          <clipPath id={clipId}>
+                            <text x="0" y="52%" dominantBaseline="central" style={inheritedFont}>
+                              {item.char}
+                            </text>
+                          </clipPath>
+                        </defs>
+                        {/* 内裁切发丝轮廓层：零外扩膨胀，高清晰极细白线 */}
+                        <text
+                          x="0"
+                          y="52%"
+                          dominantBaseline="central"
+                          textRendering="geometricPrecision"
+                          clipPath={`url(#${clipId})`}
+                          className="sigma-stroke-layer"
+                          style={{
+                            ...inheritedFont,
+                            animationDelay: `${item.delayMs}ms`,
+                          }}
+                        >
+                          {item.char}
+                        </text>
+                        {/* 同坐标实心填充层：线框闭合后平滑充盈 */}
+                        <text
+                          x="0"
+                          y="52%"
+                          dominantBaseline="central"
+                          textRendering="geometricPrecision"
+                          className="sigma-fill-layer"
+                          style={{
+                            ...inheritedFont,
+                            animationDelay: `${item.delayMs}ms`,
+                          }}
+                        >
+                          {item.char}
+                        </text>
+                      </svg>
+                    </span>
+                  );
+                })}
               </span>
             ),
           )}

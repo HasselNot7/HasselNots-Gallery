@@ -454,52 +454,67 @@
   z-index: 120;
 }
 
-/* SIGMA 品牌片同款：高清晰极细矢量线框连锁勾勒 → 实心字标显影（Stroke-to-Fill） */
-@keyframes sigmaStrokeToFill {
+/* SIGMA 品牌片同款：内裁切极细发丝矢量线框连锁勾勒 → 实心字标显影（Stroke-to-Fill） */
+@keyframes sigmaStrokeDraw {
   0% {
     stroke-dashoffset: 380;
-    stroke-opacity: 0;
-    fill-opacity: 0;
+    opacity: 0;
   }
   6% {
-    stroke-opacity: 0.92;
+    opacity: 0.92;
   }
   64% {
     stroke-dashoffset: 0;
-    stroke-opacity: 0.95;
-    fill-opacity: 0;
+    opacity: 0.95;
   }
-  74% {
+  76% {
     stroke-dashoffset: 0;
-    stroke-opacity: 0.88;
-    fill-opacity: 0.1;
+    opacity: 0.78;
   }
   100% {
     stroke-dashoffset: 0;
-    stroke-opacity: 0;
-    fill-opacity: 1;
+    opacity: 0;
   }
 }
 
-.sigma-stroke-fill-text {
-  fill: currentColor;
+@keyframes sigmaFillReveal {
+  0%,
+  66% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.sigma-stroke-layer {
+  fill: none;
   stroke: currentColor;
-  stroke-width: 0.3px;
+  /* 经字形 clipPath 内裁切掉外侧 50%，实际有效线宽仅约 0.45px，保持高清晰且零外扩发胖 */
+  stroke-width: 0.9px;
   stroke-linecap: butt;
   stroke-linejoin: miter;
   stroke-dasharray: 380;
   stroke-dashoffset: 380;
-  fill-opacity: 0;
-  stroke-opacity: 0;
-  animation: sigmaStrokeToFill 3.4s cubic-bezier(0.25, 0.1, 0.25, 1) both;
+  opacity: 0;
+  animation: sigmaStrokeDraw 3.4s cubic-bezier(0.25, 0.1, 0.25, 1) both;
+}
+
+.sigma-fill-layer {
+  fill: currentColor;
+  stroke: none;
+  opacity: 0;
+  animation: sigmaFillReveal 3.4s cubic-bezier(0.25, 0.1, 0.25, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sigma-stroke-fill-text {
+  .sigma-stroke-layer {
     animation: none;
-    stroke-dashoffset: 0;
-    stroke-opacity: 0;
-    fill-opacity: 1;
+    opacity: 0;
+  }
+  .sigma-fill-layer {
+    animation: none;
+    opacity: 1;
   }
 }
 

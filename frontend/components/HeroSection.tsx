@@ -251,7 +251,7 @@ export default function HeroSection({
             <StrokeToFillTitle
               text={heroTitle}
               uppercase
-              className="text-[28px] leading-[1.12] tracking-[0.01em] sm:text-5xl lg:text-[54px]"
+              className="text-[30px] leading-[1.1] tracking-[0.02em] sm:text-5xl lg:text-[58px] xl:text-[62px]"
               style={{ fontFamily: "var(--font-display)", fontWeight: 400 }}
             />
 
