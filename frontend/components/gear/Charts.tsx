@@ -25,9 +25,91 @@ function useMounted(): boolean {
   return mounted;
 }
 
+/** 极坐标转笛卡尔（0 弧度在正上方 12 点钟，顺时针递增） */
+function polarPoint(cx: number, cy: number, r: number, angleRad: number): [number, number] {
+  const a = angleRad - Math.PI / 2;
+  return [Number((cx + r * Math.cos(a)).toFixed(2)), Number((cy + r * Math.sin(a)).toFixed(2))];
+}
+
+/**
+ * 精确几何圆角环形扇区路径（与 ECharts borderRadius / D3 cornerRadius 同款解析相切圆角）：
+ * - 常规扇区两端呈完整圆润胶囊端头（圆角半径 = 环厚 / 2）
+ * - 极窄扇区（如仅 1–2 张照片的小品牌）自动按内弧弦长收敛圆角，绝不越界重叠邻区
+ */
+function roundedDonutArcPath(
+  cx: number,
+  cy: number,
+  innerR: number,
+  outerR: number,
+  startAngle: number,
+  endAngle: number,
+  maxCornerRadius: number,
+): string {
+  const span = endAngle - startAngle;
+  if (span >= Math.PI * 1.999) {
+    // 单一品牌占 100% 时绘制完整闭合圆环
+    return [
+      `M ${cx} ${cy - outerR}`,
+      `A ${outerR} ${outerR} 0 1 1 ${cx} ${cy + outerR}`,
+      `A ${outerR} ${outerR} 0 1 1 ${cx} ${cy - outerR}`,
+      `M ${cx} ${cy - innerR}`,
+      `A ${innerR} ${innerR} 0 1 0 ${cx} ${cy + innerR}`,
+      `A ${innerR} ${innerR} 0 1 0 ${cx} ${cy - innerR}`,
+      "Z",
+    ].join(" ");
+  }
+
+  const thickness = outerR - innerR;
+  const sHalf = Math.min(span * 0.46, Math.PI / 2 - 0.01);
+  const sinH = Math.sin(sHalf);
+  const crFromSpan = sinH < 0.99 ? (innerR * sinH) / Math.max(1e-6, 1 - sinH) : maxCornerRadius;
+  const cr = Math.max(0, Math.min(maxCornerRadius, thickness * 0.495, crFromSpan));
+
+  if (cr < 0.25) {
+    const [ox0, oy0] = polarPoint(cx, cy, outerR, startAngle);
+    const [ox1, oy1] = polarPoint(cx, cy, outerR, endAngle);
+    const [ix1, iy1] = polarPoint(cx, cy, innerR, endAngle);
+    const [ix0, iy0] = polarPoint(cx, cy, innerR, startAngle);
+    const large = span > Math.PI ? 1 : 0;
+    return `M ${ox0} ${oy0} A ${outerR} ${outerR} 0 ${large} 1 ${ox1} ${oy1} L ${ix1} ${iy1} A ${innerR} ${innerR} 0 ${large} 0 ${ix0} ${iy0} Z`;
+  }
+
+  const rOutC = outerR - cr;
+  const rInC = innerR + cr;
+  const dOut = Math.asin(Math.min(0.999, cr / rOutC));
+  const dIn = Math.asin(Math.min(0.999, cr / rInC));
+  const rTanOut = rOutC * Math.cos(dOut);
+  const rTanIn = rInC * Math.cos(dIn);
+
+  const [pStartRadOutX, pStartRadOutY] = polarPoint(cx, cy, rTanOut, startAngle);
+  const [pOuterStartX, pOuterStartY] = polarPoint(cx, cy, outerR, startAngle + dOut);
+  const [pOuterEndX, pOuterEndY] = polarPoint(cx, cy, outerR, endAngle - dOut);
+  const [pEndRadOutX, pEndRadOutY] = polarPoint(cx, cy, rTanOut, endAngle);
+  const [pEndRadInX, pEndRadInY] = polarPoint(cx, cy, rTanIn, endAngle);
+  const [pInnerEndX, pInnerEndY] = polarPoint(cx, cy, innerR, endAngle - dIn);
+  const [pInnerStartX, pInnerStartY] = polarPoint(cx, cy, innerR, startAngle + dIn);
+  const [pStartRadInX, pStartRadInY] = polarPoint(cx, cy, rTanIn, startAngle);
+
+  const largeOuter = endAngle - startAngle - 2 * dOut > Math.PI ? 1 : 0;
+  const largeInner = endAngle - startAngle - 2 * dIn > Math.PI ? 1 : 0;
+  const crStr = cr.toFixed(2);
+
+  return [
+    `M ${pStartRadOutX} ${pStartRadOutY}`,
+    `A ${crStr} ${crStr} 0 0 1 ${pOuterStartX} ${pOuterStartY}`,
+    `A ${outerR} ${outerR} 0 ${largeOuter} 1 ${pOuterEndX} ${pOuterEndY}`,
+    `A ${crStr} ${crStr} 0 0 1 ${pEndRadOutX} ${pEndRadOutY}`,
+    `L ${pEndRadInX} ${pEndRadInY}`,
+    `A ${crStr} ${crStr} 0 0 1 ${pInnerEndX} ${pInnerEndY}`,
+    `A ${innerR} ${innerR} 0 ${largeInner} 0 ${pInnerStartX} ${pInnerStartY}`,
+    `A ${crStr} ${crStr} 0 0 1 ${pStartRadInX} ${pStartRadInY}`,
+    "Z",
+  ].join(" ");
+}
+
 /**
  * 光学镜头光圈环风格的交互式环形图：
- * 外圈带 36 格精密分度刻度，悬停任意扇区或图例行时联动高亮并切换中心读数。
+ * 外圈带 36 格精密分度刻度，每段圆环两端带解析相切圆角，悬停任意扇区或图例行时联动高亮并切换中心读数。
  */
 export function DonutChart({ data, unit = "张" }: { data: EquipmentStat[]; unit?: string }) {
   const entries = data.filter((d) => d.count > 0);
@@ -41,22 +123,26 @@ export function DonutChart({ data, unit = "张" }: { data: EquipmentStat[]; unit
   const cy = size / 2;
   const thickness = 16;
   const radius = 68;
+  const innerR = radius - thickness / 2;
+  const outerR = radius + thickness / 2;
   const tickOuter = 88;
-  const circumference = 2 * Math.PI * radius;
+  const basePadRad = entries.length > 1 ? 3.4 / radius : 0;
 
   const segments = entries.map((d, i) => {
-    const before = entries.slice(0, i).reduce((sum, x) => sum + x.count, 0) / total;
+    const beforeFrac = entries.slice(0, i).reduce((sum, x) => sum + x.count, 0) / total;
     const frac = d.count / total;
-    const gapPx = entries.length > 1 ? 3 : 0;
-    const dash = Math.max(frac * circumference - gapPx, 1);
+    const rawStart = beforeFrac * Math.PI * 2;
+    const rawSpan = frac * Math.PI * 2;
+    const effPad = entries.length > 1 ? Math.min(basePadRad, rawSpan * 0.34) : 0;
+    const startAngle = rawStart + effPad / 2;
+    const endAngle = rawStart + rawSpan - effPad / 2;
     return {
       index: i,
       key: d.name,
       count: d.count,
       pct: Math.round((d.count / total) * 100),
-      dash,
-      gap: circumference - dash,
-      offset: -before * circumference,
+      path: roundedDonutArcPath(cx, cy, innerR, outerR, startAngle, endAngle, thickness / 2),
+      activePath: roundedDonutArcPath(cx, cy, innerR - 1, outerR + 2, startAngle, endAngle, (thickness + 3) / 2),
       color: tone(i, entries.length),
     };
   });
@@ -118,25 +204,26 @@ export function DonutChart({ data, unit = "张" }: { data: EquipmentStat[]; unit
             className="text-primary/[0.04]"
           />
 
-          {/* 数据扇区 */}
-          <g transform={`rotate(-90 ${cx} ${cy})`}>
+          {/* 圆角端头数据扇区 */}
+          <g
+            style={{
+              transformOrigin: `${cx}px ${cy}px`,
+              transform: mounted ? "scale(1) rotate(0deg)" : "scale(0.92) rotate(-14deg)",
+              opacity: mounted ? 1 : 0,
+              transition: "transform 650ms cubic-bezier(0.22, 1, 0.36, 1), opacity 500ms ease-out",
+            }}
+          >
             {segments.map((s) => {
               const isFocused = activeIdx === s.index;
               const dimmed = activeIdx !== null && !isFocused;
               return (
-                <circle
+                <path
                   key={s.key}
-                  cx={cx}
-                  cy={cy}
-                  r={radius}
-                  fill="none"
-                  stroke={isFocused ? EMBER : s.color}
-                  strokeWidth={isFocused ? thickness + 3 : thickness}
-                  strokeDasharray={`${mounted ? s.dash : 0} ${s.gap}`}
-                  strokeDashoffset={s.offset}
+                  d={isFocused ? s.activePath : s.path}
+                  fill={isFocused ? EMBER : s.color}
+                  fillRule="evenodd"
                   opacity={dimmed ? 0.28 : 1}
                   className="cursor-pointer transition-all duration-300 ease-out"
-                  style={{ transitionProperty: "stroke-dasharray, stroke-width, opacity, stroke" }}
                   onMouseEnter={() => setActiveIdx(s.index)}
                   onMouseLeave={() => setActiveIdx(null)}
                   onClick={() => setActiveIdx((cur) => (cur === s.index ? null : s.index))}
