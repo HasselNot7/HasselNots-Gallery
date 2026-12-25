@@ -528,15 +528,18 @@ export function solveOpticalLayout(
   const stopMaxSd = surfaces[stopIdx].sd;
   const stopOpenSd = stopMaxSd * stopScale;
 
-  // 计算整体视口比例：左侧留入射光束区，右侧留像面与标尺文字区
+  // 计算整体视口比例：左侧留入射光束区，右侧留像面与标尺文字区，并在画布内水平居中
   const leadMm = Math.max(12, ttl * 0.14);
   const maxGlassSd = Math.max(...surfaces.map((s) => s.sd), preset.imageHalfHeight * 0.85);
   const maxHousingSd = maxGlassSd * 1.16;
 
-  const usableW = width - 118; // 右侧留 96px 给 IMAGE PLANE 标注，左侧留 22px
+  const rightLabelPad = 76; // IMAGE PLANE 标注区宽度
+  const usableW = width - rightLabelPad - 36;
   const usableH = height - 74; // 上下留标尺链与 IRIS 标注
   const scale = Math.min(usableW / (ttl + leadMm), usableH / (maxHousingSd * 2));
-  const offsetX = 24 + leadMm * scale;
+  const drawnW = (leadMm + ttl) * scale + rightLabelPad;
+  const leftMargin = Math.max(18, (width - drawnW) / 2);
+  const offsetX = leftMargin + leadMm * scale;
   const centerY = height * 0.485;
 
   const toX = (zMm: number) => Number((offsetX + zMm * scale).toFixed(2));

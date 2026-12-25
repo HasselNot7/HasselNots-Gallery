@@ -91,10 +91,12 @@ export default function EquipmentStatsView({
   stats,
   showOpticalBench = true,
   opticalBenchPreset = "art-35-14",
+  opticalBenchMultifield = true,
 }: {
   stats: EquipmentStats;
   showOpticalBench?: boolean;
   opticalBenchPreset?: string;
+  opticalBenchMultifield?: boolean;
 }) {
   const cameras = stats.gear.filter((g) => g.kind === "camera");
   const lenses = stats.gear.filter((g) => g.kind === "lens");
@@ -154,7 +156,10 @@ export default function EquipmentStatsView({
           >
             <div className="grid grid-cols-1 items-center gap-6 px-4 py-5 md:gap-7 md:px-7 md:py-6 lg:grid-cols-12">
               <div className="lg:col-span-5">
-                <OpticalBench defaultPresetId={opticalBenchPreset} />
+                <OpticalBench
+                  defaultPresetId={opticalBenchPreset}
+                  showOffAxis={opticalBenchMultifield}
+                />
               </div>
               <div
                 className="lg:col-span-7 flex overflow-x-auto snap-x snap-mandatory gap-4 pb-1 sm:grid sm:grid-cols-3 sm:gap-5 sm:overflow-visible sm:pb-0 items-center lg:border-l lg:border-border-subtle/70 lg:pl-6"

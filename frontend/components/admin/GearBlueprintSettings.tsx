@@ -58,6 +58,7 @@ export default function GearBlueprintSettings() {
       const payload = {
         show_optical_bench: settings.show_optical_bench,
         optical_bench_default_preset: settings.optical_bench_default_preset,
+        optical_bench_multifield: settings.optical_bench_multifield,
         show_photo_lens_blueprint: settings.show_photo_lens_blueprint,
         home_equipment_blueprint: settings.home_equipment_blueprint,
         home_equipment_blueprint_brand: settings.home_equipment_blueprint_brand,
@@ -95,6 +96,7 @@ export default function GearBlueprintSettings() {
   }
 
   const showBench = settings.show_optical_bench !== "false";
+  const showMultifield = settings.optical_bench_multifield !== "false";
   const showPhotoBp = settings.show_photo_lens_blueprint !== "false";
   const benchPreset = getOpticalPreset(settings.optical_bench_default_preset);
   const eqId = normalizeEquipmentBlueprintId(settings.home_equipment_blueprint);
@@ -124,6 +126,7 @@ export default function GearBlueprintSettings() {
               patch({
                 show_optical_bench: DEFAULT_SETTINGS.show_optical_bench,
                 optical_bench_default_preset: DEFAULT_SETTINGS.optical_bench_default_preset,
+                optical_bench_multifield: DEFAULT_SETTINGS.optical_bench_multifield,
                 show_photo_lens_blueprint: DEFAULT_SETTINGS.show_photo_lens_blueprint,
               })
             }
@@ -170,7 +173,18 @@ export default function GearBlueprintSettings() {
           <div className="space-y-3 rounded-xl border border-border-subtle bg-[#f8f7f3] p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-medium text-primary">光具座默认光学架构</span>
-              <span className="font-mono text-[11px] text-outline">{benchPreset.subtitle}</span>
+              <div className="flex items-center gap-3">
+                <span className="text-xs text-outline">多视场光路</span>
+                <Switch
+                  isSelected={showMultifield}
+                  onChange={(checked) => patch({ optical_bench_multifield: checked ? "true" : "false" })}
+                  aria-label="多视场离轴光路"
+                >
+                  <Switch.Control>
+                    <Switch.Thumb />
+                  </Switch.Control>
+                </Switch>
+              </div>
             </div>
 
             <div className="flex flex-wrap gap-1.5">
@@ -196,7 +210,7 @@ export default function GearBlueprintSettings() {
             <div className="overflow-hidden rounded-xl border border-border-subtle/70 bg-white/80 px-2 py-2">
               <OpticalSectionBlueprint
                 presetId={benchPreset.id}
-                showOffAxis
+                showOffAxis={showMultifield}
                 accentRays
                 className="mx-auto h-auto w-full max-w-[560px] text-primary/78"
               />

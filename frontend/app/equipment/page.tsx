@@ -20,6 +20,7 @@ export default async function EquipmentPage() {
   };
   let showOpticalBench = true;
   let opticalBenchPreset = "art-35-14";
+  let opticalBenchMultifield = true;
 
   try {
     const [fetchedStats, settings] = await Promise.all([
@@ -30,6 +31,7 @@ export default async function EquipmentPage() {
     if (settings) {
       showOpticalBench = isOn(settings.show_optical_bench);
       opticalBenchPreset = settings.optical_bench_default_preset || "art-35-14";
+      opticalBenchMultifield = isOn(settings.optical_bench_multifield);
     }
   } catch {
     /* backend unavailable */
@@ -50,6 +52,7 @@ export default async function EquipmentPage() {
             stats={stats}
             showOpticalBench={showOpticalBench}
             opticalBenchPreset={opticalBenchPreset}
+            opticalBenchMultifield={opticalBenchMultifield}
           />
         ) : (
           <div className="flex flex-col items-center justify-center py-24 text-center">

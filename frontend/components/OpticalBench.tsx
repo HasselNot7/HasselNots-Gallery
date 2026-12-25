@@ -11,14 +11,15 @@ import { OPTICAL_PRESETS, getOpticalPreset, solveOpticalLayout } from "@/lib/opt
  */
 export default function OpticalBench({
   defaultPresetId,
+  showOffAxis = true,
   className = "",
 }: {
   defaultPresetId?: string;
+  showOffAxis?: boolean;
   className?: string;
 }) {
   const [presetId, setPresetId] = useState<string>(() => getOpticalPreset(defaultPresetId).id);
   const [fStopIndex, setFStopIndex] = useState<number>(0);
-  const [showOffAxis, setShowOffAxis] = useState<boolean>(true);
 
   const preset = getOpticalPreset(presetId);
   const activeFNumber = preset.fStops[Math.min(fStopIndex, preset.fStops.length - 1)] ?? preset.minFNumber;
@@ -39,8 +40,8 @@ export default function OpticalBench({
 
   return (
     <div className={`flex flex-col gap-3 ${className}`}>
-      {/* 顶栏：镜头结构切换胶囊 + 多视场光路开关 */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* 顶栏：镜头结构切换胶囊 */}
+      <div className="flex items-center justify-center sm:justify-start">
         <div
           role="tablist"
           aria-label="切换光学结构"
@@ -72,23 +73,6 @@ export default function OpticalBench({
             );
           })}
         </div>
-
-        <button
-          type="button"
-          onClick={() => setShowOffAxis((v) => !v)}
-          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-mono tracking-[0.06em] transition-colors cursor-pointer ${
-            showOffAxis
-              ? "border-[#d3542e]/35 bg-[#d3542e]/[0.07] text-[#b33c1b]"
-              : "border-border-subtle bg-surface/80 text-on-surface-variant hover:text-primary"
-          }`}
-          title="切换离轴斜光线追迹"
-        >
-          <span
-            className="h-1.5 w-1.5 rounded-full"
-            style={{ backgroundColor: showOffAxis ? "#d3542e" : "currentColor", opacity: showOffAxis ? 1 : 0.35 }}
-          />
-          <span>{showOffAxis ? "多视场" : "轴上"}</span>
-        </button>
       </div>
 
       {/* 实时物理光学剖面图纸 */}

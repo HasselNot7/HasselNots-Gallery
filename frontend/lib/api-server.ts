@@ -346,6 +346,7 @@ export interface SiteSettings {
   home_blueprint_opacity: string;
   show_optical_bench: string;
   optical_bench_default_preset: string;
+  optical_bench_multifield: string;
   show_photo_lens_blueprint: string;
   social_github: string;
   social_instagram: string;
@@ -408,6 +409,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   home_blueprint_opacity: "0.16",
   show_optical_bench: "true",
   optical_bench_default_preset: "art-35-14",
+  optical_bench_multifield: "true",
   show_photo_lens_blueprint: "true",
   social_github: "",
   social_instagram: "",
