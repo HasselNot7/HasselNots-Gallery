@@ -14,6 +14,8 @@ import {
   NikonZSRingBlueprint,
   NiSiAthenaCineBlueprint,
   SgImagePancakeBlueprint,
+  Sigma2870ContempBlueprint,
+  Sigma85ArtBlueprint,
   SigmaArtPrimeBlueprint,
   SigmaArtZoomBlueprint,
   SigmaISeriesBlueprint,
@@ -60,7 +62,9 @@ export type EquipmentBlueprintId =
   | "nisi_athena"
   | "sigma_iseries"
   | "sigma_art_prime"
+  | "sigma_85_art"
   | "sigma_art_zoom"
+  | "sigma_2870_c"
   | "sigma_telephoto"
   | "sony_gm_tele"
   | "sony_black_tele"
@@ -127,9 +131,11 @@ export const EQUIPMENT_BLUEPRINT_CATALOG: EquipmentBlueprintMeta[] = [
   // 电影与摄影镜头
   { id: "cine_dzofilm", category: "lens", name: "东正电影镜头", subtitle: "DZOFILM 完整尺寸链", engraving: { brand: true, focal: true, aperture: true } },
   { id: "nisi_athena", category: "lens", name: "NiSi Athena", subtitle: "电影定焦 + 后插滤镜", engraving: { focal: true, aperture: true } },
-  { id: "sigma_iseries", category: "lens", name: "适马 I-Series", subtitle: "全金属滚花定焦", engraving: { focal: true, aperture: true } },
-  { id: "sigma_art_prime", category: "lens", name: "适马 Art 定焦", subtitle: "大光圈定焦工程图", engraving: { focal: true, aperture: true } },
-  { id: "sigma_art_zoom", category: "lens", name: "适马 Art 变焦", subtitle: "大三元 / 17-40 变焦", engraving: { focal: true, aperture: true } },
+  { id: "sigma_iseries", category: "lens", name: "适马 I-Series", subtitle: "35/50mm F2 全金属定焦", engraving: { focal: true, aperture: true } },
+  { id: "sigma_art_prime", category: "lens", name: "适马 35 Art II", subtitle: "35mm F1.4 DG II 莲花罩", engraving: { focal: true, aperture: true } },
+  { id: "sigma_85_art", category: "lens", name: "适马 85 Art", subtitle: "85mm F1.4 直筒大遮光罩", engraving: { focal: true, aperture: true } },
+  { id: "sigma_art_zoom", category: "lens", name: "适马 24-70 Art II", subtitle: "大三元 / 17-40 变焦", engraving: { focal: true, aperture: true } },
+  { id: "sigma_2870_c", category: "lens", name: "适马 28-70 C", subtitle: "轻量化 F2.8 无光圈环", engraving: { focal: true, aperture: true } },
   { id: "sigma_telephoto", category: "lens", name: "适马长焦变焦", subtitle: "Sports 望远三脚架环", engraving: { focal: true, aperture: true } },
   { id: "sony_gm_tele", category: "lens", name: "索尼 GM 白炮", subtitle: "100-400 GM 悬臂脚座", engraving: { focal: true, aperture: true } },
   { id: "sony_black_tele", category: "lens", name: "索尼黑筒长焦", subtitle: "100-400 F5.6-8 OSS", engraving: { focal: true, aperture: true } },
@@ -305,8 +311,12 @@ export function EquipmentCardBlueprint({
       return <div style={opacityStyle} className={`${baseWrapper} ${tallLensPos}`}><SigmaISeriesBlueprint focal={focalMm} aperture={cleanAperture} showDimensions className="h-full w-auto" /></div>;
     case "sigma_art_prime":
       return <div style={opacityStyle} className={`${baseWrapper} ${tallLensPos}`}><SigmaArtPrimeBlueprint focal={focalMm} aperture={cleanAperture} showDimensions className="h-full w-auto" /></div>;
+    case "sigma_85_art":
+      return <div style={opacityStyle} className={`${baseWrapper} ${tallLensPos}`}><Sigma85ArtBlueprint focal={focalMm} aperture={cleanAperture} showDimensions className="h-full w-auto" /></div>;
     case "sigma_art_zoom":
       return <div style={opacityStyle} className={`${baseWrapper} ${tallLensPos}`}><SigmaArtZoomBlueprint focal={focalMm} aperture={cleanAperture} showDimensions className="h-full w-auto" /></div>;
+    case "sigma_2870_c":
+      return <div style={opacityStyle} className={`${baseWrapper} ${tallLensPos}`}><Sigma2870ContempBlueprint focal={focalMm} aperture={cleanAperture} showDimensions className="h-full w-auto" /></div>;
     case "sigma_telephoto":
       return <div style={opacityStyle} className={`${baseWrapper} ${tallLensPos}`}><SigmaTelephotoZoomBlueprint focal={focalMm} aperture={cleanAperture} showDimensions className="h-full w-auto" /></div>;
     case "sony_gm_tele":

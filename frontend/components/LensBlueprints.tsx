@@ -2736,8 +2736,239 @@ export function TamronDiIIIBlueprint({
 }
 
 /**
+ * 20. Sigma 85mm F1.4 DG DN | Art 专属工程蓝图（1:1 复刻 sigma 85 1.4.png）
+ * 标志性高筒直口大遮光罩（带中段细防滑纹 + 收腰底座）、宽幅对焦环、大幅收窄的下筒身、
+ * 侧置 AF/MF 开关 + 圆形 A 标、85mm 1:1.4 DG DN ø77 铭文与底部滚花光圈环（A 16..1.4）。
+ */
+export function Sigma85ArtBlueprint({
+  focal = "85mm",
+  aperture = "1:1.4",
+  filterSize = "ø77",
+  showDimensions = false,
+  className = "",
+}: {
+  focal?: string;
+  aperture?: string;
+  filterSize?: string;
+  showDimensions?: boolean;
+  className?: string;
+}) {
+  const uid = useId();
+  const arrId = `sg85-${uid}`;
+  const cx = 148;
+  const hoodBandRibs = cylindricalRibs(cx, 74, 41, 0.48);
+  const focusRibs = cylindricalRibs(cx, 61, 35, 0.475);
+  const apRibs = cylindricalRibs(cx, 53, 27, 0.46);
+
+  return (
+    <svg
+      viewBox={showDimensions ? "0 0 314 396" : "58 26 180 348"}
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-hidden="true"
+    >
+      <defs>
+        <CadArrowDef id={arrId} />
+      </defs>
+
+      {showDimensions && (
+        <g stroke="currentColor" strokeWidth="0.55" opacity="0.68">
+          <line x1="72" y1="16" x2="72" y2="42" />
+          <line x1="224" y1="16" x2="224" y2="42" />
+          <line x1="73.5" y1="22" x2="222.5" y2="22" markerStart={`url(#${arrId})`} markerEnd={`url(#${arrId})`} />
+          <text x={cx} y="17.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" fontFamily={CAD_MONO}>
+            ø82.8 · {filterSize}
+          </text>
+        </g>
+      )}
+
+      <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
+        {/* 标志性直筒高大圆形遮光罩（微弧顶口 + 中段细防滑滚花带 + 锥收底座） */}
+        <path
+          d="M 72 42 Q 148 39, 224 42 V 116 L 217 152 H 79 L 72 116 Z"
+          strokeWidth="1.35"
+        />
+        {/* 遮光罩中段细防滑纹带 */}
+        <line x1="72" y1="100" x2="224" y2="100" strokeWidth="0.65" opacity="0.72" />
+        <line x1="72" y1="116" x2="224" y2="116" strokeWidth="0.75" opacity="0.78" />
+        <g strokeWidth="0.46" opacity="0.76">
+          {hoodBandRibs.map((x, i) => (
+            <line key={`hb-${i}`} x1={x} y1="101.5" x2={x} y2="114.5" />
+          ))}
+        </g>
+        {/* 遮光罩底部白色对位短线 */}
+        <line x1={cx - 4} y1="143" x2={cx + 4} y2="143" strokeWidth="1.25" />
+
+        {/* 粗壮直纹对焦橡胶大环 */}
+        <rect x="85" y="152" width="126" height="58" strokeWidth="1.25" />
+        <g strokeWidth="0.58" opacity="0.86">
+          {focusRibs.map((x, i) => (
+            <line key={`f-${i}`} x1={x} y1="155" x2={x} y2="207" />
+          ))}
+        </g>
+
+        {/* 标志性明显收窄的下筒身 + AF/MF 开关 + 圆形 A 标 + 铭文 */}
+        <path d="M 85 210 L 92 222 H 204 L 211 210" strokeWidth="1.2" />
+        <rect x="92" y="222" width="112" height="46" strokeWidth="1.25" />
+        {/* 左侧凸出 AF/MF 开关盒 */}
+        <path d="M 92 230 H 87.5 V 256 H 92" strokeWidth="1.05" />
+        <rect x="89" y="236" width="5" height="8" rx="1" strokeWidth="0.7" />
+        {/* 圆形 A Art 徽标 */}
+        <circle cx="113" cy="245" r="5.5" strokeWidth="0.95" />
+        <text x="113" y="247.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="6.6" fontWeight="600" fontFamily={CAD_MONO}>
+          A
+        </text>
+        {/* 85mm 1:1.4 DG DN ø77 & SIGMA */}
+        <text x="150" y="261" textAnchor="middle" fill="currentColor" stroke="none" fontSize="6.2" letterSpacing="0.04em" fontFamily={CAD_MONO}>
+          {focal} {aperture} DG DN {filterSize}
+        </text>
+        <text x="197" y="261" textAnchor="end" fill="currentColor" stroke="none" fontSize="5.8" fontWeight="600" letterSpacing="0.08em" fontFamily={CAD_MONO}>
+          SIGMA
+        </text>
+
+        {/* 底部滚花光圈环（左侧滚花、右侧 A 16 11 8 5.6 4 2.8 2 1.4） */}
+        <rect x="92" y="268" width="112" height="26" strokeWidth="1.2" />
+        <line x1={cx} y1="264" x2={cx} y2="271" strokeWidth="1.1" />
+        <g strokeWidth="0.52" opacity="0.82">
+          {apRibs.filter((x) => x < 138).map((x, i) => (
+            <line key={`a-${i}`} x1={x} y1="271" x2={x} y2="291" />
+          ))}
+        </g>
+        <g fill="currentColor" stroke="none" fontSize="5.4" fontFamily={CAD_MONO} textAnchor="middle">
+          <text x="148" y="283">A</text>
+          <text x="160" y="283">16</text>
+          <text x="171" y="283">11</text>
+          <text x="180" y="283">8</text>
+          <text x="189" y="283">5.6</text>
+          <text x="198" y="283">1.4</text>
+        </g>
+        <line x1="158" y1="272" x2="201" y2="272" strokeWidth="0.45" strokeDasharray="2 2" opacity="0.7" />
+
+        {/* 亮黑斜收尾筒 + 不锈钢卡口 */}
+        <path d="M 92 294 L 101 312 V 344 H 195 V 312 L 204 294" strokeWidth="1.25" />
+        <VerticalMountBase cx={cx} y={344} width={88} />
+      </g>
+    </svg>
+  );
+}
+
+/**
+ * 21. Sigma 28-70mm F2.8 DG DN | Contemporary 专属工程蓝图（1:1 复刻 sigma 28-70.png）
+ * 标志性紧凑莲花遮光罩 + 上窄对焦环 + 中段光洁筒身（C 徽标 + 28-70mm 1:2.8 + 28 35 50 70 焦段刻度）
+ * + 下宽变焦橡胶环（无光圈环、无 AFL 键，极简轻量化 Contemporary 轮廓）。
+ */
+export function Sigma2870ContempBlueprint({
+  focal = "28-70mm",
+  aperture = "1:2.8",
+  filterSize = "ø67",
+  showDimensions = false,
+  className = "",
+}: {
+  focal?: string;
+  aperture?: string;
+  filterSize?: string;
+  showDimensions?: boolean;
+  className?: string;
+}) {
+  const uid = useId();
+  const arrId = `sg2870-${uid}`;
+  const cx = 148;
+  const hoodCollarRibs = cylindricalRibs(cx, 72, 39, 0.48);
+  const focusRibs = cylindricalRibs(cx, 60, 33, 0.475);
+  const zoomRibs = cylindricalRibs(cx, 60, 33, 0.475);
+
+  return (
+    <svg
+      viewBox={showDimensions ? "0 0 314 398" : "58 24 180 352"}
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-hidden="true"
+    >
+      <defs>
+        <CadArrowDef id={arrId} />
+      </defs>
+
+      {showDimensions && (
+        <g stroke="currentColor" strokeWidth="0.55" opacity="0.68">
+          <line x1="74" y1="16" x2="74" y2="62" />
+          <line x1="222" y1="16" x2="222" y2="62" />
+          <line x1="75.5" y1="22" x2="220.5" y2="22" markerStart={`url(#${arrId})`} markerEnd={`url(#${arrId})`} />
+          <text x={cx} y="17.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.4" fontFamily={CAD_MONO}>
+            ø72.2 · {filterSize}
+          </text>
+        </g>
+      )}
+
+      <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
+        {/* 莲花遮光罩（中间宽花瓣 + 两侧深切口小耳 + 滚花底座） */}
+        <path
+          d="M 74 70 L 79 75 C 86 80, 91 75, 97 58 C 103 42, 111 36, 122 36 H 174 C 185 36, 193 42, 199 58 C 205 75, 210 80, 217 75 L 222 70 V 104 L 214 122 H 82 L 74 104 Z"
+          strokeWidth="1.35"
+        />
+        <line x1="74" y1="88" x2="222" y2="88" strokeWidth="0.65" opacity="0.72" />
+        <line x1="74" y1="98" x2="222" y2="98" strokeWidth="0.65" opacity="0.72" />
+        <g strokeWidth="0.46" opacity="0.74">
+          {hoodCollarRibs.map((x, i) => (
+            <line key={`hc-${i}`} x1={x} y1="89.5" x2={x} y2="96.5" />
+          ))}
+        </g>
+        {/* 双白对位短横 */}
+        <line x1={cx - 4} y1="112" x2={cx + 4} y2="112" strokeWidth="1.2" />
+        <path d="M 82 122 L 88 134 H 208 L 214 122" strokeWidth="1.1" />
+        <line x1={cx - 4} y1="128" x2={cx + 4} y2="128" strokeWidth="1.1" />
+
+        {/* 上段窄幅对焦橡胶环 */}
+        <rect x="86" y="138" width="124" height="32" strokeWidth="1.2" />
+        <g strokeWidth="0.56" opacity="0.84">
+          {focusRibs.map((x, i) => (
+            <line key={`f-${i}`} x1={x} y1="141" x2={x} y2="167" />
+          ))}
+        </g>
+
+        {/* 中段纯净筒身：C 徽标 + 28-70mm 1:2.8 DG DN ø67 + SIGMA + 28 35 50 70 刻线 */}
+        <rect x="87" y="170" width="122" height="58" strokeWidth="1.2" />
+        <line x1="87" y1="181" x2="209" y2="181" strokeWidth="0.5" opacity="0.5" />
+        <circle cx="105" cy="197" r="5.5" strokeWidth="0.95" />
+        <text x="105" y="199.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="6.6" fontWeight="600" fontFamily={CAD_MONO}>
+          C
+        </text>
+        <text x="149" y="206" textAnchor="middle" fill="currentColor" stroke="none" fontSize="6.0" letterSpacing="0.03em" fontFamily={CAD_MONO}>
+          {focal} {aperture} DG DN {filterSize}
+        </text>
+        <text x="200" y="206" textAnchor="end" fill="currentColor" stroke="none" fontSize="5.8" fontWeight="600" letterSpacing="0.08em" fontFamily={CAD_MONO}>
+          SIGMA
+        </text>
+        <line x1="87" y1="212" x2="209" y2="212" strokeWidth="0.5" opacity="0.55" />
+        <line x1="148" y1="209" x2="148" y2="213.5" strokeWidth="1.05" />
+        <g fill="currentColor" stroke="none" fontSize="6.4" fontFamily={CAD_MONO} textAnchor="middle">
+          <text x="148" y="223">28</text>
+          <text x="163" y="223">35</text>
+          <text x="183" y="223">50</text>
+          <text x="202" y="223">70</text>
+        </g>
+
+        {/* 下段宽幅变焦橡胶大环 */}
+        <rect x="86" y="228" width="124" height="54" strokeWidth="1.25" />
+        <g strokeWidth="0.58" opacity="0.86">
+          {zoomRibs.map((x, i) => (
+            <line key={`z-${i}`} x1={x} y1="231" x2={x} y2="279" />
+          ))}
+        </g>
+
+        {/* 光洁无光圈环尾筒 + 金属卡口 */}
+        <path d="M 88 282 V 310 L 94 322 V 346 H 202 V 322 L 208 310 V 282" strokeWidth="1.25" />
+        <line x1="88" y1="308" x2="208" y2="308" strokeWidth="0.5" opacity="0.55" />
+        <VerticalMountBase cx={cx} y={346} width={92} />
+      </g>
+    </svg>
+  );
+}
+
+/**
  * 智能镜头蓝图分发器（LensBlueprint）：
- * 按品牌、型号、焦段自动匹配最贴合的真实物理 CAD 蓝图，并把具体焦段/光圈/型号刻进线稿。
+ * 优先从镜头型号字符串解析真实焦段/最大光圈与品牌（避免照片详情页传入单张实拍焦段如 28mm 或 f/8 导致变焦头被误判为定焦）。
  */
 export function LensBlueprint({
   brand = "",
@@ -2761,12 +2992,46 @@ export function LensBlueprint({
   const f = focal.toLowerCase();
   const full = `${b} ${m} ${f}`;
 
-  const cleanFocal = focal.trim() || (m.match(/(\d+(?:-\d+)?)\s*mm/i)?.[1] ? `${m.match(/(\d+(?:-\d+)?)\s*mm/i)?.[1]}mm` : "35mm");
-  const cleanApRatio = aperture
-    ? aperture.replace(/^f/i, "1:").replace(/^t/i, "T")
-    : m.match(/f\/?(\d+(?:\.\d+)?)/i)?.[1]
-      ? `1:${m.match(/f\/?(\d+(?:\.\d+)?)/i)?.[1]}`
-      : "1:2";
+  // 优先从 model 提取镜头本身标称焦段（如 "28-70mm F2.8" -> "28-70mm"），避免实拍焦段 "28mm" 覆盖变焦区间
+  const modelFocalMatch =
+    m.match(/(\d+(?:\.\d+)?-\d+(?:\.\d+)?)\s*mm/i) ||
+    m.match(/(\d+(?:\.\d+)?)\s*mm/i) ||
+    m.match(/\b(\d{2,3})\/(\d+(?:\.\d+)?)/i);
+  const modelFocal = modelFocalMatch ? `${modelFocalMatch[1]}mm` : "";
+  const cleanFocal = modelFocal || focal.trim() || "35mm";
+  const isZoom = cleanFocal.includes("-") || /\b\d{2,3}-\d{2,3}\b/.test(m) || full.includes("zoom");
+
+  // 优先从 model 提取镜头标称最大光圈（避免实拍光圈 f/8 覆盖 F1.4 / F2.8）
+  const modelApMatch =
+    m.match(/\b(t\d+(?:\.\d+)?)/i) ||
+    m.match(/\bf\/?(\d+(?:\.\d+)?(?:-\d+(?:\.\d+)?)?)/i) ||
+    m.match(/\b1:(\d+(?:\.\d+)?(?:-\d+(?:\.\d+)?)?)/i) ||
+    m.match(/\b\d{2,3}\/(\d+(?:\.\d+)?)/i);
+  const rawMaxAp = modelApMatch ? modelApMatch[1] : aperture.trim();
+  const cleanApRatio = rawMaxAp
+    ? /^t/i.test(rawMaxAp)
+      ? rawMaxAp.toUpperCase()
+      : `1:${rawMaxAp.replace(/^[fF]\/?/, "").replace(/^1:/, "")}`
+    : "1:2";
+  const cleanApF = rawMaxAp
+    ? /^t/i.test(rawMaxAp)
+      ? rawMaxAp.toUpperCase()
+      : `F${rawMaxAp.replace(/^[fF]\/?/, "").replace(/^1:/, "")}`
+    : "F2";
+
+  const isSigma =
+    b.includes("sigma") ||
+    full.includes("dg dn") ||
+    full.includes("dg ii") ||
+    full.includes("dc | art") ||
+    full.includes("contemporary") ||
+    full.includes("sports");
+  const isSony =
+    b.includes("sony") ||
+    /\bfe\s+\d/.test(m) ||
+    /\be\s+pz\b/.test(m) ||
+    full.includes("oss") ||
+    /\bgm\b/.test(m);
 
   // 1. NiSi Athena 电影定焦
   if (full.includes("nisi") || full.includes("athena")) {
@@ -2774,7 +3039,7 @@ export function LensBlueprint({
     return (
       <NiSiAthenaCineBlueprint
         focal={`${fNum}mm`}
-        aperture={aperture && /^t/i.test(aperture) ? aperture : "T1.9"}
+        aperture={rawMaxAp && /^t/i.test(rawMaxAp) ? rawMaxAp.toUpperCase() : "T1.9"}
         showDimensions={showDimensions}
         className={className}
       />
@@ -2782,11 +3047,11 @@ export function LensBlueprint({
   }
 
   // 2. 东正 DZOFILM / 变形宽银幕电影头
-  if (full.includes("dzofilm") || full.includes("anamorphic") || full.includes("cine") || /\bt\d/.test(full)) {
+  if (full.includes("dzofilm") || full.includes("anamorphic") || full.includes("cine") || /\bt\d/.test(m)) {
     return (
       <CineLensBlueprint
         focal={cleanFocal.replace(/mm$/i, "")}
-        aperture={aperture || "T2.1"}
+        aperture={rawMaxAp && /^t/i.test(rawMaxAp) ? rawMaxAp.toUpperCase() : "T2.1"}
         label={brand || "DZOFILM"}
         showDimensions={showDimensions}
         variant={variant}
@@ -2796,11 +3061,11 @@ export function LensBlueprint({
   }
 
   // 3. Canon RF L 红圈镜头
-  if (b.includes("canon") || /\brf\s*\d/.test(full)) {
+  if (b.includes("canon") || /\brf\s*\d/.test(m)) {
     return (
       <CanonRFRedRingBlueprint
         focal={cleanFocal}
-        aperture={aperture || "F1.2L"}
+        aperture={cleanApF}
         showDimensions={showDimensions}
         className={className}
       />
@@ -2812,7 +3077,7 @@ export function LensBlueprint({
     return (
       <NikonZSRingBlueprint
         focal={cleanFocal}
-        aperture={aperture || "f/1.2 S"}
+        aperture={cleanApF}
         showDimensions={showDimensions}
         className={className}
       />
@@ -2824,7 +3089,7 @@ export function LensBlueprint({
     return (
       <ZeissOtusBlueprint
         focal={cleanFocal}
-        aperture={aperture.replace(/^[fF]\/?/, "") || "1.4"}
+        aperture={rawMaxAp.replace(/^[fF]\/?/, "") || "1.4"}
         showDimensions={showDimensions}
         className={className}
       />
@@ -2836,7 +3101,7 @@ export function LensBlueprint({
     return (
       <TamronDiIIIBlueprint
         focal={cleanFocal}
-        aperture={aperture || "F2.8"}
+        aperture={cleanApF}
         showDimensions={showDimensions}
         className={className}
       />
@@ -2844,11 +3109,11 @@ export function LensBlueprint({
   }
 
   // 7. Sony FE 100-400mm GM 白炮（或 70-200 GM）
-  if ((b.includes("sony") || full.includes("gm")) && (full.includes("100-400") || full.includes("70-200")) && full.includes("gm")) {
+  if (isSony && (m.includes("100-400") || m.includes("70-200")) && /\bgm\b/.test(m)) {
     return (
       <SonyGMTelephotoBlueprint
         focal={cleanFocal}
-        aperture={aperture || "F4.5-5.6"}
+        aperture={cleanApF}
         showDimensions={showDimensions}
         className={className}
       />
@@ -2856,11 +3121,11 @@ export function LensBlueprint({
   }
 
   // 8. Sony FE 100-400mm F5.6-8 黑筒望远变焦
-  if (b.includes("sony") && (full.includes("100-400") || full.includes("200-600") || full.includes("70-300"))) {
+  if (isSony && (m.includes("100-400") || m.includes("200-600") || m.includes("70-300"))) {
     return (
       <SonyBlackTelephotoBlueprint
         focal={cleanFocal}
-        aperture={aperture || "F5.6-8"}
+        aperture={cleanApF}
         showDimensions={showDimensions}
         className={className}
       />
@@ -2868,7 +3133,7 @@ export function LensBlueprint({
   }
 
   // 9. Sony Power Zoom G（E PZ 18-105mm F4 G 等）
-  if (full.includes("pz ") || full.includes("power zoom") || (b.includes("sony") && full.includes("18-105"))) {
+  if (m.includes("pz ") || m.includes("power zoom") || (isSony && m.includes("18-105"))) {
     return (
       <SonyPowerZoomBlueprint
         modelHint="E-mount"
@@ -2879,11 +3144,11 @@ export function LensBlueprint({
   }
 
   // 10. Minolta 经典胶片时代望远变焦（100-300 等）
-  if (b.includes("minolta") || full.includes("minolta")) {
+  if (b.includes("minolta") || m.includes("minolta")) {
     return (
       <MinoltaVintageZoomBlueprint
         focal={cleanFocal}
-        aperture={aperture.replace(/^[fF]\/?/, "") || "4.5-5.6"}
+        aperture={rawMaxAp.replace(/^[fF]\/?/, "") || "4.5-5.6"}
         showDimensions={showDimensions}
         className={className}
       />
@@ -2891,7 +3156,7 @@ export function LensBlueprint({
   }
 
   // 11. Fujifilm GF 中画幅变焦（GF 45-100mm F4 等）
-  if ((b.includes("fuji") || full.includes("gf")) && (full.includes("45-100") || (full.includes("gf") && cleanFocal.includes("-")))) {
+  if ((b.includes("fuji") || m.includes("gf")) && (m.includes("45-100") || (m.includes("gf") && isZoom))) {
     return (
       <FujinonGFZoomBlueprint
         focal={cleanFocal}
@@ -2903,7 +3168,7 @@ export function LensBlueprint({
   }
 
   // 12. Fujifilm GF 中画幅大光圈定焦（GF 80mm F1.7 等）
-  if (full.includes("gf80") || full.includes("gf 80") || (b.includes("fuji") && full.includes("gf"))) {
+  if (m.includes("gf80") || m.includes("gf 80") || (b.includes("fuji") && m.includes("gf"))) {
     return (
       <FujinonGFPrimeBlueprint
         focal={cleanFocal}
@@ -2914,8 +3179,8 @@ export function LensBlueprint({
     );
   }
 
-  // 13. Leica M 旁轴手动定焦（开源扩充）
-  if (b.includes("leica") || full.includes("summilux") || full.includes("summicron")) {
+  // 13. Leica M 旁轴手动定焦
+  if (b.includes("leica") || m.includes("summilux") || m.includes("summicron")) {
     return (
       <LeicaSummiluxMBlueprint
         focal={cleanFocal}
@@ -2926,8 +3191,8 @@ export function LensBlueprint({
     );
   }
 
-  // 14. 长焦大炮变焦（Sigma 70-200 Sports 等）
-  if (full.includes("70-200") || full.includes("100-400") || full.includes("sports")) {
+  // 14. Sigma 70-200mm F2.8 Sports 长焦大炮
+  if (m.includes("70-200") || m.includes("sports")) {
     return (
       <SigmaTelephotoZoomBlueprint
         focal={cleanFocal}
@@ -2940,9 +3205,35 @@ export function LensBlueprint({
     );
   }
 
-  // 15. Sigma I-Series Contemporary 定焦（35mm F2 / 50mm F2 / 24mm F2 / 65mm F2 等）
-  if (b.includes("sigma") && full.includes("contemporary") && !cleanFocal.includes("-")) {
-    const isCompact = full.includes("35") || full.includes("24") || full.includes("20") || full.includes("45");
+  // 15. Sigma 28-70mm F2.8 DG DN | Contemporary（专属轻量化无光圈环变焦蓝图）
+  if (m.includes("28-70")) {
+    return (
+      <Sigma2870ContempBlueprint
+        focal={cleanFocal}
+        aperture={cleanApRatio}
+        filterSize="ø67"
+        showDimensions={showDimensions}
+        className={className}
+      />
+    );
+  }
+
+  // 16. Sigma 85mm F1.4 DG DN | Art（专属直筒高大遮光罩 + 收腰筒身蓝图）
+  if (m.includes("85mm") || m.includes("85 ")) {
+    return (
+      <Sigma85ArtBlueprint
+        focal={cleanFocal}
+        aperture={cleanApRatio}
+        filterSize="ø77"
+        showDimensions={showDimensions}
+        className={className}
+      />
+    );
+  }
+
+  // 17. Sigma I-Series Contemporary 定焦（仅匹配非变焦的 35mm F2 / 50mm F2 / 24mm F2 / 65mm F2）
+  if (isSigma && m.includes("contemporary") && !isZoom) {
+    const isCompact = m.includes("35") || m.includes("24") || m.includes("20") || m.includes("45");
     return (
       <SigmaISeriesBlueprint
         focal={cleanFocal}
@@ -2955,12 +3246,12 @@ export function LensBlueprint({
     );
   }
 
-  // 16. SG-image 深光超薄金属饼干头（SG 25/1.8 XF 等）
+  // 18. SG-image 深光超薄金属饼干头（SG 25/1.8 XF 等）
   if (b.includes("sg-image") || m.includes("sg 25") || m.includes("sg-image")) {
     return (
       <SgImagePancakeBlueprint
         focal={cleanFocal}
-        aperture={aperture || "F1.8"}
+        aperture={cleanApF}
         brandText="SG-image"
         minFocus="0.3m-∞"
         showDimensions={showDimensions}
@@ -2969,23 +3260,23 @@ export function LensBlueprint({
     );
   }
 
-  // 17. 铭匠 TTArtisan 紧凑自动定焦（AF 35mm F1.8 II 等）
-  if (b.includes("ttartisan") || full.includes("ttartisan")) {
+  // 19. 铭匠 TTArtisan 紧凑自动定焦（AF 35mm F1.8 II 等）
+  if (b.includes("ttartisan") || m.includes("ttartisan")) {
     return (
       <TTArtisanCompactAFBlueprint
         focal={cleanFocal}
-        aperture={aperture || "1.8"}
+        aperture={rawMaxAp || "1.8"}
         showDimensions={showDimensions}
         className={className}
       />
     );
   }
 
-  // 18. Viltrox Pro 大光圈金属定焦（27/1.2 E、35/1.4 Pro FE）
-  if (b.includes("viltrox") || full.includes("viltrox")) {
+  // 20. Viltrox Pro 大光圈金属定焦（27/1.2 E、35/1.4 Pro FE）
+  if (b.includes("viltrox") || m.includes("viltrox")) {
     const focalNum = cleanFocal.replace(/mm$/i, "");
-    const apNum = aperture.replace(/^[ft]/i, "") || "1.2";
-    const mountTag = full.includes("fe") ? "FE" : full.includes("xf") || full.includes(" x") ? "X" : "E";
+    const apNum = rawMaxAp.replace(/^[ft]/i, "") || "1.2";
+    const mountTag = m.includes("fe") ? "FE" : m.includes("xf") || m.includes(" x") ? "X" : "E";
     return (
       <ViltroxProPrimeBlueprint
         modelCode={`AF ${focalNum}/${apNum} ${mountTag}`}
@@ -2998,16 +3289,14 @@ export function LensBlueprint({
     );
   }
 
-  // 19. 标准/广角变焦（Sigma 24-70 / 28-70 / 17-40 等带 - 的变焦镜头）
-  if (cleanFocal.includes("-") || full.includes("zoom")) {
-    const isContemp = full.includes("contemporary") || full.includes("28-70");
-    const filter = full.includes("24-70") ? "ø82" : full.includes("28-70") ? "ø67" : full.includes("17-40") ? "ø67" : "ø82";
-    const marks = full.includes("28-70")
-      ? ["28", "35", "50", "70"]
-      : full.includes("17-40")
-        ? ["17", "20", "24", "28", "35", "40"]
-        : ["24", "35", "50", "70"];
-    const suffix = full.includes("ii") ? "DG DN II" : full.includes("dc") ? "DC" : "DG DN";
+  // 21. Sigma Art 变焦（24-70mm F2.8 DG DN II | Art、17-40mm F1.8 DC | Art 等）
+  if (isZoom) {
+    const isContemp = m.includes("contemporary");
+    const filter = m.includes("24-70") ? "ø82" : m.includes("17-40") ? "ø67" : "ø82";
+    const marks = m.includes("17-40")
+      ? ["17", "20", "24", "28", "35", "40"]
+      : ["24", "35", "50", "70"];
+    const suffix = m.includes("ii") ? "DG DN II" : m.includes("dc") ? "DC" : "DG DN";
     return (
       <SigmaArtZoomBlueprint
         focal={cleanFocal}
@@ -3023,9 +3312,9 @@ export function LensBlueprint({
     );
   }
 
-  // 20. Sigma Art 大光圈定焦（35mm F1.4 / 85mm F1.4 等）及其他现代定焦
-  const filter = full.includes("85") ? "ø77" : "ø67";
-  const suffix = full.includes("ii") ? "DG II" : "DG DN";
+  // 22. Sigma 35mm F1.4 DG II | Art 及其他现代定焦
+  const filter = m.includes("85") ? "ø77" : "ø67";
+  const suffix = m.includes("ii") ? "DG II" : "DG DN";
   return (
     <SigmaArtPrimeBlueprint
       focal={cleanFocal}
