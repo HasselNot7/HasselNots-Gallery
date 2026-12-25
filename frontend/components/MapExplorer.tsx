@@ -241,15 +241,6 @@ export default function MapExplorer({
         头部一旦不再是包含块，那张 40px 网格就会甩到整个页面上去（实测桌面端整页像素差 5.7%）。
       */}
       <section className="sticky top-0 w-full border-b border-primary/15 bg-surface/92 px-3.5 py-2.5 max-lg:z-[1100] max-lg:backdrop-blur-md lg:relative lg:bg-primary-fixed/5 lg:pt-4 lg:pb-3 md:px-grid-margin">
-        <div className="absolute inset-0 pointer-events-none" style={{
-          backgroundImage: `
-            linear-gradient(to right, rgba(20,20,20,0.05) 1px, transparent 1px),
-            linear-gradient(to bottom, rgba(20,20,20,0.05) 1px, transparent 1px)
-          `,
-          backgroundSize: "40px 40px",
-          opacity: 0.2,
-        }} />
-
         <div className="relative z-10 flex flex-col gap-2.5 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between lg:gap-x-6 lg:gap-y-3">
           <div className="flex w-full items-center justify-between gap-x-3 gap-y-2 lg:w-auto lg:justify-start lg:gap-x-5">
             <h1 className="shrink-0 text-lg text-primary uppercase md:text-2xl" style={{ fontFamily: "var(--font-display)" }}>

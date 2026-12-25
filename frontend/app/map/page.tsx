@@ -54,17 +54,7 @@ export default async function MapPage({
   // 装饰节点留在服务端拼装，由 MapExplorer 放回它原来的 DOM 位置
   const mapDecorations = (
     <>
-              {/* Grid overlay on map */}
-              <div className="absolute inset-0 z-[5] pointer-events-none" style={{
-                backgroundImage: `
-                  linear-gradient(to right, rgba(20,20,20,0.05) 1px, transparent 1px),
-                  linear-gradient(to bottom, rgba(20,20,20,0.05) 1px, transparent 1px)
-                `,
-                backgroundSize: "40px 40px",
-                opacity: 0.4,
-              }} />
-
-              {/* HUD decorations (grid overlay above stays — it's page texture, not HUD) */}
+              {/* HUD decorations */}
               {showHud && (
                 <>
                   {/* Top-left crosshair mark */}
