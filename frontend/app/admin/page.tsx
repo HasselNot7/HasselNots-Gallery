@@ -7,7 +7,6 @@ import {
   type RefCallback,
   useEffect,
   useState,
-  useRef,
   useSyncExternalStore,
 } from "react";
 import { useRouter } from "next/navigation";
@@ -33,7 +32,6 @@ import {
   SearchField,
   Select,
   Skeleton,
-  Slider,
   Switch,
   TextField,
   TextArea,
@@ -65,6 +63,7 @@ import { DEFAULT_MAP_CONFIG, type MapConfig } from "@/lib/map-config";
 import Navbar from "@/components/Navbar";
 import GearPanel from "@/components/admin/GearPanel";
 import OverviewPanel, { type PhotoQuickFilter } from "@/components/admin/OverviewPanel";
+import SiteSettingsPanel from "@/components/admin/SiteSettingsPanel";
 import CommentsPanel from "@/components/admin/CommentsPanel";
 import BatchLocationModal from "@/components/admin/BatchLocationModal";
 import PhotoPickerModal from "@/components/admin/PhotoPickerModal";
@@ -152,53 +151,6 @@ function buildExifJson(input: unknown): Record<string, unknown> {
   return out;
 }
 
-const BG_PRESETS = [
-  {
-    name: "Monochrome · Ember",
-    colors: { bg_color1: "#141414", bg_color2: "#141414", bg_color3: "#2b2b2b", bg_color4: "#262626", bg_color5: "#3a3a3a", bg_color6: "#1c1c1c", bg_base: "#141414" },
-  },
-  {
-    name: "Charcoal · Paper",
-    colors: { bg_color1: "#f5f5f5", bg_color2: "#e8e8e8", bg_color3: "#d4d4d4", bg_color4: "#ffffff", bg_color5: "#c9c9c9", bg_color6: "#efefef", bg_base: "#f2f2f2" },
-  },
-  {
-    name: "Ink Wash",
-    colors: { bg_color1: "#1a1a1a", bg_color2: "#0d0d0d", bg_color3: "#2e2e2e", bg_color4: "#4a4a4a", bg_color5: "#1f1f1f", bg_color6: "#333333", bg_base: "#111111" },
-  },
-  {
-    name: "Graphite",
-    colors: { bg_color1: "#262626", bg_color2: "#171717", bg_color3: "#3f3f3f", bg_color4: "#2b2b2b", bg_color5: "#4d4d4d", bg_color6: "#1a1a1a", bg_base: "#202020" },
-  },
-  {
-    name: "Porcelain",
-    colors: { bg_color1: "#fafafa", bg_color2: "#f0f0f0", bg_color3: "#e0e0e0", bg_color4: "#d9d9d9", bg_color5: "#ececec", bg_color6: "#f7f7f7", bg_base: "#f5f5f5" },
-  },
-  {
-    name: "Carbon",
-    colors: { bg_color1: "#0d0d0d", bg_color2: "#1f1f1f", bg_color3: "#262626", bg_color4: "#000000", bg_color5: "#2b2b2b", bg_color6: "#141414", bg_base: "#0a0a0a" },
-  },
-  {
-    name: "Orange · Navy",
-    colors: { bg_color1: "#F15A22", bg_color2: "#0a0e27", bg_color3: "#F15A22", bg_color4: "#0a0e27", bg_color5: "#F15A22", bg_color6: "#0a0e27", bg_base: "#0a0e27", hero_gradient_size: "0.45", hero_gradient_count: "12.0", hero_speed: "1.5", hero_color1_weight: "0.5", hero_color2_weight: "1.8" },
-  },
-  {
-    name: "Coral · Turquoise",
-    colors: { bg_color1: "#FF6C50", bg_color2: "#40E0D0", bg_color3: "#FF6C50", bg_color4: "#40E0D0", bg_color5: "#FF6C50", bg_color6: "#40E0D0", bg_base: "#0a0e27", hero_gradient_size: "1.0", hero_gradient_count: "6.0", hero_speed: "1.2", hero_color1_weight: "1.0", hero_color2_weight: "1.0" },
-  },
-  {
-    name: "Orange · Navy · Turquoise",
-    colors: { bg_color1: "#F15A22", bg_color2: "#0a0e27", bg_color3: "#40E0D0", bg_color4: "#F15A22", bg_color5: "#0a0e27", bg_color6: "#40E0D0", bg_base: "#0a0e27", hero_gradient_size: "0.45", hero_gradient_count: "12.0", hero_speed: "1.5", hero_color1_weight: "0.5", hero_color2_weight: "1.8" },
-  },
-  {
-    name: "Coral · Teal · Beige",
-    colors: { bg_color1: "#F26633", bg_color2: "#2D6B6D", bg_color3: "#D1AF9C", bg_color4: "#F26633", bg_color5: "#2D6B6D", bg_color6: "#D1AF9C", bg_base: "#2D6B6D", hero_gradient_size: "1.0", hero_gradient_count: "6.0", hero_speed: "1.2", hero_color1_weight: "1.0", hero_color2_weight: "1.0" },
-  },
-  {
-    name: "Orange · Dark Teal",
-    colors: { bg_color1: "#F15A22", bg_color2: "#004238", bg_color3: "#F15A22", bg_color4: "#000000", bg_color5: "#F15A22", bg_color6: "#000000", bg_base: "#004238", hero_gradient_size: "0.45", hero_gradient_count: "12.0", hero_speed: "1.5", hero_color1_weight: "0.5", hero_color2_weight: "1.8" },
-  },
-];
-
 function LabeledInput({
   label,
   value,
@@ -253,45 +205,6 @@ function LabeledTextarea({
       <Label className="text-label-caps text-outline">{label}</Label>
       <TextArea rows={rows} placeholder={placeholder} className={mono ? "font-mono" : ""} />
     </TextField>
-  );
-}
-
-function ParamSlider({
-  label,
-  min,
-  max,
-  step,
-  value,
-  onChange,
-}: {
-  label: string;
-  min: number;
-  max: number;
-  step: number;
-  value: string;
-  onChange: (v: string) => void;
-}) {
-  const num = parseFloat(value);
-  return (
-    <div>
-      <div className="flex items-center justify-between mb-1">
-        <Label className="text-metadata-sm text-outline">{label}</Label>
-        <span className="text-metadata-sm text-on-surface-variant">{value}</span>
-      </div>
-      <Slider
-        minValue={min}
-        maxValue={max}
-        step={step}
-        value={Number.isNaN(num) ? min : num}
-        onChange={(v) => onChange(String(typeof v === "number" ? Number(v.toFixed(2)) : v))}
-        className="w-full"
-      >
-        <Slider.Track>
-          <Slider.Fill />
-          <Slider.Thumb />
-        </Slider.Track>
-      </Slider>
-    </div>
   );
 }
 
@@ -412,13 +325,6 @@ const PHOTO_COL = {
   date: "w-48 shrink-0",
   status: "w-24 shrink-0",
   actions: "w-36 shrink-0 flex justify-end gap-2",
-};
-
-const BLOG_COL = {
-  title: "flex-1 min-w-0",
-  slug: "w-56 shrink-0",
-  status: "w-24 shrink-0",
-  actions: "w-28 shrink-0 flex justify-end gap-2",
 };
 
 const MORE_EXPANDED_KEY = "admin-nav-more-expanded";
@@ -699,15 +605,9 @@ export default function AdminPage() {
   const [targetSizeMb, setTargetSizeMb] = useState(3.0);
 
   const [settings, setSettings] = useState<SiteSettings>({ ...DEFAULT_SETTINGS });
+  const [savedSettings, setSavedSettings] = useState<SiteSettings>({ ...DEFAULT_SETTINGS });
   const [settingsSaving, setSettingsSaving] = useState(false);
-  const setToggle = (
-    key: "show_hero_decorations" | "show_hero_shader" | "show_water_ripple",
-    v: boolean,
-  ) => setSettings((s) => ({ ...s, [key]: v ? "true" : "false" }));
-  const setSettingsField = (key: keyof typeof settings, value: string) =>
-    setSettings((s) => ({ ...s, [key]: value }));
   const [iconUploading, setIconUploading] = useState(false);
-  const iconInputRef = useRef<HTMLInputElement | null>(null);
 
   const [editingPhoto, setEditingPhoto] = useState<Photo | null>(null);
   const [editForm, setEditForm] = useState<Record<string, string>>({});
@@ -1131,7 +1031,9 @@ export default function AdminPage() {
       const res = await fetch(`${API_BASE}/api/settings`);
       if (res.ok) {
         const data = await res.json();
-        setSettings({ ...DEFAULT_SETTINGS, ...data });
+        const merged = { ...DEFAULT_SETTINGS, ...data };
+        setSettings(merged);
+        setSavedSettings(merged);
       }
     } catch {
       // ignore
@@ -1152,14 +1054,15 @@ export default function AdminPage() {
       });
       if (res.ok) {
         const data = await res.json();
-        setSettings({ ...settings, hero_icon_url: data.hero_icon_url });
+        setSettings((prev) => ({ ...prev, hero_icon_url: data.hero_icon_url }));
+        setSavedSettings((prev) => ({ ...prev, hero_icon_url: data.hero_icon_url }));
         toast.success("图标已上传");
       }
     } catch {
       toast.danger("图标上传失败");
     } finally {
       setIconUploading(false);
-      if (iconInputRef.current) iconInputRef.current.value = "";
+      e.target.value = "";
     }
   };
 
@@ -1171,7 +1074,9 @@ export default function AdminPage() {
       });
       if (res.ok) {
         const data = await res.json();
-        setSettings({ ...settings, hero_icon_url: data.hero_icon_url });
+        setSettings((prev) => ({ ...prev, hero_icon_url: data.hero_icon_url }));
+        setSavedSettings((prev) => ({ ...prev, hero_icon_url: data.hero_icon_url }));
+        toast.success("自定义图标已移除");
       }
     } catch {
       // ignore
@@ -1181,7 +1086,7 @@ export default function AdminPage() {
   const handleSaveSettings = async () => {
     setSettingsSaving(true);
     try {
-      await fetch(`${API_BASE}/api/settings`, {
+      const res = await fetch(`${API_BASE}/api/settings`, {
         method: "PUT",
         headers: {
           Authorization: `Bearer ${getToken()}`,
@@ -1189,6 +1094,11 @@ export default function AdminPage() {
         },
         body: JSON.stringify(settings),
       });
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      const merged = { ...DEFAULT_SETTINGS, ...data };
+      setSettings(merged);
+      setSavedSettings(merged);
       toast.success("设置已保存");
     } catch {
       toast.danger("保存失败");
@@ -1963,333 +1873,17 @@ export default function AdminPage() {
 
           {/* Site Settings */}
           {activeTab === "settings" && (
-          <div className="space-y-10">
-            <section>
-              <h2 className="text-headline-lg text-primary mb-2">首页 Hero 区域</h2>
-              <p className="text-metadata-sm text-outline uppercase mb-6">自定义画廊首页的 Hero 区域</p>
-
-              <Card className="p-6 gap-5">
-                <div>
-                  <p className="text-label-caps text-outline mb-3">图标</p>
-                  <div className="flex items-center gap-4">
-                    <div className="w-14 h-14 rounded-full border border-border-subtle bg-surface flex items-center justify-center overflow-hidden">
-                      {settings.hero_icon_url ? (
-                        <img src={settings.hero_icon_url} alt="自定义图标" className="w-10 h-10 object-contain" />
-                      ) : (
-                        <span className="material-symbols-outlined text-[24px] text-primary">{settings.hero_icon}</span>
-                      )}
-                    </div>
-                    <div className="flex flex-col gap-2">
-                      <div className="flex gap-2">
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          isDisabled={iconUploading}
-                          onPress={() => iconInputRef.current?.click()}
-                        >
-                          {iconUploading ? "上传中..." : "上传自定义图片"}
-                        </Button>
-                        {settings.hero_icon_url && (
-                          <Button size="sm" variant="danger" onPress={handleIconDelete}>
-                            移除
-                          </Button>
-                        )}
-                      </div>
-                      <span className="text-metadata-sm text-outline">
-                        PNG、JPG、WebP、SVG — 建议不超过约 200KB
-                      </span>
-                    </div>
-                    <input
-                      ref={iconInputRef}
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
-                      onChange={handleIconUpload}
-                      className="hidden"
-                    />
-                  </div>
-                </div>
-
-                {/* 卡片铺满，但正文行长限住，避免超宽屏下一行拉到几百字符 */}
-                <div className="max-w-3xl space-y-5">
-                  <LabeledTextarea
-                    label="标题（可用换行实现多行）"
-                    value={settings.hero_title}
-                    onChange={(v) => setSettings({ ...settings, hero_title: v })}
-                    rows={2}
-                    placeholder={"精准捕捉。\n定格永恒。"}
-                  />
-                  <LabeledTextarea
-                    label="描述"
-                    value={settings.hero_description}
-                    onChange={(v) => setSettings({ ...settings, hero_description: v })}
-                    rows={3}
-                  />
-                  <LabeledTextarea
-                    label="网站标语（页脚与 SEO 描述）"
-                    value={settings.site_tagline}
-                    onChange={(v) => setSettings({ ...settings, site_tagline: v })}
-                    rows={2}
-                    placeholder="精准摄影作品集。每一帧都述说一个故事。"
-                  />
-                </div>
-
-                <div className="border-t border-border-subtle pt-5">
-                  <div className="flex items-center justify-between mb-3">
-                    <p className="text-label-caps text-outline">品牌与文案</p>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onPress={() =>
-                        setSettings({
-                          ...settings,
-                          site_title: DEFAULT_SETTINGS.site_title,
-                          site_name: DEFAULT_SETTINGS.site_name,
-                          hero_side_label: DEFAULT_SETTINGS.hero_side_label,
-                          hero_side_brand: DEFAULT_SETTINGS.hero_side_brand,
-                          footer_title: DEFAULT_SETTINGS.footer_title,
-                          footer_copyright: DEFAULT_SETTINGS.footer_copyright,
-                        })
-                      }
-                    >
-                      重置
-                    </Button>
-                  </div>
-                  <p className="text-metadata-sm text-outline mb-3 max-w-3xl">
-                    导航栏与页脚的这几处文字在显示时会被强制大写，因此输入时的大小写不影响最终呈现。
-                  </p>
-                  <div className="max-w-3xl space-y-5">
-                    <LabeledInput
-                      label="浏览器标签与搜索结果标题"
-                      value={settings.site_title}
-                      onChange={(v) => setSettingsField("site_title", v)}
-                      placeholder={DEFAULT_SETTINGS.site_title}
-                    />
-                    <LabeledInput
-                      label="站点名称（导航栏）"
-                      value={settings.site_name}
-                      onChange={(v) => setSettingsField("site_name", v)}
-                      placeholder={DEFAULT_SETTINGS.site_name}
-                    />
-                    <LabeledInput
-                      label="左侧竖栏标签"
-                      value={settings.hero_side_label}
-                      onChange={(v) => setSettingsField("hero_side_label", v)}
-                      placeholder={DEFAULT_SETTINGS.hero_side_label}
-                    />
-                    <LabeledInput
-                      label="左侧竖栏署名"
-                      value={settings.hero_side_brand}
-                      onChange={(v) => setSettingsField("hero_side_brand", v)}
-                      placeholder={DEFAULT_SETTINGS.hero_side_brand}
-                    />
-                    <LabeledInput
-                      label="页脚标题"
-                      value={settings.footer_title}
-                      onChange={(v) => setSettingsField("footer_title", v)}
-                      placeholder={DEFAULT_SETTINGS.footer_title}
-                    />
-                    <LabeledInput
-                      label="页脚版权行（{year} 会自动替换为当前年份）"
-                      value={settings.footer_copyright}
-                      onChange={(v) => setSettingsField("footer_copyright", v)}
-                      placeholder={DEFAULT_SETTINGS.footer_copyright}
-                    />
-                  </div>
-                </div>
-
-                <div className="border-t border-border-subtle pt-5">
-                  <div className="flex items-center justify-between mb-3">
-                    <p className="text-label-caps text-outline">装饰与背景</p>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onPress={() =>
-                        setSettings({
-                          ...settings,
-                          show_hero_decorations: DEFAULT_SETTINGS.show_hero_decorations,
-                          show_hero_shader: DEFAULT_SETTINGS.show_hero_shader,
-                          show_water_ripple: DEFAULT_SETTINGS.show_water_ripple,
-                        })
-                      }
-                    >
-                      重置
-                    </Button>
-                  </div>
-                  <div className="flex flex-col gap-4 max-w-3xl">
-                    {(
-                      [
-                        {
-                          key: "show_hero_decorations",
-                          label: "显示 HUD 装饰元素",
-                          desc: "同时作用于首页 Hero、图库页与地图页的准星、刻度尺、测量线、坐标读数与右侧装饰竖栏。网格底纹、左侧品牌竖栏与标题本体不受此开关影响。",
-                        },
-                        {
-                          key: "show_hero_shader",
-                          label: "显示 Hero 动态背景",
-                          desc: "关闭后不再加载 WebGL 着色器，省掉 three.js 的 GPU 上下文与逐帧动画循环，低端设备与移动端更省电。",
-                        },
-                        {
-                          key: "show_water_ripple",
-                          label: "显示页面水波纹背景",
-                          desc: "仅在图库、相册、笔记、器材等页面生效，首页与后台本就不显示。",
-                        },
-                      ] as const
-                    ).map((field) => (
-                      <div key={field.key} className="flex flex-col gap-1">
-                        <Switch
-                          isSelected={settings[field.key] !== "false"}
-                          onChange={(v) => setToggle(field.key, v)}
-                        >
-                          <Switch.Content>
-                            <Switch.Control>
-                              <Switch.Thumb />
-                            </Switch.Control>
-                            <span className="text-body-md text-on-surface">{field.label}</span>
-                          </Switch.Content>
-                        </Switch>
-                        <p className="text-metadata-sm text-outline">{field.desc}</p>
-                      </div>
-                    ))}
-                  </div>
-                  <p className="text-metadata-sm text-outline mt-3">更改在保存后生效，刷新前台页面即可预览。</p>
-                </div>
-
-                <div className="border-t border-border-subtle pt-5">
-                  <div className="flex items-center justify-between mb-3">
-                    <p className="text-label-caps text-outline">水波纹背景（页面背景）</p>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onPress={() =>
-                        setSettings({
-                          ...settings,
-                          water_ink1: DEFAULT_SETTINGS.water_ink1,
-                          water_ink2: DEFAULT_SETTINGS.water_ink2,
-                          water_ink_top: DEFAULT_SETTINGS.water_ink_top,
-                          water_strength: DEFAULT_SETTINGS.water_strength,
-                          show_water_ripple: DEFAULT_SETTINGS.show_water_ripple,
-                        })
-                      }
-                    >
-                      重置
-                    </Button>
-                  </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-3xl">
-                    {(
-                      [
-                        { key: "water_ink1", label: "墨水颜色 1" },
-                        { key: "water_ink2", label: "墨水颜色 2" },
-                      ] as const
-                    ).map((field) => (
-                      <div key={field.key}>
-                        <p className="text-metadata-sm text-outline mb-1.5">{field.label}</p>
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="color"
-                            value={settings[field.key]}
-                            onChange={(e) => setSettingsField(field.key, e.target.value)}
-                            className="w-10 h-9 border border-border-subtle rounded-md bg-surface cursor-pointer"
-                          />
-                          <TextField
-                            className="flex-1"
-                            value={settings[field.key]}
-                            onChange={(v) => setSettingsField(field.key, v)}
-                          >
-                            <Label className="sr-only">{field.label}十六进制值</Label>
-                            <Input />
-                          </TextField>
-                        </div>
-                      </div>
-                    ))}
-                    <ParamSlider
-                      label="墨水覆盖度（-0.5 ~ 0.5）"
-                      min={-0.5}
-                      max={0.5}
-                      step={0.01}
-                      value={settings.water_ink_top}
-                      onChange={(v) => setSettings({ ...settings, water_ink_top: v })}
-                    />
-                    <ParamSlider
-                      label="涟漪强度（0.2 ~ 2.0）"
-                      min={0.2}
-                      max={2.0}
-                      step={0.05}
-                      value={settings.water_strength}
-                      onChange={(v) => setSettings({ ...settings, water_strength: v })}
-                    />
-                  </div>
-                  <p className="text-metadata-sm text-outline mt-3">更改在保存后生效。重新打开或刷新页面即可预览。</p>
-                </div>
-
-                <div className="border-t border-border-subtle pt-5">
-                  <p className="text-label-caps text-outline mb-3">Hero 背景（光斑着色器）</p>
-
-                  <div className="flex flex-wrap gap-2 mb-5">
-                    {BG_PRESETS.map((preset) => (
-                      <Button
-                        key={preset.name}
-                        size="sm"
-                        variant="tertiary"
-                        onPress={() => setSettings({ ...settings, ...preset.colors })}
-                      >
-                        <span className="flex -space-x-1">
-                          {[preset.colors.bg_color1, preset.colors.bg_color2, preset.colors.bg_color3].map((c, i) => (
-                            <span
-                              key={i}
-                              className="w-3.5 h-3.5 rounded-full border border-white/60"
-                              style={{ background: c }}
-                            />
-                          ))}
-                        </span>
-                        {preset.name}
-                      </Button>
-                    ))}
-                  </div>
-
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-4xl">
-                    {([
-                      { key: "bg_color1", label: "颜色 1" },
-                      { key: "bg_color2", label: "颜色 2" },
-                      { key: "bg_color3", label: "颜色 3" },
-                      { key: "bg_color4", label: "颜色 4" },
-                      { key: "bg_color5", label: "颜色 5" },
-                      { key: "bg_color6", label: "颜色 6" },
-                      { key: "bg_base", label: "底色" },
-                    ] as const
-                    ).map((field) => (
-                      <div key={field.key} className="flex items-center gap-2 border border-border-subtle p-2 bg-surface rounded-lg">
-                        <input
-                          type="color"
-                          value={settings[field.key] || "#000000"}
-                          onChange={(e) => setSettingsField(field.key, e.target.value)}
-                          className="w-8 h-8 cursor-pointer border-0 bg-transparent p-0"
-                        />
-                        <div className="min-w-0">
-                          <div className="text-label-caps text-outline">{field.label}</div>
-                          <div className="text-metadata-sm text-on-surface-variant uppercase">{settings[field.key] || ""}</div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl">
-                    <ParamSlider label="渐变大小（0.2 ~ 1.5）" min={0.2} max={1.5} step={0.05} value={settings.hero_gradient_size} onChange={(v) => setSettings({ ...settings, hero_gradient_size: v })} />
-                    <ParamSlider label="渐变数量（2 ~ 14）" min={2} max={14} step={1} value={settings.hero_gradient_count} onChange={(v) => setSettings({ ...settings, hero_gradient_count: v })} />
-                    <ParamSlider label="速度（0.3 ~ 3.0）" min={0.3} max={3.0} step={0.1} value={settings.hero_speed} onChange={(v) => setSettings({ ...settings, hero_speed: v })} />
-                    <ParamSlider label="颜色 1 权重（0.1 ~ 3.0）" min={0.1} max={3.0} step={0.1} value={settings.hero_color1_weight} onChange={(v) => setSettings({ ...settings, hero_color1_weight: v })} />
-                    <ParamSlider label="颜色 2 权重（0.1 ~ 3.0）" min={0.1} max={3.0} step={0.1} value={settings.hero_color2_weight} onChange={(v) => setSettings({ ...settings, hero_color2_weight: v })} />
-                  </div>
-                </div>
-
-                <div className="sticky bottom-4 z-30 flex items-center justify-between gap-4 rounded-2xl border border-primary/15 bg-white/92 px-5 py-3 shadow-[0_12px_32px_rgba(20,20,20,0.10)] backdrop-blur-md">
-                  <span className="text-metadata-sm text-outline">站点设置更改即时生效</span>
-                  <Button isPending={settingsSaving} onPress={handleSaveSettings} className="px-7">
-                    {settingsSaving ? "保存中..." : "保存设置"}
-                  </Button>
-                </div>
-              </Card>
-            </section>
-          </div>
+            <SiteSettingsPanel
+              settings={settings}
+              savedSettings={savedSettings}
+              saving={settingsSaving}
+              iconUploading={iconUploading}
+              onChange={setSettings}
+              onSave={handleSaveSettings}
+              onRevert={() => setSettings({ ...savedSettings })}
+              onIconUpload={handleIconUpload}
+              onIconDelete={handleIconDelete}
+            />
           )}
 
           {/* Upload */}
@@ -3085,70 +2679,113 @@ export default function AdminPage() {
 
           {/* Blog */}
           {activeTab === "blog" && (
-          <div>
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-              <h2 className="text-headline-lg text-primary">笔记管理</h2>
-              <Button onPress={() => openArticleEditor()}>
+          <div className="flex flex-col gap-6">
+            <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border-subtle pb-4">
+              <div>
+                <h2 className="text-2xl text-primary" style={{ fontFamily: "var(--font-display)", fontWeight: 400 }}>
+                  笔记
+                </h2>
+              </div>
+              <Button size="sm" onPress={() => openArticleEditor()}>
                 <span className="material-symbols-outlined text-[16px]">add</span>
                 新建笔记
               </Button>
-            </div>
+            </header>
 
             {articles.length === 0 ? (
-              <EmptyState className="flex flex-col items-center justify-center py-24 border border-dashed border-border-subtle rounded-lg text-on-surface-variant">
-                <span className="material-symbols-outlined text-6xl mb-4">article</span>
-                <p className="text-headline-mobile text-on-surface-variant">暂无笔记</p>
+              <EmptyState className="flex flex-col items-center justify-center py-24 border border-dashed border-border-subtle bg-surface rounded-2xl text-on-surface-variant">
+                <span className="material-symbols-outlined text-5xl mb-3 text-outline">article</span>
+                <p className="text-body-md text-on-surface-variant">暂无笔记</p>
               </EmptyState>
             ) : (
-              <div className="flex flex-col border border-border-subtle rounded-lg overflow-hidden">
-                <div className="flex items-center gap-4 border-b border-border-subtle p-4 text-label-caps text-outline bg-surface-bright">
-                  <div className={BLOG_COL.title}>标题</div>
-                  <div className={BLOG_COL.slug}>别名</div>
-                  <div className={BLOG_COL.status}>状态</div>
-                  <div className={BLOG_COL.actions}>操作</div>
-                </div>
-                {articles.map((article) => (
-                  <div
-                    key={article.id}
-                    className="flex items-center gap-4 border-b border-border-subtle p-4 hover:bg-accent-soft/20 transition-colors"
-                  >
-                    <div className={BLOG_COL.title}>
-                      <div className="text-body-md text-on-surface truncate font-medium">{article.title || "无标题"}</div>
-                      <div className="text-metadata-sm text-outline mt-0.5">
-                        {new Date(article.created_at).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })} · {article.views} 次浏览
+              <div className="flex flex-col gap-3">
+                {articles.map((article) => {
+                  const coverPhoto = article.cover_photo_id
+                    ? photos.find((p) => p.id === article.cover_photo_id)
+                    : undefined;
+                  const coverSrc = coverPhoto
+                    ? adminPhotoThumb(coverPhoto)
+                    : article.cover_photo_id
+                      ? adminPhotoUrl(article.cover_photo_id)
+                      : "";
+                  return (
+                    <Card
+                      key={article.id}
+                      className="rounded-2xl border border-border-subtle bg-surface p-4 md:p-5 shadow-none transition-colors hover:border-primary/35"
+                    >
+                      <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+                        <div className="h-20 w-full sm:h-16 sm:w-24 shrink-0 overflow-hidden rounded-xl border border-border-subtle bg-surface-container-low flex items-center justify-center">
+                          {coverSrc ? (
+                            <img src={coverSrc} alt={article.title} loading="lazy" className="h-full w-full object-cover" />
+                          ) : (
+                            <span className="material-symbols-outlined text-[24px] text-outline/60">article</span>
+                          )}
+                        </div>
+
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3
+                              className="truncate text-[16px] text-primary font-medium"
+                              style={{ fontFamily: "var(--font-display)" }}
+                            >
+                              {article.title || "无标题"}
+                            </h3>
+                            <span className="text-[11px] font-mono text-outline truncate">
+                              /blog/{article.slug}
+                            </span>
+                          </div>
+                          {article.excerpt && (
+                            <p className="mt-1 line-clamp-1 text-xs text-on-surface-variant">
+                              {article.excerpt}
+                            </p>
+                          )}
+                          <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[11px] font-mono text-outline">
+                            <span>
+                              {new Date(article.created_at).toLocaleDateString("en-US", {
+                                year: "numeric",
+                                month: "short",
+                                day: "numeric",
+                              })}
+                            </span>
+                            <span>{article.views} 次浏览</span>
+                            {article.tags && (
+                              <span className="truncate max-w-[240px]">
+                                {article.tags.split(",").filter(Boolean).map((t) => `#${t.trim()}`).join(" ")}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0 border-t border-border-subtle/70 pt-3 sm:border-t-0 sm:pt-0">
+                          <Button size="sm" variant="ghost" className="px-1" onPress={() => handleToggleArticlePublish(article)}>
+                            <Chip size="sm" color={article.is_published ? "success" : "default"} variant="soft">
+                              <Chip.Label>{article.is_published ? "已发布" : "草稿"}</Chip.Label>
+                            </Chip>
+                          </Button>
+                          <div className="flex items-center gap-1">
+                            <Button isIconOnly size="sm" variant="ghost" onPress={() => openArticleEditor(article)} aria-label="编辑">
+                              <span className="material-symbols-outlined text-[18px]">edit</span>
+                            </Button>
+                            <HeroLink href={`/blog/${article.slug}`} aria-label="查看" className="w-8 h-8 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-primary/[0.06] hover:text-primary hover:no-underline transition-colors">
+                              <span className="material-symbols-outlined text-[18px]">visibility</span>
+                            </HeroLink>
+                            <Button
+                              isIconOnly
+                              size="sm"
+                              variant="ghost"
+                              onPress={() => {
+                                if (window.confirm(`确定删除「${article.title}」吗？`)) handleDeleteArticle(article.slug);
+                              }}
+                              aria-label="删除"
+                            >
+                              <span className="material-symbols-outlined text-[18px]">delete</span>
+                            </Button>
+                          </div>
+                        </div>
                       </div>
-                    </div>
-                    <div className={`${BLOG_COL.slug} text-metadata-sm text-on-surface-variant truncate`}>
-                      /blog/{article.slug}
-                    </div>
-                    <div className={BLOG_COL.status}>
-                      <Button size="sm" variant="ghost" className="px-1" onPress={() => handleToggleArticlePublish(article)}>
-                        <Chip size="sm" color={article.is_published ? "success" : "default"} variant="soft">
-                          <Chip.Label>{article.is_published ? "已发布" : "草稿"}</Chip.Label>
-                        </Chip>
-                      </Button>
-                    </div>
-                    <div className={BLOG_COL.actions}>
-                      <Button isIconOnly size="sm" variant="ghost" onPress={() => openArticleEditor(article)} aria-label="编辑">
-                        <span className="material-symbols-outlined text-[18px]">edit</span>
-                      </Button>
-                      <HeroLink href={`/blog/${article.slug}`} aria-label="查看" className="w-8 h-8 flex items-center justify-center text-on-surface-variant hover:text-primary hover:no-underline transition-colors">
-                        <span className="material-symbols-outlined text-[18px]">visibility</span>
-                      </HeroLink>
-                      <Button
-                        isIconOnly
-                        size="sm"
-                        variant="ghost"
-                        onPress={() => {
-                          if (window.confirm(`确定删除「${article.title}」吗？`)) handleDeleteArticle(article.slug);
-                        }}
-                        aria-label="删除"
-                      >
-                        <span className="material-symbols-outlined text-[18px]">delete</span>
-                      </Button>
-                    </div>
-                  </div>
-                ))}
+                    </Card>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -3560,21 +3197,44 @@ export default function AdminPage() {
 
           {/* Users */}
           {activeTab === "users" && (
-          <div>
-            <h2 className="text-headline-lg text-primary mb-2">管理员</h2>
-            <p className="text-metadata-sm text-outline uppercase mb-6">用户自行注册后，在此授权管理员权限</p>
+          <div className="flex flex-col gap-6">
+            <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border-subtle pb-4">
+              <div>
+                <span
+                  className="text-[11px] uppercase tracking-[0.18em] text-outline"
+                  style={{ fontFamily: "var(--font-display)" }}
+                >
+                  Access Control
+                </span>
+                <h2 className="mt-0.5 text-2xl text-primary" style={{ fontFamily: "var(--font-display)", fontWeight: 400 }}>
+                  管理员
+                </h2>
+              </div>
+              <span className="text-xs font-mono text-outline tabular-nums">
+                {users.length} 个账号
+              </span>
+            </header>
 
-            <Card className="p-6 gap-2">
-              <h3 className="text-body-md text-on-surface font-medium">账号列表（{users.length}）</h3>
-              <div className="divide-y divide-border-subtle">
+            <Card className="rounded-2xl border border-border-subtle bg-surface p-6 gap-3 shadow-none">
+              <h3 className="text-sm font-medium text-primary border-b border-border-subtle/70 pb-3">账号列表</h3>
+              <div className="divide-y divide-border-subtle/70">
                 {users.map((u) => (
-                  <div key={u.id} className="py-3 flex items-center gap-3">
-                    <span className="material-symbols-outlined text-[20px] text-primary flex-shrink-0">
-                      {u.is_admin ? "verified_user" : "person_add"}
-                    </span>
+                  <div key={u.id} className="py-3.5 flex flex-wrap items-center gap-3">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border-subtle bg-surface-container-low text-primary">
+                      <span className="material-symbols-outlined text-[18px]">
+                        {u.is_admin ? "verified_user" : "person_add"}
+                      </span>
+                    </div>
                     <div className="min-w-0 flex-1">
-                      <div className="text-body-md text-on-surface truncate">{u.username}</div>
-                      <div className="text-metadata-sm text-outline">ID {u.id}</div>
+                      <div className="text-sm font-medium text-primary truncate">
+                        {u.username}
+                        {u.id === me?.id && (
+                          <span className="ml-2 rounded-full bg-primary/[0.07] px-2 py-0.5 text-[10px] font-mono text-primary">
+                            当前
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[11px] font-mono text-outline">ID #{u.id}</div>
                     </div>
                     <Chip size="sm" color={u.is_admin ? "success" : "warning"} variant="soft">
                       <Chip.Label>{u.is_admin ? "管理员" : "待授权"}</Chip.Label>
@@ -3598,12 +3258,9 @@ export default function AdminPage() {
               </div>
             </Card>
 
-            <Card className="p-6 gap-4 mt-6">
-              <h3 className="text-body-md text-on-surface font-medium">添加管理员</h3>
-              <p className="text-metadata-sm text-outline">
-                直接创建一个管理员账号（用户也可自行注册后，由上方「授权」开通）。
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Card className="rounded-2xl border border-border-subtle bg-surface p-6 gap-4 shadow-none">
+              <h3 className="text-sm font-medium text-primary border-b border-border-subtle/70 pb-3">添加管理员</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <LabeledInput label="用户名" value={newUsername} onChange={(v) => { setNewUsername(v); setUserError(""); }} placeholder="用户名" />
                 <LabeledInput label="密码（至少 6 位）" value={newPassword} onChange={(v) => { setNewPassword(v); setUserError(""); }} type="password" placeholder="••••••••" />
               </div>

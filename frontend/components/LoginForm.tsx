@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Alert, Button, TextField, Input, FieldError } from "@heroui/react";
+import { Alert, Button, FieldError, Input, Label, TextField } from "@heroui/react";
 import { login, register, setToken } from "@/lib/api";
 
 export default function LoginForm() {
@@ -11,6 +11,7 @@ export default function LoginForm() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
@@ -40,9 +41,10 @@ export default function LoginForm() {
         setConfirmPassword("");
         setSuccess("注册成功！账号已提交，等待管理员授权后方可登录。");
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       try {
-        const detail = JSON.parse(err?.message || "{}").detail;
+        const msg = err instanceof Error ? err.message : "";
+        const detail = JSON.parse(msg || "{}").detail;
         setError(
           typeof detail === "string"
             ? detail === "Invalid credentials"
@@ -60,7 +62,8 @@ export default function LoginForm() {
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-5">
-      {mode === "register" && success && (
+      {/* 修复：注册成功后会切回 mode="login"，提示横幅不限定 mode 才能正常显示 */}
+      {success && (
         <Alert status="success">
           <Alert.Indicator />
           <Alert.Content>
@@ -85,57 +88,69 @@ export default function LoginForm() {
           resetMessages();
         }}
       >
-        <label className="text-metadata-sm text-on-surface-variant uppercase">用户名</label>
+        <Label className="text-label-caps text-outline">用户名</Label>
         <Input
           type="text"
           autoComplete="username"
-          placeholder="用户名"
-          className="text-metadata-sm rounded-none border-0 border-b border-border-subtle bg-transparent shadow-none focus:ring-0"
+          placeholder="输入用户名"
+          className="rounded-xl"
         />
       </TextField>
 
       <TextField
         name="password"
-        type="password"
+        type={showPassword ? "text" : "password"}
         value={password}
         onChange={(v) => {
           setPassword(v);
           resetMessages();
         }}
       >
-        <label className="text-metadata-sm text-on-surface-variant uppercase">
-          {mode === "register" ? "密码（至少 6 位）" : "密码"}
-        </label>
+        <div className="flex items-center justify-between">
+          <Label className="text-label-caps text-outline">
+            {mode === "register" ? "密码（至少 6 位）" : "密码"}
+          </Label>
+          <button
+            type="button"
+            onClick={() => setShowPassword((v) => !v)}
+            className="inline-flex items-center gap-1 text-[11px] text-outline hover:text-primary transition-colors cursor-pointer"
+          >
+            <span className="material-symbols-outlined text-[14px]">
+              {showPassword ? "visibility_off" : "visibility"}
+            </span>
+            {showPassword ? "隐藏" : "显示"}
+          </button>
+        </div>
         <Input
           autoComplete={mode === "login" ? "current-password" : "new-password"}
           placeholder="••••••••"
           minLength={6}
-          className="text-metadata-sm rounded-none border-0 border-b border-border-subtle bg-transparent shadow-none focus:ring-0"
+          className="rounded-xl"
         />
       </TextField>
 
       {mode === "register" && (
         <TextField
           name="confirmPassword"
-          type="password"
+          type={showPassword ? "text" : "password"}
           value={confirmPassword}
           onChange={(v) => {
             setConfirmPassword(v);
             resetMessages();
           }}
         >
-          <label className="text-metadata-sm text-on-surface-variant uppercase">确认密码</label>
+          <Label className="text-label-caps text-outline">确认密码</Label>
           <Input
             autoComplete="new-password"
-            placeholder="••••••••"
+            placeholder="再次输入密码"
             minLength={6}
-            className="text-metadata-sm rounded-none border-0 border-b border-border-subtle bg-transparent shadow-none focus:ring-0"
+            className="rounded-xl"
           />
           <FieldError>两次输入的密码不一致</FieldError>
         </TextField>
       )}
 
-      <Button type="submit" isDisabled={loading} fullWidth className="mt-2 py-4">
+      <Button type="submit" isPending={loading} isDisabled={loading} fullWidth className="mt-2 py-3.5">
         {loading ? (mode === "login" ? "登录中..." : "注册中...") : mode === "login" ? "登 录" : "注 册"}
       </Button>
 
@@ -148,7 +163,7 @@ export default function LoginForm() {
             resetMessages();
             setConfirmPassword("");
           }}
-          className="text-primary hover:underline underline-offset-4"
+          className="text-primary hover:underline underline-offset-4 cursor-pointer"
         >
           {mode === "login" ? "注册" : "去登录"}
         </button>

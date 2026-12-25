@@ -49,6 +49,19 @@ export default function Navbar({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
 
+  // 全站 ⌘K / Ctrl+K 快捷进入搜索页（在 /search 页本身时由搜索页接管聚焦）
+  useEffect(() => {
+    if (pathname === "/search") return;
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        router.push("/search");
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [pathname, router]);
+
   useEffect(() => {
     if (!heroOverlay) return;
     const onScroll = () => {

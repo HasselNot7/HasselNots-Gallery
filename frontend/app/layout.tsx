@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import PageBackground from "@/components/PageBackground";
 import VisitTracker from "@/components/VisitTracker";
+import ScrollToTopButton from "@/components/ScrollToTopButton";
 import { DEFAULT_SETTINGS, fetchSettings, isOn } from "@/lib/api-server";
 import { SiteConfigProvider } from "@/lib/site-config";
 
@@ -53,6 +54,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <VisitTracker />
         <SiteConfigProvider value={settings}>
           <div className="relative z-10 flex flex-col flex-1">{children}</div>
+          <ScrollToTopButton />
         </SiteConfigProvider>
       </body>
     </html>

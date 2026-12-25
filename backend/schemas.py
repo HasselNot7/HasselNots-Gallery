@@ -261,6 +261,14 @@ class SettingsOut(BaseModel):
     show_hero_decorations: str = Field(default=DEFAULTS["show_hero_decorations"])
     show_hero_shader: str = Field(default=DEFAULTS["show_hero_shader"])
     show_water_ripple: str = Field(default=DEFAULTS["show_water_ripple"])
+    hero_autoplay_sec: str = Field(default=DEFAULTS["hero_autoplay_sec"])
+    hero_deck_count: str = Field(default=DEFAULTS["hero_deck_count"])
+    allow_comments: str = Field(default=DEFAULTS["allow_comments"])
+    show_download_button: str = Field(default=DEFAULTS["show_download_button"])
+    show_frame_button: str = Field(default=DEFAULTS["show_frame_button"])
+    social_github: str = Field(default=DEFAULTS["social_github"])
+    social_instagram: str = Field(default=DEFAULTS["social_instagram"])
+    social_email: str = Field(default=DEFAULTS["social_email"])
 
 
 class SettingsUpdate(BaseModel):
@@ -294,6 +302,14 @@ class SettingsUpdate(BaseModel):
     show_hero_decorations: Optional[str] = None
     show_hero_shader: Optional[str] = None
     show_water_ripple: Optional[str] = None
+    hero_autoplay_sec: Optional[str] = None
+    hero_deck_count: Optional[str] = None
+    allow_comments: Optional[str] = None
+    show_download_button: Optional[str] = None
+    show_frame_button: Optional[str] = None
+    social_github: Optional[str] = None
+    social_instagram: Optional[str] = None
+    social_email: Optional[str] = None
     # 写入通道有、读取通道（SettingsOut）没有：公开的 GET /api/settings 拿不到它，
     # 浏览器改从公开的 /api/map-config 取。别把它们加进 SettingsOut。
     carto_api_key: Optional[str] = None

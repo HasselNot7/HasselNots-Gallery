@@ -27,7 +27,7 @@ export default async function HomePage() {
   const [settings, spotlight, photoPage, albums, geotagged, equipment] = await Promise.all([
     fetchSettings().catch(() => null),
     fetchSpotlight().catch(() => null),
-    fetchPhotos(true, 0, 6).catch(() => ({ items: [], total: 0 })),
+    fetchPhotos(true, 0, 8).catch(() => ({ items: [], total: 0 })),
     fetchAlbums().catch(() => []),
     fetchGeotaggedPhotos().catch(() => []),
     fetchEquipmentStats(),
@@ -47,6 +47,10 @@ export default async function HomePage() {
   const totalPhotos = spotlight?.total || photoPage.total;
   const showShader = isOn(settings?.show_hero_shader);
   const heroDark = showShader && isDarkHex(settings?.bg_base);
+  const parsedAutoplay = Number.parseInt(settings?.hero_autoplay_sec || "7", 10);
+  const heroAutoplaySec = Number.isFinite(parsedAutoplay) ? Math.max(0, Math.min(15, parsedAutoplay)) : 7;
+  const parsedDeck = Number.parseInt(settings?.hero_deck_count || "5", 10);
+  const heroDeckCount = Number.isFinite(parsedDeck) ? Math.max(1, Math.min(8, parsedDeck)) : 5;
 
   return (
     <>
@@ -61,6 +65,8 @@ export default async function HomePage() {
           sideBrand={settings?.hero_side_brand}
           showDecorations={hudDecorationsEnabled(settings)}
           showShader={showShader}
+          autoplaySec={heroAutoplaySec}
+          deckCount={heroDeckCount}
           spotlight={spotlight}
           featuredPhotos={photoPage.items}
           stats={{

@@ -5,7 +5,17 @@ import { DEFAULT_SETTINGS, type SiteSettings } from "@/lib/api-server";
 
 export type SiteConfig = Pick<
   SiteSettings,
-  "site_title" | "site_name" | "footer_title" | "footer_copyright" | "site_tagline"
+  | "site_title"
+  | "site_name"
+  | "footer_title"
+  | "footer_copyright"
+  | "site_tagline"
+  | "allow_comments"
+  | "show_download_button"
+  | "show_frame_button"
+  | "social_github"
+  | "social_instagram"
+  | "social_email"
 >;
 
 const SiteConfigContext = createContext<SiteConfig>(DEFAULT_SETTINGS);
@@ -26,6 +36,12 @@ export function SiteConfigProvider({
     footer_title: textOr(value.footer_title, DEFAULT_SETTINGS.footer_title),
     footer_copyright: textOr(value.footer_copyright, DEFAULT_SETTINGS.footer_copyright),
     site_tagline: textOr(value.site_tagline, DEFAULT_SETTINGS.site_tagline),
+    allow_comments: value.allow_comments ?? DEFAULT_SETTINGS.allow_comments,
+    show_download_button: value.show_download_button ?? DEFAULT_SETTINGS.show_download_button,
+    show_frame_button: value.show_frame_button ?? DEFAULT_SETTINGS.show_frame_button,
+    social_github: (value.social_github || "").trim(),
+    social_instagram: (value.social_instagram || "").trim(),
+    social_email: (value.social_email || "").trim(),
   };
   return <SiteConfigContext.Provider value={config}>{children}</SiteConfigContext.Provider>;
 }

@@ -328,6 +328,14 @@ export interface SiteSettings {
   show_hero_decorations: string;
   show_hero_shader: string;
   show_water_ripple: string;
+  hero_autoplay_sec: string;
+  hero_deck_count: string;
+  allow_comments: string;
+  show_download_button: string;
+  show_frame_button: string;
+  social_github: string;
+  social_instagram: string;
+  social_email: string;
 }
 
 /**
@@ -365,6 +373,14 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   show_hero_decorations: "true",
   show_hero_shader: "true",
   show_water_ripple: "true",
+  hero_autoplay_sec: "7",
+  hero_deck_count: "5",
+  allow_comments: "true",
+  show_download_button: "true",
+  show_frame_button: "true",
+  social_github: "",
+  social_instagram: "",
+  social_email: "",
 };
 
 /** 装饰性动效开关：只有显式 "false" 才算关，字段缺失/空串/旧数据一律退化为开 */

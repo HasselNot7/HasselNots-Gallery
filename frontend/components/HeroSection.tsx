@@ -44,6 +44,8 @@ export default function HeroSection({
   sideBrand,
   showDecorations = true,
   showShader = true,
+  autoplaySec = 7,
+  deckCount = 5,
   spotlight = null,
   featuredPhotos = [],
   stats,
@@ -70,6 +72,8 @@ export default function HeroSection({
   };
   showDecorations?: boolean;
   showShader?: boolean;
+  autoplaySec?: number;
+  deckCount?: number;
   spotlight?: SpotlightData | null;
   featuredPhotos?: Photo[];
   stats?: {
@@ -78,18 +82,18 @@ export default function HeroSection({
     gearCount: number;
   };
 }) {
-  const deck = featuredPhotos.slice(0, 5);
+  const deck = featuredPhotos.slice(0, Math.max(1, deckCount));
   const [activeIdx, setActiveIdx] = useState(0);
   const [paused, setPaused] = useState(false);
   const reduced = useReducedMotion();
 
   useEffect(() => {
-    if (deck.length <= 1 || paused) return;
+    if (deck.length <= 1 || paused || autoplaySec <= 0) return;
     const timer = setInterval(() => {
       setActiveIdx((i) => (i + 1) % deck.length);
-    }, 7000);
+    }, autoplaySec * 1000);
     return () => clearInterval(timer);
-  }, [deck.length, paused]);
+  }, [deck.length, paused, autoplaySec]);
 
   const activePhoto = deck[activeIdx] ?? null;
   const titleLines = heroTitle.split("\n");

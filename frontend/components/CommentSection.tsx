@@ -8,6 +8,7 @@ import {
   getAuthSnapshot,
   getAuthServerSnapshot,
 } from "@/lib/api";
+import { useSiteConfig } from "@/lib/site-config";
 
 interface CommentItem {
   id: number;
@@ -29,6 +30,8 @@ export default function CommentSection({
   articleId?: string;
   title: string;
 }) {
+  const { allow_comments } = useSiteConfig();
+  const commentsEnabled = allow_comments !== "false";
   const [comments, setComments] = useState<CommentItem[]>([]);
   const [author, setAuthor] = useState("");
   const [content, setContent] = useState("");
@@ -154,27 +157,31 @@ export default function CommentSection({
         </div>
       )}
 
-      <form onSubmit={submit} className="flex flex-col gap-3 max-w-xl">
-        <TextField className="w-full" value={author} onChange={setAuthor}>
-          <Label className="text-label-caps text-outline">昵称</Label>
-          <Input maxLength={50} placeholder="你的昵称" variant="secondary" />
-        </TextField>
-        <TextField className="w-full" value={content} onChange={setContent}>
-          <Label className="text-label-caps text-outline">评论内容</Label>
-          <TextArea maxLength={2000} rows={3} placeholder="说点什么…" />
-        </TextField>
-        {error && (
-          <Alert status="danger">
-            <Alert.Indicator />
-            <Alert.Content>
-              <Alert.Description>{error}</Alert.Description>
-            </Alert.Content>
-          </Alert>
-        )}
-        <Button type="submit" isPending={posting} isDisabled={posting} className="self-start px-6">
-          {posting ? "发送中..." : "发表评论"}
-        </Button>
-      </form>
+      {commentsEnabled ? (
+        <form onSubmit={submit} className="flex flex-col gap-3 max-w-xl">
+          <TextField className="w-full" value={author} onChange={setAuthor}>
+            <Label className="text-label-caps text-outline">昵称</Label>
+            <Input maxLength={50} placeholder="你的昵称" variant="secondary" />
+          </TextField>
+          <TextField className="w-full" value={content} onChange={setContent}>
+            <Label className="text-label-caps text-outline">评论内容</Label>
+            <TextArea maxLength={2000} rows={3} placeholder="说点什么…" />
+          </TextField>
+          {error && (
+            <Alert status="danger">
+              <Alert.Indicator />
+              <Alert.Content>
+                <Alert.Description>{error}</Alert.Description>
+              </Alert.Content>
+            </Alert>
+          )}
+          <Button type="submit" isPending={posting} isDisabled={posting} className="self-start px-6">
+            {posting ? "发送中..." : "发表评论"}
+          </Button>
+        </form>
+      ) : (
+        <p className="text-metadata-sm text-outline">评论功能已关闭</p>
+      )}
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { ComponentProps, ReactElement } from "react";
 import { Button, Tooltip } from "@heroui/react";
 import PhotoFrameModal, { type FramePhoto } from "@/components/PhotoFrameModal";
+import { useSiteConfig } from "@/lib/site-config";
 
 function Glyph({ name }: { name: string }) {
   return (
@@ -45,6 +46,9 @@ export default function PhotoActions({
   href: string;
   photo: FramePhoto;
 }) {
+  const { show_download_button, show_frame_button } = useSiteConfig();
+  const allowDownload = show_download_button !== "false";
+  const allowFrame = show_frame_button !== "false";
   const [note, setNote] = useState("");
   const [frameOpen, setFrameOpen] = useState(false);
   const copyExif = async () => {
@@ -60,37 +64,41 @@ export default function PhotoActions({
   return (
     <div className="relative flex shrink-0 items-center">
       <div className="flex items-center gap-1.5">
-        <Tip
-          label="生成 EXIF 展框"
-          render={(props) => (
-            <Button
-              {...(props as unknown as ComponentProps<typeof Button>)}
-              aria-label="生成 EXIF 展框"
-              isIconOnly
-              onPress={() => setFrameOpen(true)}
-              size="sm"
-              variant="outline"
-            >
-              <Glyph name="filter_frames" />
-            </Button>
-          )}
-        />
-        <Tip
-          label="查看原图"
-          render={(props) => (
-            // HeroUI 的 Button 明确不接受 href，链接只能套它的 BEM 类复刻同款圆钮
-            <a
-              {...(props as ComponentProps<"a">)}
-              aria-label="查看原图"
-              className="button button--icon-only button--outline button--sm no-underline"
-              href={href}
-              rel="noopener noreferrer"
-              target="_blank"
-            >
-              <Glyph name="download" />
-            </a>
-          )}
-        />
+        {allowFrame && (
+          <Tip
+            label="生成 EXIF 展框"
+            render={(props) => (
+              <Button
+                {...(props as unknown as ComponentProps<typeof Button>)}
+                aria-label="生成 EXIF 展框"
+                isIconOnly
+                onPress={() => setFrameOpen(true)}
+                size="sm"
+                variant="outline"
+              >
+                <Glyph name="filter_frames" />
+              </Button>
+            )}
+          />
+        )}
+        {allowDownload && (
+          <Tip
+            label="查看原图"
+            render={(props) => (
+              // HeroUI 的 Button 明确不接受 href，链接只能套它的 BEM 类复刻同款圆钮
+              <a
+                {...(props as ComponentProps<"a">)}
+                aria-label="查看原图"
+                className="button button--icon-only button--outline button--sm no-underline"
+                href={href}
+                rel="noopener noreferrer"
+                target="_blank"
+              >
+                <Glyph name="download" />
+              </a>
+            )}
+          />
+        )}
         <Tip
           label="复制 EXIF"
           render={(props) => (

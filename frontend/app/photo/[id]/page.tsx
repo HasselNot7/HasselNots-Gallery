@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { fetchPhoto, fetchPhotoContext, Photo, PhotoContext, resolvePhotoUrl } from "@/lib/api-server";
 import { Card, Separator } from "@heroui/react";
 import Navbar from "@/components/Navbar";
@@ -7,6 +8,7 @@ import PhotoLocationPanel from "@/components/PhotoLocationPanel";
 import PhotoDetailNav from "@/components/PhotoDetailNav";
 import ViewCounter from "@/components/ViewCounter";
 import PhotoActions from "@/components/PhotoActions";
+import PhotoTitleEditable from "@/components/PhotoTitleEditable";
 import CommentSection from "@/components/CommentSection";
 import PhotoLightbox from "@/components/PhotoLightbox";
 import ProgressivePhoto from "@/components/ProgressivePhoto";
@@ -137,15 +139,7 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
   }
 
   if (!photo) {
-    return (
-      <div className="min-h-screen flex flex-col">
-        <Navbar />
-        <main className="flex-1 flex items-center justify-center">
-          <p className="text-headline-mobile text-on-surface-variant">Photo not found</p>
-        </main>
-        <Footer />
-      </div>
-    );
+    notFound();
   }
 
   // 根据画幅比例切换三种排版：
@@ -239,6 +233,17 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
         </span>
       )}
       <ViewCounter kind="photo" slug={String(photo.id)} currentViews={photo.views} />
+      {photo.location_name && (
+        <Link
+          href={`/gallery?location=${encodeURIComponent(photo.location_name)}`}
+          className="inline-flex w-fit items-center gap-1 rounded-full border border-border-subtle bg-surface-container-low px-2.5 py-0.5 text-[11px] text-primary transition-colors hover:border-primary/40 hover:bg-primary/[0.04]"
+        >
+          <span aria-hidden="true" className="material-symbols-outlined text-outline" style={{ fontSize: 13 }}>
+            location_on
+          </span>
+          <span className="truncate max-w-[180px]">{photo.location_name}</span>
+        </Link>
+      )}
       {context.album && (
         <Link
           href={`/album/${context.album.slug}`}
@@ -257,12 +262,11 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
     <Card className="gap-5 rounded-2xl border border-border-subtle bg-surface p-5 shadow-none md:p-6">
       {/* 标题占满整行宽度，避免长文件名被右侧按钮挤成单字折行；操作钮落于元信息行右侧 */}
       <div className="flex flex-col gap-3">
-        <h1
-          className="min-w-0 break-words text-[22px] leading-[1.24] tracking-[-0.01em] text-primary md:text-[26px]"
-          style={{ fontFamily: "var(--font-display)", fontWeight: 400 }}
-        >
-          {photo.title || "Untitled"}
-        </h1>
+        <PhotoTitleEditable
+          photoId={photo.id}
+          initialTitle={photo.title || ""}
+          className="text-[22px] leading-[1.24] tracking-[-0.01em] text-primary md:text-[26px]"
+        />
         <div className="flex flex-wrap items-center justify-between gap-3">
           {metaBadges}
           <PhotoActions exifText={exifText} href={photoUrl} photo={photo} />
@@ -326,12 +330,11 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
     <Card className="mt-6 gap-5 rounded-2xl border border-border-subtle bg-surface p-5 shadow-none md:p-7">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 flex-1 space-y-2">
-          <h1
-            className="min-w-0 break-words text-2xl leading-[1.2] tracking-[-0.01em] text-primary md:text-[30px]"
-            style={{ fontFamily: "var(--font-display)", fontWeight: 400 }}
-          >
-            {photo.title || "Untitled"}
-          </h1>
+          <PhotoTitleEditable
+            photoId={photo.id}
+            initialTitle={photo.title || ""}
+            className="text-2xl leading-[1.2] tracking-[-0.01em] text-primary md:text-[30px]"
+          />
           {metaBadges}
         </div>
         <PhotoActions exifText={exifText} href={photoUrl} photo={photo} />

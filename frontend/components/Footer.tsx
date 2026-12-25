@@ -18,7 +18,26 @@ const SERIF = { fontFamily: "'Noto Serif SC', serif", fontWeight: 500 };
 const formatCopyright = (tpl: string, year: number) => tpl.replace(/\{year\}/g, String(year));
 
 export default function Footer() {
-  const { site_tagline, footer_title, footer_copyright } = useSiteConfig();
+  const {
+    site_tagline,
+    footer_title,
+    footer_copyright,
+    social_github,
+    social_instagram,
+    social_email,
+  } = useSiteConfig();
+
+  const socialLinks = [
+    social_github ? { label: "GitHub", href: social_github, external: true } : null,
+    social_instagram ? { label: "Instagram", href: social_instagram, external: true } : null,
+    social_email
+      ? {
+          label: social_email.replace(/^mailto:/i, ""),
+          href: social_email.startsWith("mailto:") ? social_email : `mailto:${social_email}`,
+          external: false,
+        }
+      : null,
+  ].filter((x): x is { label: string; href: string; external: boolean } => x !== null);
 
   return (
     <footer className="w-full border-t border-border-subtle bg-[#f8f7f3]/92 backdrop-blur-xl">
@@ -36,6 +55,27 @@ export default function Footer() {
           >
             {site_tagline.replace(/\\n/g, "\n")}
           </p>
+          {socialLinks.length > 0 && (
+            <div className="flex flex-wrap items-center gap-3 pt-0.5">
+              {socialLinks.map((item) => (
+                <a
+                  key={item.label}
+                  href={item.href}
+                  target={item.external ? "_blank" : undefined}
+                  rel={item.external ? "noopener noreferrer" : undefined}
+                  className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-surface/80 px-3 py-1 text-[11px] text-on-surface-variant transition-colors hover:border-primary/40 hover:text-primary"
+                  style={{ fontFamily: "var(--font-display)" }}
+                >
+                  {item.label}
+                  {item.external && (
+                    <span aria-hidden className="material-symbols-outlined text-[12px] opacity-65">
+                      arrow_outward
+                    </span>
+                  )}
+                </a>
+              ))}
+            </div>
+          )}
           <span className="mt-1 text-[11px] font-mono tracking-wider text-outline">
             {formatCopyright(footer_copyright, new Date().getFullYear())}
           </span>

@@ -44,14 +44,16 @@ function ChartCard({
   aside,
   children,
   className = "",
+  centerBody = false,
 }: {
   title: string;
   aside?: string;
   children: React.ReactNode;
   className?: string;
+  centerBody?: boolean;
 }) {
   return (
-    <Card className={`gap-4 rounded-2xl border border-border-subtle bg-surface/95 p-4 sm:p-6 shadow-none backdrop-blur-sm ${className}`}>
+    <Card className={`h-full gap-4 rounded-2xl border border-border-subtle bg-surface/95 p-4 sm:p-6 shadow-none backdrop-blur-sm ${className}`}>
       <div
         className="flex items-baseline justify-between gap-3 border-b border-border-subtle/70 pb-3"
         style={{ fontFamily: "var(--font-display)" }}
@@ -63,7 +65,9 @@ function ChartCard({
           </span>
         )}
       </div>
-      {children}
+      <div className={centerBody ? "flex flex-1 flex-col justify-center" : "flex-1"}>
+        {children}
+      </div>
     </Card>
   );
 }
@@ -184,12 +188,12 @@ export default function EquipmentStatsView({ stats }: { stats: EquipmentStats })
           <SectionTitle index="02">品牌构成</SectionTitle>
           <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
             {stats.camera_brands.length > 0 && (
-              <ChartCard title="机身品牌" aside={`${stats.camera_brands.length} 家`}>
+              <ChartCard title="机身品牌" aside={`${stats.camera_brands.length} 家`} centerBody>
                 <DonutChart data={stats.camera_brands} />
               </ChartCard>
             )}
             {stats.lens_brands.length > 0 && (
-              <ChartCard title="镜头品牌" aside={`${stats.lens_brands.length} 家`}>
+              <ChartCard title="镜头品牌" aside={`${stats.lens_brands.length} 家`} centerBody>
                 <DonutChart data={stats.lens_brands} />
               </ChartCard>
             )}
@@ -251,11 +255,11 @@ export default function EquipmentStatsView({ stats }: { stats: EquipmentStats })
         <section>
           <SectionTitle index="07">产出趋势</SectionTitle>
           <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-            <ChartCard title="逐年出片" aside="YEARLY">
+            <ChartCard title="逐年出片" aside="YEARLY" centerBody>
               <AreaTrendChart data={stats.yearly} />
             </ChartCard>
             {usage.length > 0 && (
-              <ChartCard title="常用器材" aside="TOP 8">
+              <ChartCard title="常用器材" aside="TOP 8" centerBody>
                 <BarRows items={usage.slice(0, 8)} />
               </ChartCard>
             )}

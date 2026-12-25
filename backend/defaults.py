@@ -36,6 +36,16 @@ DEFAULTS = {
     "show_hero_decorations": "true",
     "show_hero_shader": "true",
     "show_water_ripple": "true",
+    # Hero 轮播与前台交互功能开关
+    "hero_autoplay_sec": "7",
+    "hero_deck_count": "5",
+    "allow_comments": "true",
+    "show_download_button": "true",
+    "show_frame_button": "true",
+    # 可选社交 / 联系外链（留空则不在页脚展示）
+    "social_github": "",
+    "social_instagram": "",
+    "social_email": "",
     # 客户端底图密钥。故意只在这里 + SettingsUpdate 出现，不进 SettingsOut：
     # 公开的 GET /api/settings 靠 response_model 过滤掉它，浏览器改从 /api/map-config 取。
     "carto_api_key": "",

@@ -122,6 +122,9 @@ def list_comments(
 
 @router.post("/comments", response_model=CommentOut)
 def create_comment(payload: CommentCreate, request: Request, db: Session = Depends(get_db)):
+    from routes.settings import get_setting
+    if get_setting(db, "allow_comments") == "false":
+        raise HTTPException(status_code=403, detail="评论功能已关闭")
     ip = _client_ip(request)
     key = f"comment:{ip}"
     lockout = ratelimit.blocked(key, _COMMENT_MAX, _COMMENT_WINDOW)
