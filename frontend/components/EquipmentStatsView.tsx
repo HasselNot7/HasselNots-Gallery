@@ -77,9 +77,9 @@ function GearGrid({ items, empty }: { items: GearUsage[]; empty: string }) {
     return <p className="text-body-md text-outline">{empty}</p>;
   }
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+    <div className="grid grid-cols-1 auto-rows-fr items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       {items.map((g, i) => (
-        <Reveal key={`${g.kind}-${g.id}`} delay={(i % 4) * 55} amount={0.1}>
+        <Reveal key={`${g.kind}-${g.id}`} delay={(i % 4) * 55} amount={0.1} className="h-full">
           <GearCard gear={g} />
         </Reveal>
       ))}
@@ -110,14 +110,18 @@ export default function EquipmentStatsView({
   const span = years.length ? Math.max(...years) - Math.min(...years) + 1 : 0;
   const usage = stats.gear
     .filter((g) => g.photos > 0)
-    .map((g) => ({
-      name: g.label || `${g.brand} ${g.model}`.trim() || g.model,
-      count: g.photos,
-      share: g.share,
-      href: g.model
-        ? `/gallery?${g.kind === "camera" ? "camera" : "lens"}=${encodeURIComponent(g.model)}`
-        : undefined,
-    }));
+    .map((g) => {
+      const hasBrandPrefix =
+        Boolean(g.brand) && g.model.toLowerCase().startsWith(g.brand.toLowerCase());
+      return {
+        name: g.label || (g.brand && !hasBrandPrefix ? `${g.brand} ${g.model}` : g.model),
+        count: g.photos,
+        share: g.share,
+        href: g.model
+          ? `/gallery?${g.kind === "camera" ? "camera" : "lens"}=${encodeURIComponent(g.model)}`
+          : undefined,
+      };
+    });
 
   const topLenses = [...lenses]
     .sort((a, b) => b.photos - a.photos)

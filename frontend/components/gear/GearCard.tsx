@@ -70,7 +70,9 @@ function CoverBlueprint({ gear }: { gear: GearUsage }) {
 export default function GearCard({ gear }: { gear: GearUsage }) {
   const [imgFailed, setImgFailed] = useState(false);
   const showPhoto = gear.has_image && !imgFailed;
-  const name = gear.label || (gear.brand ? `${gear.brand} ${gear.model}` : gear.model);
+  const modelStartsWithBrand =
+    Boolean(gear.brand) && gear.model.toLowerCase().startsWith(gear.brand.toLowerCase());
+  const name = gear.label || (gear.brand && !modelStartsWithBrand ? `${gear.brand} ${gear.model}` : gear.model);
   const period =
     gear.first_shot && gear.last_shot && gear.first_shot !== gear.last_shot
       ? `${gear.first_shot.slice(0, 7)} → ${gear.last_shot.slice(0, 7)}`
@@ -87,14 +89,14 @@ export default function GearCard({ gear }: { gear: GearUsage }) {
 
   const cardBody = (
     <SpotlightSurface
-      className={`rounded-2xl border border-border-subtle bg-surface ${
+      className={`h-full rounded-2xl border border-border-subtle bg-surface ${
         filterHref
           ? "transition-all duration-300 ease-out group-hover:-translate-y-0.5 group-hover:border-primary/40 group-hover:shadow-[0_12px_28px_rgba(20,20,20,0.08)]"
           : ""
       }`}
     >
-    <Card className="gap-0 overflow-hidden rounded-2xl border-0 bg-transparent p-0 shadow-none">
-      <div className="relative aspect-[4/3] w-full overflow-hidden">
+    <Card className="flex h-full flex-col gap-0 overflow-hidden rounded-2xl border-0 bg-transparent p-0 shadow-none">
+      <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden">
         {showPhoto ? (
           <img
             src={getGearImageUrl(gear.id)}
@@ -112,7 +114,7 @@ export default function GearCard({ gear }: { gear: GearUsage }) {
         </div>
       </div>
 
-      <div className="flex flex-col gap-3 p-4">
+      <div className="flex flex-1 flex-col gap-3 p-4">
         <div className="flex items-start justify-between gap-2 min-w-0">
           <div className="min-w-0">
             <h3
@@ -122,12 +124,15 @@ export default function GearCard({ gear }: { gear: GearUsage }) {
             >
               {name}
             </h3>
-            {/* 型号原文只在后台另起了展示名时才补一行，否则标题就是它，重复一遍没意义 */}
-            {gear.label && (
-              <p className="mt-0.5 truncate text-metadata-sm text-outline" title={gear.model} style={{ fontFamily: MONO }}>
-                {gear.model}
-              </p>
-            )}
+            {/* 统一预留一行副标题高度，避免有无展示名时参数标签行与底栏参差不齐 */}
+            <p
+              aria-hidden={!gear.label}
+              className="mt-0.5 truncate text-metadata-sm text-outline"
+              title={gear.label ? gear.model : undefined}
+              style={{ fontFamily: MONO }}
+            >
+              {gear.label ? gear.model : "\u00A0"}
+            </p>
           </div>
           {filterHref && (
             <span
@@ -149,13 +154,16 @@ export default function GearCard({ gear }: { gear: GearUsage }) {
           <Tile icon="schedule" label="最近拍摄" value={latest} hint={period ? `使用区间 ${period}` : undefined} />
         </div>
 
-        {peak > 0 && gear.photos > 0 && <Sparkline series={gear.series} />}
-
-        {gear.note && (
-          <>
-            <Separator />
-            <p className="line-clamp-3 text-body-md text-on-surface-variant">{gear.note}</p>
-          </>
+        {((peak > 0 && gear.photos > 0) || gear.note) && (
+          <div className="mt-auto flex flex-col gap-3 pt-1">
+            {peak > 0 && gear.photos > 0 && <Sparkline series={gear.series} />}
+            {gear.note && (
+              <>
+                <Separator />
+                <p className="line-clamp-3 text-body-md text-on-surface-variant">{gear.note}</p>
+              </>
+            )}
+          </div>
         )}
       </div>
     </Card>
@@ -166,7 +174,7 @@ export default function GearCard({ gear }: { gear: GearUsage }) {
     return (
       <Link
         href={filterHref}
-        className="group block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary rounded-xl"
+        className="group block h-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary rounded-2xl"
         aria-label={`查看 ${name} 拍摄的 ${gear.photos} 张照片`}
       >
         {cardBody}
