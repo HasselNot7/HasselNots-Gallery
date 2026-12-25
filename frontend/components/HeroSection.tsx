@@ -259,7 +259,7 @@ export default function HeroSection({
               <motion.p
                 initial={reduced ? false : { opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.72, delay: 0.95, ease: OPTICAL_EASE }}
+                transition={{ duration: 0.85, delay: 1.45, ease: OPTICAL_EASE }}
                 className={`mt-4 max-w-md text-[13.5px] leading-[1.8] sm:mt-7 sm:text-[14px] sm:leading-[1.85] ${mutedText}`}
               >
                 {heroDescription}
@@ -270,7 +270,7 @@ export default function HeroSection({
             <motion.div
               initial={reduced ? false : { opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.72, delay: 1.12, ease: OPTICAL_EASE }}
+              transition={{ duration: 0.85, delay: 1.65, ease: OPTICAL_EASE }}
               className="mt-5 flex flex-wrap items-center gap-4 sm:mt-10 sm:gap-6"
             >
               <Link

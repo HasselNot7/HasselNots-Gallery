@@ -2,47 +2,54 @@
 
 import type { CSSProperties } from "react";
 
-interface LineToken {
-  text: string;
-  isSpace: boolean;
+interface CharItem {
+  char: string;
   delayMs: number;
 }
 
+interface WordItem {
+  isSpace: boolean;
+  chars: CharItem[];
+}
+
 /**
- * 将多行标题拆分为保持英文单词字距、中文单字自然换行的 Token 序列，
- * 并预计算平滑递增的描边启动延迟（避免在渲染回调里修改外部计数变量）。
+ * 按「单词（防中途折行）→ 单字符（42ms 紧密重叠波浪延迟）」拆分多行标题：
+ * 前一个字母刚开始勾勒时，紧邻的下一个字母立刻接续起笔，复刻适马品牌片的连锁描边流动感。
  */
-function buildAnimatedLines(text: string, uppercase: boolean): LineToken[][] {
+function buildCascadeLines(text: string, uppercase: boolean): WordItem[][] {
   const rawLines = text.split("\n");
-  const result: LineToken[][] = [];
-  let tokenOrder = 0;
+  const lines: WordItem[][] = [];
+  let charIndex = 0;
 
   for (let lineIdx = 0; lineIdx < rawLines.length; lineIdx++) {
     const rawLine = uppercase ? rawLines[lineIdx].toUpperCase() : rawLines[lineIdx];
     const parts = rawLine.match(/[\u3400-\u9fff\u3000-\u303f\uff00-\uffef]|[^\s\u3400-\u9fff]+|\s+/g) ?? [];
-    const tokens: LineToken[] = [];
+    const words: WordItem[] = [];
 
     for (const part of parts) {
-      const isSpace = /^\s+$/.test(part);
-      if (isSpace) {
-        tokens.push({ text: part, isSpace: true, delayMs: 0 });
-      } else {
-        const delayMs = 80 + lineIdx * 130 + tokenOrder * 75;
-        tokens.push({ text: part, isSpace: false, delayMs });
-        tokenOrder += 1;
+      if (/^\s+$/.test(part)) {
+        words.push({ isSpace: true, chars: [] });
+        continue;
       }
+      const chars: CharItem[] = [];
+      for (const ch of Array.from(part)) {
+        const delayMs = 120 + lineIdx * 90 + charIndex * 42;
+        chars.push({ char: ch, delayMs });
+        charIndex += 1;
+      }
+      words.push({ isSpace: false, chars });
     }
-    result.push(tokens);
+    lines.push(words);
   }
 
-  return result;
+  return lines;
 }
 
 /**
- * SIGMA 品牌片同款「极细线框勾勒 → 实体填充显影（Stroke-to-Fill）」标题组件：
- * - 第一阶段：用当前显示字体的极细矢量轮廓沿笔画依次描边闭合
- * - 第二阶段：线框短暂停留呼吸后，内部平滑充盈为实体，同时外描边优雅消隐
- * - 底层保留透明真实文本承担原生响应换行、字距、SEO 与复制选中，零位移跳动
+ * SIGMA 品牌片同款「极细发丝线框连锁勾勒 → 实体填充显影（Stroke-to-Fill）」标题组件：
+ * - 极细 0.0105em（~0.55px）矢量描边，接近工程制图发丝线质感
+ * - 逐字符 42ms 紧密重叠交错起笔，前字刚起笔、后字即跟进，呈波浪式连续绘制
+ * - 整体 3.4s 舒缓电影节奏：缓慢勾勒轮廓 → 线框短暂停留呼吸 → 平滑充盈实体并消隐描边
  */
 export default function StrokeToFillTitle({
   text,
@@ -55,41 +62,45 @@ export default function StrokeToFillTitle({
   className?: string;
   style?: CSSProperties;
 }) {
-  const lines = buildAnimatedLines(text, uppercase);
+  const lines = buildCascadeLines(text, uppercase);
 
   return (
     <h1 className={className} style={style}>
-      {lines.map((tokens, lineIdx) => (
+      {lines.map((words, lineIdx) => (
         <span key={lineIdx} className="block pb-[0.06em]">
-          {tokens.map((tok, tokIdx) =>
-            tok.isSpace ? (
-              <span key={`sp-${lineIdx}-${tokIdx}`}> </span>
+          {words.map((word, wordIdx) =>
+            word.isSpace ? (
+              <span key={`sp-${lineIdx}-${wordIdx}`}> </span>
             ) : (
-              <span key={`tk-${lineIdx}-${tokIdx}`} className="relative inline-block align-baseline">
-                {/* 透明原生文本：精确决定宽度、行高、响应式折行与文本选中 */}
-                <span className="select-text text-transparent">{tok.text}</span>
-                {/* 同字号矢量轮廓层：先细线描边勾勒，再平滑填充为实体 */}
-                <svg
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
-                >
-                  <text
-                    x="0"
-                    y="52%"
-                    dominantBaseline="central"
-                    textRendering="geometricPrecision"
-                    className="sigma-stroke-fill-text"
-                    style={{
-                      fontFamily: "inherit",
-                      fontSize: "inherit",
-                      fontWeight: "inherit",
-                      letterSpacing: "inherit",
-                      animationDelay: `${tok.delayMs}ms`,
-                    }}
-                  >
-                    {tok.text}
-                  </text>
-                </svg>
+              <span key={`wd-${lineIdx}-${wordIdx}`} className="inline-block whitespace-nowrap align-baseline">
+                {word.chars.map((item, chIdx) => (
+                  <span key={`ch-${lineIdx}-${wordIdx}-${chIdx}`} className="relative inline-block align-baseline">
+                    {/* 透明原生字符：保留精确字宽、行高、响应式折行与选中复制 */}
+                    <span className="select-text text-transparent">{item.char}</span>
+                    {/* 单字符发丝级矢量描边 → 实心显影 */}
+                    <svg
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
+                    >
+                      <text
+                        x="0"
+                        y="52%"
+                        dominantBaseline="central"
+                        textRendering="geometricPrecision"
+                        className="sigma-stroke-fill-text"
+                        style={{
+                          fontFamily: "inherit",
+                          fontSize: "inherit",
+                          fontWeight: "inherit",
+                          letterSpacing: "inherit",
+                          animationDelay: `${item.delayMs}ms`,
+                        }}
+                      >
+                        {item.char}
+                      </text>
+                    </svg>
+                  </span>
+                ))}
               </span>
             ),
           )}
