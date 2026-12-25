@@ -490,8 +490,8 @@
 .sigma-stroke-layer {
   fill: none;
   stroke: currentColor;
-  /* 经字形 clipPath 内裁切掉外侧 50%，实际有效线宽仅约 0.45px，保持高清晰且零外扩发胖 */
-  stroke-width: 0.9px;
+  /* 经字形 clipPath 内裁切掉外侧 50%，实际有效线宽约 0.27px，高清晰发丝线且零外扩 */
+  stroke-width: 0.55px;
   stroke-linecap: butt;
   stroke-linejoin: miter;
   stroke-dasharray: 380;
