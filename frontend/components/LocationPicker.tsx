@@ -6,7 +6,7 @@ import { SearchField, Spinner } from "@heroui/react";
 import { attachLayerSwitcher, resolveLayerIndex } from "@/lib/mapLayers";
 import { fromWgs, toWgs, type Datum } from "@/lib/coords";
 import { DEFAULT_MAP_CONFIG, fetchMapConfig } from "@/lib/map-config";
-import { searchPlaces, placeContext, GeoResult } from "@/lib/geocode";
+import { searchPlaces, placeContext, placeSourceLabel, GeoResult } from "@/lib/geocode";
 
 export default function LocationPicker({
   initial,
@@ -35,11 +35,13 @@ export default function LocationPicker({
   const [searching, setSearching] = useState(false);
   const [showResults, setShowResults] = useState(false);
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const searchAbort = useRef<AbortController | null>(null);
 
   const handleSearch = (q: string) => {
     setQuery(q);
     setShowResults(true);
     if (searchTimer.current) clearTimeout(searchTimer.current);
+    if (searchAbort.current) searchAbort.current.abort();
     if (!q.trim()) {
       setResults([]);
       setSearching(false);
@@ -47,14 +49,17 @@ export default function LocationPicker({
     }
     setSearching(true);
     searchTimer.current = setTimeout(async () => {
+      const ac = new AbortController();
+      searchAbort.current = ac;
       try {
-        setResults(await searchPlaces(q.trim()));
-      } catch {
-        setResults([]);
+        const hits = await searchPlaces(q.trim(), ac.signal);
+        if (!ac.signal.aborted) setResults(hits);
+      } catch (err) {
+        if ((err as Error)?.name !== "AbortError" && !ac.signal.aborted) setResults([]);
       } finally {
-        setSearching(false);
+        if (!ac.signal.aborted) setSearching(false);
       }
-    }, 400);
+    }, 320);
   };
 
   const jumpTo = (r: GeoResult) => {
@@ -62,7 +67,7 @@ export default function LocationPicker({
     if (!map) return;
     // 搜索结果是 WGS-84：存它本身，但落点与视野按底图基准投出去
     const at = fromWgs(r.latitude, r.longitude, datumRef.current);
-    map.flyTo(at, 12, { duration: 1.2 });
+    map.flyTo(at, r.zoom ?? 13, { duration: 1.1 });
     if (markerRef.current) markerRef.current.setLatLng(at);
     setPicked([r.latitude, r.longitude]);
     onPick([r.latitude, r.longitude]);
@@ -149,8 +154,8 @@ export default function LocationPicker({
     <div className="relative isolate w-full h-full">
       <div ref={containerRef} className="w-full h-full" />
 
-      {/* 地名搜索框 */}
-      <div className="absolute top-3 left-1/2 -translate-x-1/2 z-[600] w-64 max-w-[80%]">
+      {/* 地名与坐标搜索框 */}
+      <div className="absolute top-3 left-1/2 -translate-x-1/2 z-[600] w-72 max-w-[84%]">
         <SearchField
           value={query}
           onChange={(v) => {
@@ -162,7 +167,7 @@ export default function LocationPicker({
           <SearchField.Group>
             <SearchField.SearchIcon />
             <SearchField.Input
-              placeholder="搜索地点…"
+              placeholder="搜索地点或经纬度…"
               onFocus={() => setShowResults(true)}
               onBlur={() => setTimeout(() => setShowResults(false), 200)}
               onKeyDown={(e) => {
@@ -179,29 +184,44 @@ export default function LocationPicker({
           </SearchField.Group>
         </SearchField>
         {showResults && (
-          <div className="absolute top-full left-0 right-0 mt-1 bg-surface/95 backdrop-blur border border-border-subtle shadow-lg overflow-hidden rounded-md z-[700]">
+          <div className="absolute top-full left-0 right-0 mt-1 max-h-72 overflow-y-auto bg-surface/95 backdrop-blur border border-border-subtle shadow-lg rounded-md z-[700]">
             {searching ? (
               <div className="px-4 py-3 text-metadata-sm text-outline flex items-center gap-2">
                 <Spinner size="sm" /> 搜索中...
               </div>
             ) : results.length === 0 ? (
               query.trim() && (
-                <div className="px-4 py-3 text-metadata-sm text-outline">没有找到相关地点</div>
+                <div className="px-4 py-3 text-metadata-sm text-outline">
+                  没有找到相关地点，也可直接粘贴经纬度（如 45.77, 126.62）
+                </div>
               )
             ) : (
-              results.map((r, i) => (
-                <button
-                  key={i}
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => jumpTo(r)}
-                  className="w-full text-left px-4 py-2.5 hover:bg-mint-accent/30 transition-colors border-b border-border-subtle last:border-0"
-                >
-                  <div className="text-body-md text-on-surface leading-tight">{r.name}</div>
-                  <div className="text-metadata-sm text-outline" style={{ fontFamily: "'JetBrains Mono', 'Noto Serif SC', monospace" }}>
-                    {placeContext(r)}
-                  </div>
-                </button>
-              ))
+              results.map((r, i) => {
+                const srcTag = placeSourceLabel(r.source);
+                const ctx = placeContext(r);
+                return (
+                  <button
+                    key={i}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => jumpTo(r)}
+                    className="w-full text-left px-3.5 py-2.5 hover:bg-mint-accent/30 transition-colors border-b border-border-subtle last:border-0 cursor-pointer"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate text-body-md text-on-surface leading-tight">{r.name}</span>
+                      {srcTag && (
+                        <span className="shrink-0 rounded bg-primary/8 px-1.5 py-0.5 font-mono text-[10px] text-outline">
+                          {srcTag}
+                        </span>
+                      )}
+                    </div>
+                    {ctx && (
+                      <div className="mt-0.5 truncate text-metadata-sm text-outline" style={{ fontFamily: "'JetBrains Mono', 'Noto Serif SC', monospace" }}>
+                        {ctx}
+                      </div>
+                    )}
+                  </button>
+                );
+              })
             )}
           </div>
         )}

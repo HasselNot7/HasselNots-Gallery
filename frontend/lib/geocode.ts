@@ -1,107 +1,110 @@
 export interface GeoResult {
   name: string;
+  address?: string;
   latitude: number;
   longitude: number;
   country?: string;
   admin1?: string;
   city?: string;
+  district?: string;
+  kind?: "coord" | "poi" | "street" | "city" | "admin" | string;
+  zoom?: number;
+  source?: "coord" | "amap" | "arcgis" | "nominatim" | "photon" | "openmeteo" | string;
 }
 
-/** 结果副标题：市/区 → 省/州 → 国家，跳过重复层级。同名街道（南京路）全靠市/区这一层区分 */
+const SOURCE_LABELS: Record<string, string> = {
+  coord: "坐标",
+  amap: "高德",
+  arcgis: "ArcGIS",
+  nominatim: "OSM",
+  photon: "OSM",
+  openmeteo: "地名库",
+};
+
+export const placeSourceLabel = (source?: string): string =>
+  (source && SOURCE_LABELS[source]) || "";
+
+/**
+ * 结果副标题：街道/详细地址 → 区 → 市 → 省 → 国家，自动去重。
+ * 既能让「圣索菲亚教堂」展示「道里区透笼街88号 · 哈尔滨市」，又能区分全国同名路/公园。
+ */
 export const placeContext = (r: GeoResult): string => {
   const out: string[] = [];
-  for (const s of [r.city, r.admin1, r.country]) {
-    // 「北京市, 北京」这种是同一级的两种写法，Photon 与 GeoNames 混用时很常见
-    if (s && !out.some((x) => x === s || x.startsWith(s))) out.push(s);
+  for (const raw of [r.address, r.district, r.city, r.admin1, r.country]) {
+    const s = (raw || "").trim();
+    if (!s || s === r.name) continue;
+    if (out.some((x) => x === s || x.includes(s) || s.includes(x))) {
+      // 如果新片段更完整（如「黑龙江省哈尔滨市道里区」包含已有「哈尔滨市」），用更完整的替换
+      const idx = out.findIndex((x) => s.includes(x) && s.length > x.length);
+      if (idx >= 0) out[idx] = s;
+      continue;
+    }
+    out.push(s);
   }
-  return out.join(", ");
+  return out.slice(0, 3).join(" · ");
 };
 
-// Photon 的 type 字段粒度太粗：博物馆是 house、湖泊是 other、机场也是 house，按它过滤会把
-// 想搜的东西全丢掉；osm_key/osm_value 才是可靠的判据。
-const DROP_KEYS = new Set(["building", "information", "advertisment"]);
-const DROP_PAIRS = new Set(["railway/stop", "highway/bus_stop"]);
-// 小商业：不删（用户可能就是要找那家旅馆），但沉到列表末尾
-const LOW_VALUE = new Set([
-  "car_wash", "restaurant", "cafe", "fast_food", "bar", "pub", "motel",
-  "massage", "fishing", "bank", "fuel", "pharmacy", "vending_machine",
-]);
-const SETTLEMENT_KEYS = new Set(["place", "boundary"]);
-const DESTINATION_KEYS = new Set([
-  "tourism", "historic", "natural", "leisure", "landuse", "man_made",
-  "aeroway", "amenity", "waterway", "railway", "route",
-]);
+const COORD_RE =
+  /^\s*([+-]?\d{1,3}(?:\.\d+)?)\s*°?\s*([NnSsEeWw])?[\s,，;/]+([+-]?\d{1,3}(?:\.\d+)?)\s*°?\s*([NnSsEeWw])?\s*$/;
 
-const rankOf = (key: string, value: string): number => {
-  if (LOW_VALUE.has(value)) return 3;
-  if (SETTLEMENT_KEYS.has(key)) return 0;
-  if (key === "highway") return 2;
-  return DESTINATION_KEYS.has(key) ? 1 : 2;
-};
+/** 客户端即时经纬度解析（与后端同逻辑，零延迟并作为断网兜底） */
+export function parseCoordinateQuery(q: string): GeoResult | null {
+  const m = COORD_RE.exec(q);
+  if (!m) return null;
+  let v1 = Number(m[1]);
+  const h1 = (m[2] || "").toUpperCase();
+  let v2 = Number(m[3]);
+  const h2 = (m[4] || "").toUpperCase();
+  if (!Number.isFinite(v1) || !Number.isFinite(v2)) return null;
 
-interface Hit extends GeoResult {
-  rank: number;
-  street: boolean;
-}
+  if (h1 === "S" || h1 === "W") v1 = -Math.abs(v1);
+  if (h2 === "S" || h2 === "W") v2 = -Math.abs(v2);
 
-async function searchOpenMeteo(q: string): Promise<Hit[]> {
-  const res = await fetch(
-    `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=zh`
-  );
-  const data = await res.json();
-  // 这个源只有居民点（GeoNames PPL*），没有 POI，所以一律算行政居民点档
-  return (data.results || []).map((r: any) => ({
-    name: r.name,
-    latitude: r.latitude,
-    longitude: r.longitude,
-    country: r.country,
-    admin1: r.admin1,
-    city: r.admin2,
-    rank: 0,
-    street: false,
-  }));
-}
-
-async function searchPhoton(q: string): Promise<Hit[]> {
-  const res = await fetch(
-    `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=8`
-  );
-  const data = await res.json();
-  const out: Hit[] = [];
-  for (const f of data.features || []) {
-    const p = f.properties || {};
-    const key = p.osm_key || "";
-    const value = p.osm_value || "";
-    if (!p.name || DROP_KEYS.has(key) || DROP_PAIRS.has(`${key}/${value}`)) continue;
-    if (!f.geometry?.coordinates) continue;
-    out.push({
-      name: p.name,
-      latitude: f.geometry.coordinates[1],
-      longitude: f.geometry.coordinates[0],
-      country: p.country,
-      admin1: p.state,
-      city: p.city || p.district || p.county,
-      rank: rankOf(key, value),
-      street: key === "highway",
-    });
+  let lat: number;
+  let lng: number;
+  if ((h1 === "E" || h1 === "W") && (h2 === "N" || h2 === "S")) {
+    lng = v1;
+    lat = v2;
+  } else if ((h1 === "N" || h1 === "S") && (h2 === "E" || h2 === "W")) {
+    lat = v1;
+    lng = v2;
+  } else if (Math.abs(v1) > 90 && Math.abs(v2) <= 90) {
+    lng = v1;
+    lat = v2;
+  } else {
+    lat = v1;
+    lng = v2;
   }
-  return out;
+
+  if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+  return {
+    name: `${lat.toFixed(5)}, ${lng.toFixed(5)}`,
+    address: "直贴经纬度坐标 (WGS-84)",
+    latitude: Number(lat.toFixed(6)),
+    longitude: Number(lng.toFixed(6)),
+    kind: "coord",
+    zoom: 15,
+    source: "coord",
+  };
 }
 
-/** 多源地名搜索（Open-Meteo + Photon 合并去重，按目的地重要度排序） */
-export async function searchPlaces(q: string): Promise<GeoResult[]> {
-  const [a, b] = await Promise.allSettled([searchOpenMeteo(q), searchPhoton(q)]);
-  const merged: Hit[] = [];
-  const seen = new Set<string>();
-  for (const hit of [...(a.status === "fulfilled" ? a.value : []), ...(b.status === "fulfilled" ? b.value : [])]) {
-    const key = `${hit.latitude.toFixed(3)},${hit.longitude.toFixed(3)}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    merged.push(hit);
-  }
-  // 街道只在「这次已经搜到居民点」时才垫底，否则搜「南京路」就只剩别的城市的地块
-  const demoteStreets = merged.some((h) => h.rank === 0);
-  const order = (h: Hit) => (demoteStreets && h.street ? 4 : h.rank);
-  // Array#sort 稳定，同一档内保持 Photon/Open-Meteo 自己的相关度顺序
-  return merged.sort((x, y) => order(x) - order(y)).slice(0, 8);
+/**
+ * 多源地名搜索：
+ * 优先走后端 /api/geocode/search（聚合坐标直贴 + 可选高德 Web 服务 + ArcGIS 中文 POI +
+ * OSM Nominatim + Photon + Open-Meteo，国内直连不超时且隐藏服务端高德 Key）。
+ */
+export async function searchPlaces(q: string, signal?: AbortSignal): Promise<GeoResult[]> {
+  const trimmed = q.trim();
+  if (!trimmed) return [];
+
+  const direct = parseCoordinateQuery(trimmed);
+  if (direct) return [direct];
+
+  const res = await fetch(
+    `/api/geocode/search?q=${encodeURIComponent(trimmed)}&limit=8`,
+    { signal },
+  );
+  if (!res.ok) return [];
+  const data = (await res.json()) as { results?: GeoResult[] };
+  return Array.isArray(data.results) ? data.results : [];
 }

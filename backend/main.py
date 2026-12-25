@@ -5,7 +5,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 import envfile
 from database import engine, Base
-from routes import auth, photos, settings, articles, albums, comments, services, stats, search, secrets, map_config, gear
+from routes import auth, photos, settings, articles, albums, comments, services, stats, search, secrets, map_config, gear, geocode
 
 Base.metadata.create_all(bind=engine)
 
@@ -73,6 +73,7 @@ app.include_router(comments.router)
 app.include_router(services.router)
 app.include_router(secrets.router)
 app.include_router(map_config.router)
+app.include_router(geocode.router)
 app.include_router(stats.router)
 app.include_router(search.router)
 app.include_router(gear.router)

@@ -189,6 +189,23 @@ CREDENTIALS = [
         ),
     },
     {
+        "env_key": "amap_api_key",
+        "label": "高德地图 Web 服务 Key（地名搜索）",
+        "secret": True,
+        "required": False,
+        "visibility": "server",
+        "storage": "db",
+        "used_by": ["backend/routes/geocode.py"],
+        "effect_if_missing": (
+            "地图搜地点自动回退至免费多源（ArcGIS 中文 POI + Nominatim + Photon + Open-Meteo + 坐标直贴）；"
+            "国内小众机位/景点建议配置高德 Key"
+        ),
+        "effect_if_rotated": "即时生效，缓存最多 10 分钟后完全切换至新 Key，无需重启后端",
+        "restart_required": False,
+        "change_howto": "在后台「地图 → 地名搜索增强（高德 Key）」填写并保存，注意在高德控制台选择「Web服务」平台",
+        "provider_console": "申请与管理 https://console.amap.com/dev/key/app （新建 Key 时服务平台务必选「Web服务」）",
+    },
+    {
         "env_key": "osm_tile_source",
         "label": "OSM 瓦片源",
         "secret": False,

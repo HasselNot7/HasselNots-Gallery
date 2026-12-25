@@ -692,6 +692,13 @@ export default function AdminPage() {
   const [cartoVerifying, setCartoVerifying] = useState(false);
   const [cartoVerify, setCartoVerify] = useState<VerifyResult | null>(null);
 
+  /* 「地图」面板：高德地图 Web 服务 Key（地名搜索增强） */
+  const [amapKey, setAmapKey] = useState("");
+  const [amapDirty, setAmapDirty] = useState(false);
+  const [amapSaving, setAmapSaving] = useState(false);
+  const [amapVerifying, setAmapVerifying] = useState(false);
+  const [amapVerify, setAmapVerify] = useState<VerifyResult | null>(null);
+
   /* 「地图」面板：站点默认底图 + OSM 瓦片源 */
   const [mapCfg, setMapCfg] = useState<MapConfig | null>(null);
   const [mapCfgSaving, setMapCfgSaving] = useState(false);
@@ -724,6 +731,7 @@ export default function AdminPage() {
     : SERVICE_DEFS.map((d) => ({ ...d, ok: null, latency_ms: null, detail: "" }));
 
   const cartoCred = creds?.find((c) => c.env_key === "carto_api_key") ?? null;
+  const amapCred = creds?.find((c) => c.env_key === "amap_api_key") ?? null;
 
   const savedLayer = mapCfg?.default_map_layer ?? "";
   const layerKnown = TILE_LAYERS.some((l) => l.name === savedLayer);
@@ -1005,6 +1013,34 @@ export default function AdminPage() {
     setCartoVerifying(true);
     setCartoVerify(await runVerify("carto_api_key", cartoKey.trim()));
     setCartoVerifying(false);
+  };
+
+  const verifyAmapKey = async () => {
+    setAmapVerifying(true);
+    setAmapVerify(await runVerify("amap_api_key", amapKey.trim()));
+    setAmapVerifying(false);
+  };
+
+  const saveAmapKey = async () => {
+    setAmapSaving(true);
+    const value = amapKey.trim();
+    try {
+      const res = await fetch(`${API_BASE}/api/settings`, {
+        method: "PUT",
+        headers: { ...authHeaders(), "Content-Type": "application/json" },
+        body: JSON.stringify({ amap_api_key: value }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      toast.success(value ? "高德搜索 Key 已保存" : "高德搜索 Key 已清除");
+      setAmapKey("");
+      setAmapDirty(false);
+      setAmapVerify(null);
+      await loadCredentials();
+    } catch {
+      toast.danger("保存失败");
+    } finally {
+      setAmapSaving(false);
+    }
   };
 
   const saveCartoKey = async () => {
@@ -3106,6 +3142,17 @@ export default function AdminPage() {
                 setCartoVerify={setCartoVerify}
                 saveCartoKey={saveCartoKey}
                 verifyCartoKey={verifyCartoKey}
+                amapConfigured={Boolean(amapCred?.configured)}
+                amapKey={amapKey}
+                setAmapKey={setAmapKey}
+                amapDirty={amapDirty}
+                setAmapDirty={setAmapDirty}
+                amapSaving={amapSaving}
+                amapVerifying={amapVerifying}
+                amapVerify={amapVerify}
+                setAmapVerify={setAmapVerify}
+                saveAmapKey={saveAmapKey}
+                verifyAmapKey={verifyAmapKey}
                 geoSummary={{
                   totalPhotos: photos.length,
                   geotaggedPhotos: geotaggedPhotos.length,

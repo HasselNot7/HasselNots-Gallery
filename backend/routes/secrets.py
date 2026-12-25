@@ -88,6 +88,35 @@ def _verify_carto(candidate: str, db: Session, referer: str) -> dict:
     return {"ok": ok, "detail": detail}
 
 
+def _verify_amap(candidate: str, db: Session) -> dict:
+    """探测高德 Web 服务 Key 有效性，并明确提示平台选错（如误建为 JS API）等常见错误。"""
+    import json
+    import urllib.parse
+    import urllib.request
+
+    key = (candidate or get_setting(db, "amap_api_key")).strip()
+    if not key:
+        return {"ok": False, "detail": "未填写高德 Web 服务 Key"}
+    url = "https://restapi.amap.com/v3/assistant/inputtips?" + urllib.parse.urlencode(
+        {"keywords": "北京", "key": key}
+    )
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "HasselNotsGallery/1.0"})
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        if data.get("status") == "1":
+            tips = len(data.get("tips") or [])
+            return {"ok": True, "detail": f"高德 Web 服务 Key 可用（探测返回 {tips} 条建议）"}
+        info = data.get("info") or "未知错误"
+        if info == "USERKEY_PLAT_NOMATCH":
+            return {"ok": False, "detail": "Key 平台类型不匹配：请在高德控制台创建「Web服务」类型的 Key（不是 Web端 JS API）"}
+        if info == "INVALID_USER_KEY":
+            return {"ok": False, "detail": "高德 Key 无效，请检查是否复制完整"}
+        return {"ok": False, "detail": f"高德接口返回错误：{info}（{data.get('infocode', '')}）"}
+    except Exception as e:
+        return {"ok": False, "detail": f"连接高德接口失败：{type(e).__name__}"}
+
+
 @router.post("/verify/{env_key}")
 def verify_credential(
     env_key: str,
@@ -107,6 +136,8 @@ def verify_credential(
         result = {"ok": False, "detail": "R2 未配置，无法验证"}
     elif env_key == "carto_api_key":
         result = _verify_carto(payload.candidate if payload else "", db, request.headers.get("referer", ""))
+    elif env_key == "amap_api_key":
+        result = _verify_amap(payload.candidate if payload else "", db)
     else:
         result = {"ok": None, "detail": "纯标识/配置项，无远程端点可探测"}
     return {"env_key": env_key, "label": item["label"], **result}

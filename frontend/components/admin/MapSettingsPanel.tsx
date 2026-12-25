@@ -243,6 +243,17 @@ export default function MapSettingsPanel({
   setCartoVerify,
   saveCartoKey,
   verifyCartoKey,
+  amapConfigured,
+  amapKey,
+  setAmapKey,
+  amapDirty,
+  setAmapDirty,
+  amapSaving,
+  amapVerifying,
+  amapVerify,
+  setAmapVerify,
+  saveAmapKey,
+  verifyAmapKey,
   geoSummary,
   onJumpUnlocated,
 }: {
@@ -260,6 +271,17 @@ export default function MapSettingsPanel({
   setCartoVerify: (v: MapVerifyResult | null) => void;
   saveCartoKey: () => void;
   verifyCartoKey: () => void;
+  amapConfigured: boolean;
+  amapKey: string;
+  setAmapKey: (v: string) => void;
+  amapDirty: boolean;
+  setAmapDirty: (v: boolean) => void;
+  amapSaving: boolean;
+  amapVerifying: boolean;
+  amapVerify: MapVerifyResult | null;
+  setAmapVerify: (v: MapVerifyResult | null) => void;
+  saveAmapKey: () => void;
+  verifyAmapKey: () => void;
   geoSummary: MapGeoSummary;
   onJumpUnlocated: () => void;
 }) {
@@ -646,10 +668,84 @@ export default function MapSettingsPanel({
         </div>
       </section>
 
-      {/* 03 · 底图密钥与 OSM 瓦片源（均衡双栏） */}
+      {/* 03 · 底图密钥、地名搜索与瓦片源 */}
       <section>
-        <SectionHeader index="03" title="底图密钥与瓦片源" aside="CREDENTIALS & MIRROR" />
+        <SectionHeader index="03" title="底图密钥、地名搜索与瓦片源" aside="CREDENTIALS & GEOCODE" />
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          {/* 高德 Web 服务 Key（地名搜索增强） */}
+          <Card className="gap-4 rounded-2xl border border-border-subtle bg-surface p-5 shadow-none lg:col-span-2">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <div className="text-sm font-medium text-primary">高德地图 Web 服务 Key（地名搜索增强）</div>
+                <p className="mt-0.5 text-xs text-outline">
+                  不填时已自动启用后端多源免费搜索（坐标直贴 + ArcGIS 中文 POI + OSM Nominatim + Photon + Open-Meteo）；填写高德「Web服务」Key 后，国内搜景点、机位、公园与简称会直接走高德并自动纠偏为 WGS-84。
+                </p>
+              </div>
+              <Chip size="sm" color={amapConfigured ? "success" : "default"} variant="soft">
+                <Chip.Label>{amapConfigured ? "高德已启用" : "当前：免费多源"}</Chip.Label>
+              </Chip>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-12 md:items-end">
+              <TextField
+                className="md:col-span-8"
+                value={amapKey}
+                onChange={(v) => {
+                  setAmapKey(v);
+                  setAmapDirty(true);
+                  setAmapVerify(null);
+                }}
+              >
+                <Label className="text-xs text-on-surface-variant">Web 服务 Key（仅存服务端，不暴露给浏览器）</Label>
+                <Input
+                  placeholder={
+                    amapConfigured
+                      ? "不回显当前值；输入即替换，留空保存即清除"
+                      : "可选：在高德开放平台创建「Web服务」类型 Key 并粘贴于此"
+                  }
+                />
+              </TextField>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 md:col-span-4 md:justify-end">
+                <HeroLink
+                  className="text-primary text-xs mr-auto md:mr-2"
+                  href="https://console.amap.com/dev/key/app"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  高德控制台
+                  <HeroLink.Icon />
+                </HeroLink>
+                <Button size="sm" variant="tertiary" isPending={amapVerifying} onPress={verifyAmapKey}>
+                  验证
+                </Button>
+                <Button size="sm" isDisabled={!amapDirty} isPending={amapSaving} onPress={saveAmapKey}>
+                  保存
+                </Button>
+              </div>
+            </div>
+
+            {amapVerify && (
+              <div
+                className={`flex items-start gap-2 rounded-xl border p-3 text-xs ${
+                  amapVerify.ok
+                    ? "border-primary/25 bg-[#f8f7f3]"
+                    : "border-[var(--danger)]/40 bg-red-50/60"
+                }`}
+              >
+                <span
+                  className={`material-symbols-outlined ${amapVerify.ok ? "text-primary" : "text-[var(--danger)]"}`}
+                  style={{ fontSize: 17 }}
+                >
+                  {amapVerify.ok ? "check_circle" : "error"}
+                </span>
+                <span className={amapVerify.ok ? "text-primary" : "text-[var(--danger)]"}>
+                  {amapVerify.detail}
+                </span>
+              </div>
+            )}
+          </Card>
+
           {/* CARTO Key */}
           <Card className="gap-4 rounded-2xl border border-border-subtle bg-surface p-5 shadow-none">
             <div className="flex flex-wrap items-center justify-between gap-2">

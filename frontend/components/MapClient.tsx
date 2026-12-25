@@ -8,7 +8,7 @@ import { fromWgs, toWgs, type Datum } from "@/lib/coords";
 import { DEFAULT_MAP_CONFIG, fetchMapConfig } from "@/lib/map-config";
 import { clusterBasePoints, type BasePoint, type Cluster } from "@/lib/mapCluster";
 import { yearColor, yearOf } from "@/lib/mapYears";
-import { searchPlaces, placeContext, GeoResult } from "@/lib/geocode";
+import { searchPlaces, placeContext, placeSourceLabel, GeoResult } from "@/lib/geocode";
 
 export interface MapMarker {
   id: number;
@@ -179,10 +179,13 @@ export default function MapClient({
     map.flyTo(fromWgs(at[0], at[1], datumRef.current), Math.max(map.getZoom(), 9), { duration: 0.9 });
   }, [focusRequest]);
 
+  const searchAbort = useRef<AbortController | null>(null);
+
   const handleSearch = (q: string) => {
     setQuery(q);
     setShowResults(true);
     if (searchTimer.current) clearTimeout(searchTimer.current);
+    if (searchAbort.current) searchAbort.current.abort();
     if (!q.trim()) {
       setResults([]);
       setSearching(false);
@@ -190,14 +193,17 @@ export default function MapClient({
     }
     setSearching(true);
     searchTimer.current = setTimeout(async () => {
+      const ac = new AbortController();
+      searchAbort.current = ac;
       try {
-        setResults(await searchPlaces(q.trim()));
-      } catch {
-        setResults([]);
+        const hits = await searchPlaces(q.trim(), ac.signal);
+        if (!ac.signal.aborted) setResults(hits);
+      } catch (err) {
+        if ((err as Error)?.name !== "AbortError" && !ac.signal.aborted) setResults([]);
       } finally {
-        setSearching(false);
+        if (!ac.signal.aborted) setSearching(false);
       }
-    }, 400);
+    }, 320);
   };
 
   const jumpTo = (r: GeoResult) => {
@@ -205,7 +211,7 @@ export default function MapClient({
     if (!map) return;
     // 搜索结果是 WGS-84，落点要按底图基准投；弹窗里那行数字仍给真实坐标
     const at = fromWgs(r.latitude, r.longitude, datumRef.current);
-    map.flyTo(at, 10, { duration: 1.2 });
+    map.flyTo(at, r.zoom ?? 12, { duration: 1.1 });
     setResults([]);
     setShowResults(false);
     setQuery(r.name);
@@ -516,7 +522,7 @@ export default function MapClient({
         地名搜索框。<768px 改成通栏：左边缘让到缩放按钮右缘（12+44=56px）之后，再留 12px。
         768px 起恢复居中 —— 那一档底图切换器在右上角，通栏会和它叠在一起。
       */}
-      <div className="absolute top-3 left-[68px] right-3 z-[600] md:left-1/2 md:right-auto md:w-64 md:max-w-[80%] md:-translate-x-1/2">
+      <div className="absolute top-3 left-[68px] right-3 z-[600] md:left-1/2 md:right-auto md:w-72 md:max-w-[80%] md:-translate-x-1/2">
         <SearchField
           fullWidth
           value={query}
@@ -531,7 +537,7 @@ export default function MapClient({
             <SearchField.SearchIcon className="max-lg:text-outline" />
             <SearchField.Input
               className="min-w-0"
-              placeholder="搜索地点…"
+              placeholder="搜索地点或经纬度…"
               onFocus={() => setShowResults(true)}
               onBlur={() => setTimeout(() => setShowResults(false), 200)}
               onKeyDown={(e) => {
@@ -548,30 +554,45 @@ export default function MapClient({
           </SearchField.Group>
         </SearchField>
         {showResults && (
-          <div className="absolute top-full left-0 right-0 mt-1 bg-surface/95 backdrop-blur border border-border-subtle shadow-lg overflow-hidden rounded-md z-[700]">
+          <div className="absolute top-full left-0 right-0 mt-1 max-h-72 overflow-y-auto bg-surface/95 backdrop-blur border border-border-subtle shadow-lg rounded-md z-[700]">
             {searching ? (
               <div className="px-4 py-3 text-metadata-sm text-outline flex items-center gap-2">
                 <Spinner size="sm" /> 搜索中...
               </div>
             ) : results.length === 0 ? (
               query.trim() && (
-                <div className="px-4 py-3 text-metadata-sm text-outline">没有找到相关地点</div>
+                <div className="px-4 py-3 text-metadata-sm text-outline">
+                  没有找到相关地点，也可直接粘贴经纬度
+                </div>
               )
             ) : (
-              results.map((r, i) => (
-                <button
-                  key={i}
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => jumpTo(r)}
-                  className="w-full text-left px-4 py-2.5 hover:bg-mint-accent/30 transition-colors border-b border-border-subtle last:border-0"
-                >
-                  <div className="text-body-md text-on-surface leading-tight">{r.name}</div>
-                  <div className="text-metadata-sm text-outline" style={{ fontFamily: "'JetBrains Mono', 'Noto Serif SC', monospace" }}>
-                    {placeContext(r)}
-                    <span className="ml-2">{r.latitude.toFixed(3)}, {r.longitude.toFixed(3)}</span>
-                  </div>
-                </button>
-              ))
+              results.map((r, i) => {
+                const srcTag = placeSourceLabel(r.source);
+                const ctx = placeContext(r);
+                return (
+                  <button
+                    key={i}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => jumpTo(r)}
+                    className="w-full text-left px-3.5 py-2.5 hover:bg-mint-accent/30 transition-colors border-b border-border-subtle last:border-0 cursor-pointer"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate text-body-md text-on-surface leading-tight">{r.name}</span>
+                      {srcTag && (
+                        <span className="shrink-0 rounded bg-primary/8 px-1.5 py-0.5 font-mono text-[10px] text-outline">
+                          {srcTag}
+                        </span>
+                      )}
+                    </div>
+                    <div className="mt-0.5 truncate text-metadata-sm text-outline" style={{ fontFamily: "'JetBrains Mono', 'Noto Serif SC', monospace" }}>
+                      {ctx}
+                      <span className={ctx ? "ml-2 opacity-75" : "opacity-75"}>
+                        {r.latitude.toFixed(3)}, {r.longitude.toFixed(3)}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })
             )}
           </div>
         )}
