@@ -191,8 +191,7 @@ function DraggableTimeline({
           style={{ top: CENTER_Y }}
           className="pointer-events-none absolute left-0 z-30 flex -translate-y-1/2 items-center"
         >
-          <span className="h-[2px] w-8 rounded-r-full bg-tertiary shadow-[0_0_8px_rgba(200,75,49,0.45)]" />
-          <span className="-ml-0.5 h-1.5 w-1.5 rounded-full bg-tertiary ring-2 ring-white/80" />
+          <span className="h-[2.5px] w-8 rounded-full bg-tertiary shadow-[0_0_8px_rgba(200,75,49,0.35)]" />
         </div>
 
         {/* 旋转的圆柱刻度带（带上下圆柱边缘渐隐遮罩） */}
