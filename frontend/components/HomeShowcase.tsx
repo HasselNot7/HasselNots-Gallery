@@ -8,7 +8,8 @@ import {
 } from "@/lib/api-server";
 import Reveal from "@/components/reactbits/Reveal";
 import { CurtainReveal, SpotlightSurface } from "@/components/MotionPrimitives";
-import { ApertureIrisBlueprint } from "@/components/OpticalBlueprints";
+import { CineLensBlueprint } from "@/components/OpticalBlueprints";
+import { CityLandmarksBlueprint } from "@/components/CityLandmarksBlueprint";
 
 function isRawCameraTitle(t?: string): boolean {
   const s = (t || "").trim();
@@ -201,9 +202,13 @@ export default function HomeShowcase({
             <SpotlightSurface className="col-span-1 rounded-2xl border border-border-subtle bg-surface transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_12px_30px_rgba(20,20,20,0.06)]">
             <Link
               href="/map"
-              className="group flex h-full flex-col justify-between p-5 sm:p-7"
+              className="group relative flex h-full min-h-[210px] flex-col justify-between overflow-hidden p-5 sm:min-h-[250px] sm:p-7"
             >
-              <div>
+              <CityLandmarksBlueprint
+                cities={topCities}
+                className="pointer-events-none absolute bottom-[66px] right-1.5 w-[162px] text-primary/[0.12] transition-all duration-700 ease-out group-hover:-translate-y-0.5 group-hover:text-primary/[0.24] sm:bottom-[58px] sm:right-4 sm:w-[278px] sm:text-primary/[0.16] md:w-[292px]"
+              />
+              <div className="relative z-10">
                 <div
                   className="flex items-center justify-between text-xs uppercase tracking-[0.18em] text-outline"
                   style={{ fontFamily: "var(--font-display)" }}
@@ -225,7 +230,7 @@ export default function HomeShowcase({
               </div>
 
               {topCities.length > 0 && (
-                <p className="mt-6 text-[13px] leading-7 text-on-surface-variant">
+                <p className="relative z-10 mt-6 text-[13px] leading-7 text-on-surface-variant">
                   {topCities.join(" · ")}
                 </p>
               )}
@@ -236,9 +241,16 @@ export default function HomeShowcase({
             <SpotlightSurface className="col-span-1 rounded-2xl border border-border-subtle bg-surface transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_12px_30px_rgba(20,20,20,0.06)]">
             <Link
               href="/equipment"
-              className="group relative flex h-full flex-col justify-between p-5 sm:p-7"
+              className="group relative flex h-full min-h-[210px] flex-col justify-between overflow-hidden p-5 sm:min-h-[250px] sm:p-7"
             >
-              <ApertureIrisBlueprint className="pointer-events-none absolute -bottom-10 -right-10 h-44 w-44 text-primary/[0.065] transition-transform duration-700 group-hover:rotate-12" />
+              <CineLensBlueprint
+                label="DZOFILM"
+                focal="45"
+                aperture="T2.1"
+                variant={1}
+                showDimensions
+                className="pointer-events-none absolute -bottom-6 -right-6 h-[164px] w-auto text-primary/[0.11] transition-all duration-700 ease-out group-hover:-translate-y-1 group-hover:text-primary/[0.24] sm:-bottom-5 sm:right-1.5 sm:h-[222px] sm:text-primary/[0.16]"
+              />
               <div className="relative z-10">
                 <div
                   className="flex items-center justify-between text-xs uppercase tracking-[0.18em] text-outline"
@@ -261,7 +273,7 @@ export default function HomeShowcase({
               </div>
 
               {topCameras.length > 0 && (
-                <ul className="mt-6 space-y-1 text-[12px] font-mono text-on-surface-variant">
+                <ul className="relative z-10 mt-6 space-y-1 text-[12px] font-mono text-on-surface-variant">
                   {topCameras.map((cam) => (
                     <li key={cam} className="truncate">
                       {cam}
