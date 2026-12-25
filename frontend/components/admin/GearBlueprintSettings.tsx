@@ -309,8 +309,8 @@ export default function GearBlueprintSettings() {
                       : "border-border-subtle bg-surface text-primary hover:border-primary/40"
                   }`}
                 >
-                  <div className="truncate text-xs font-medium">{item.name}</div>
-                  <div className={`mt-0.5 truncate text-[11px] ${active ? "text-white/75" : "text-outline"}`}>
+                  <div className="truncate font-mono text-xs font-medium">{item.name}</div>
+                  <div className={`mt-0.5 truncate font-mono text-[10.5px] ${active ? "text-white/75" : "text-outline"}`}>
                     {item.subtitle}
                   </div>
                 </button>
