@@ -62,6 +62,30 @@ const rowLabel = (m: MapMarker, i: number) => {
   return m.shoot_time ? m.shoot_time.slice(0, 10) : `第 ${i + 1} 张`;
 };
 
+const formatCoord = (lat: number, lng: number) =>
+  `${Math.abs(lat).toFixed(2)}°${lat >= 0 ? "N" : "S"} · ${Math.abs(lng).toFixed(2)}°${lng >= 0 ? "E" : "W"}`;
+
+const formatExifLine = (m: MapMarker) =>
+  [m.camera, m.focal_length, m.aperture]
+    .map((s) => (s || "").trim())
+    .filter(Boolean)
+    .slice(0, 3)
+    .join(" · ");
+
+const formatDateSpan = (photos: MapMarker[]) => {
+  const dates = photos
+    .map((p) => (p.shoot_time || "").slice(0, 7))
+    .filter(Boolean)
+    .sort();
+  if (!dates.length) return "";
+  const first = dates[0];
+  const last = dates[dates.length - 1];
+  if (first === last) return first.replace("-", ".");
+  const y1 = first.slice(0, 4);
+  const y2 = last.slice(0, 4);
+  return y1 === y2 ? `${first.replace("-", ".")} – ${last.slice(5)}` : `${y1} — ${y2}`;
+};
+
 export default function MapClient({
   markers,
   center,
@@ -225,17 +249,17 @@ export default function MapClient({
       iconSize: [20, 20],
       iconAnchor: [10, 10],
     });
-    const label = [r.name, placeContext(r)].filter(Boolean).join(", ");
+    const label = placeContext(r);
     map._searchMarker = L.marker(at, { icon }).addTo(map);
     // 与摄影标记的 popup 同一套 .mp 外壳与 maxWidth，两种弹窗风格不能一个定制一个没动
     map._searchMarker
       .bindPopup(
-        `<div class="mp"><div class="mp-head">
+        `<div class="mp mp--search"><div class="mp-head">
             <div class="mp-title">${esc(r.name)}</div>
-            <div class="mp-coord">${r.latitude.toFixed(4)}, ${r.longitude.toFixed(4)}</div>
-            <div class="mp-coord">${esc(label)}</div>
+            <div class="mp-coord">${formatCoord(r.latitude, r.longitude)}</div>
+            ${label ? `<div class="mp-sub">${esc(label)}</div>` : ""}
           </div></div>`,
-        { maxWidth: 280 }
+        { maxWidth: 300 }
       )
       .openPopup();
   };
@@ -342,26 +366,69 @@ export default function MapClient({
         const n = c.photos.length || 1;
         const wLat = c.photos.reduce((s, p) => s + p.latitude, 0) / n;
         const wLng = c.photos.reduce((s, p) => s + p.longitude, 0) / n;
-        const rows = c.photos
-          .map(
-            (m, i) => `<a class="mp-row" href="/photo/${m.id}">
-              <img class="mp-thumb" src="${esc(m.thumbnail)}" alt="" loading="lazy" />
-              <span class="mp-label">${esc(rowLabel(m, i))}</span>
-            </a>`
-          )
-          .join("");
-        const list =
-          c.photos.length > 1
-            ? `<div class="mp-list" tabindex="0" role="region" aria-label="该地点的照片列表">${rows}</div>
-               <div class="mp-fade" aria-hidden="true"></div>`
-            : rows;
-        return `<div class="mp">
+        const locName = c.names[0] ?? "未标注地点";
+        const coordStr = formatCoord(wLat, wLng);
+
+        // 单张照片：16:10 宽幅画册封面 + 底部标题/EXIF 细字
+        if (c.photos.length === 1) {
+          const m = c.photos[0];
+          const label = rowLabel(m, 0);
+          const dateStr = m.shoot_time ? m.shoot_time.slice(0, 10) : "";
+          const exif = formatExifLine(m);
+          const sub = [label !== dateStr ? dateStr : "", exif].filter(Boolean).join(" · ");
+          return `<div class="mp mp--single">
             <div class="mp-head">
-              <div class="mp-title">${esc(c.names[0] ?? "未标注地点")}<span class="mp-count">${c.count} 张</span></div>
-              <div class="mp-coord">${wLat.toFixed(2)}, ${wLng.toFixed(2)}</div>
+              <div class="mp-head-row">
+                <span class="mp-title">${esc(locName)}</span>
+              </div>
+              <div class="mp-coord">${coordStr}</div>
             </div>
-            ${list}
+            <a class="mp-hero" href="/photo/${m.id}">
+              <div class="mp-hero-frame">
+                <img class="mp-hero-img" src="${esc(m.thumbnail)}" alt="${esc(label)}" loading="lazy" />
+              </div>
+              <div class="mp-hero-meta">
+                <div class="mp-hero-text">
+                  <div class="mp-hero-title">${esc(label)}</div>
+                  ${sub ? `<div class="mp-hero-exif">${esc(sub)}</div>` : ""}
+                </div>
+                <span class="mp-arrow" aria-hidden="true">↗</span>
+              </div>
+            </a>
           </div>`;
+        }
+
+        // 多张照片：摄影接触表网格（2 张双列 4:3，3 张及以上 3 列方格矩阵）
+        const isPair = c.photos.length === 2;
+        const tiles = c.photos
+          .map((m, i) => {
+            const label = rowLabel(m, i);
+            return `<a class="mp-tile${isPair ? " mp-tile--wide" : ""}" href="/photo/${m.id}" title="${esc(label)}">
+              <img class="mp-tile-img" src="${esc(m.thumbnail)}" alt="${esc(label)}" loading="lazy" />
+              <span class="mp-tile-cap">${esc(label)}</span>
+            </a>`;
+          })
+          .join("");
+        const span = formatDateSpan(c.photos);
+        const galleryHref = c.names[0] ? `/gallery?location=${encodeURIComponent(c.names[0])}` : "/gallery";
+
+        return `<div class="mp mp--grid">
+          <div class="mp-head">
+            <div class="mp-head-row">
+              <span class="mp-title">${esc(locName)}</span>
+              <span class="mp-count">${c.count} 张</span>
+            </div>
+            <div class="mp-coord">${coordStr}</div>
+          </div>
+          <div class="mp-body">
+            <div class="mp-list mp-grid${isPair ? " mp-grid--pair" : ""}" tabindex="0" role="region" aria-label="该地点的照片网格">${tiles}</div>
+            ${c.photos.length > 9 ? `<div class="mp-fade" aria-hidden="true"></div>` : ""}
+          </div>
+          <div class="mp-foot">
+            <span class="mp-span">${esc(span)}</span>
+            <a class="mp-all" href="${galleryHref}">全部 ${c.count} 张 ↗</a>
+          </div>
+        </div>`;
       };
 
       /**
@@ -405,7 +472,7 @@ export default function MapClient({
             // .leaflet-map-pane 带 transform 自成层叠上下文，弹窗的 z-700 出不去那个上下文，
             // 压不过搜索层的 z-600，只能靠 autoPan 把弹窗整体推离顶部。
             marker.bindPopup(popupHtml(c), {
-              maxWidth: 280,
+              maxWidth: 304,
               autoPanPaddingTopLeft: [16, 64],
               autoPanPaddingBottomRight: [16, 16],
             });
