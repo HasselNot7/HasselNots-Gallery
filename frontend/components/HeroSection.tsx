@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -128,6 +128,24 @@ export default function HeroSection({
   const prevSlide = () => setActiveIdx((i) => (i - 1 + deck.length) % deck.length);
   const nextSlide = () => setActiveIdx((i) => (i + 1) % deck.length);
 
+  // 移动端图版左右滑动切换精选作品
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const onPlateTouchStart = (e: React.TouchEvent) => {
+    if (deck.length <= 1) return;
+    touchStartRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  };
+  const onPlateTouchEnd = (e: React.TouchEvent) => {
+    const start = touchStartRef.current;
+    touchStartRef.current = null;
+    if (!start || deck.length <= 1) return;
+    const dx = e.changedTouches[0].clientX - start.x;
+    const dy = e.changedTouches[0].clientY - start.y;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+      if (dx < 0) nextSlide();
+      else prevSlide();
+    }
+  };
+
   const lineClass = darkSurface ? "border-white/15" : "border-primary/14";
   const mutedText = darkSurface ? "text-white/55" : "text-primary/55";
   const subtleText = darkSurface ? "text-white/40" : "text-primary/40";
@@ -157,7 +175,7 @@ export default function HeroSection({
         <>
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-4 bottom-4 top-[78px] md:inset-x-6 md:bottom-6 md:top-[88px] z-[2] rounded-2xl border"
+            className="pointer-events-none absolute inset-x-3 bottom-3 top-[72px] sm:inset-x-4 sm:bottom-4 sm:top-[78px] md:inset-x-6 md:bottom-6 md:top-[88px] z-[2] rounded-2xl border"
             style={{
               borderColor: darkSurface ? "rgba(255,255,255,0.12)" : "rgba(20,20,20,0.10)",
             }}
@@ -170,9 +188,9 @@ export default function HeroSection({
         </>
       )}
 
-      <div className="relative z-10 mx-auto flex min-h-[100svh] max-w-7xl flex-col justify-between px-5 pt-[78px] pb-6 md:px-14 md:pt-[104px] md:pb-10">
+      <div className="relative z-10 mx-auto flex min-h-[100svh] max-w-7xl flex-col justify-between px-6 pt-[84px] pb-6 sm:px-7 md:px-14 md:pt-[104px] md:pb-10">
         {/* 顶栏：左刊物落款 + 右圆形印记（统一 Sigma 字体，不混搭） */}
-        <header className={`flex items-center justify-between gap-4 border-b pb-4 md:pb-5 ${lineClass}`}>
+        <header className={`flex items-center justify-between gap-4 border-b pb-3.5 md:pb-5 ${lineClass}`}>
           <div
             className="flex items-baseline gap-4 uppercase"
             style={{ fontFamily: "var(--font-display)" }}
@@ -225,11 +243,11 @@ export default function HeroSection({
         </header>
 
         {/* 中央主版面：1px 细竖线分隔左右，极致留白与克制 */}
-        <div className="my-auto grid grid-cols-1 items-center gap-7 py-6 lg:grid-cols-12 lg:gap-0 lg:py-12">
+        <div className="my-auto grid grid-cols-1 items-center gap-5 py-4 sm:gap-7 sm:py-6 lg:grid-cols-12 lg:gap-0 lg:py-12">
           {/* 左区：纯文字排版 + 简洁方框动作（逐行遮罩升起） */}
           <div className={`lg:col-span-6 lg:pr-12 lg:border-r ${lineClass}`}>
             <h1
-              className="text-[32px] leading-[1.12] tracking-[0.01em] sm:text-5xl lg:text-[54px] uppercase"
+              className="text-[28px] leading-[1.12] tracking-[0.01em] sm:text-5xl lg:text-[54px] uppercase"
               style={{ fontFamily: "var(--font-display)", fontWeight: 400 }}
             >
               {titleLines.map((line, i) => (
@@ -262,11 +280,11 @@ export default function HeroSection({
               initial={reduced ? false : { opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.68, delay: 0.34, ease: OPTICAL_EASE }}
-              className="mt-6 flex flex-wrap items-center gap-5 sm:mt-10 sm:gap-6"
+              className="mt-5 flex flex-wrap items-center gap-4 sm:mt-10 sm:gap-6"
             >
               <Link
                 href="/gallery"
-                className={`inline-flex items-center gap-3 rounded-full border px-6 py-3 text-[11px] font-mono uppercase tracking-[0.18em] transition-colors duration-300 ${
+                className={`inline-flex items-center gap-2.5 rounded-full border px-5 py-2.5 sm:px-6 sm:py-3 text-[11px] font-mono uppercase tracking-[0.18em] transition-colors duration-300 ${
                   darkSurface
                     ? "border-white/45 text-white hover:border-white hover:bg-white hover:text-primary"
                     : "border-primary text-primary hover:bg-primary hover:text-white"
@@ -293,11 +311,13 @@ export default function HeroSection({
             </motion.div>
           </div>
 
-          {/* 右区：纯净无遮挡的摄影图版（Plate，丝滑交叉叠化 + 极细轮播进度线） */}
+          {/* 右区：纯净无遮挡的摄影图版（Plate，丝滑交叉叠化 + 极细轮播进度线 + 移动端左右滑动切图） */}
           <div
             className="lg:col-span-6 lg:pl-12"
             onMouseEnter={() => setPaused(true)}
             onMouseLeave={() => setPaused(false)}
+            onTouchStart={onPlateTouchStart}
+            onTouchEnd={onPlateTouchEnd}
           >
             {activePhoto && (
               <div>
@@ -326,14 +346,14 @@ export default function HeroSection({
                 </Link>
 
                 {/* 图版下方极简印刷铭牌：画面上零遮挡 + 极细 1.5px 轮播进度条 */}
-                <div className={`relative mt-4 flex items-start justify-between gap-4 border-t pt-3.5 ${lineClass}`}>
-                  {deck.length > 1 && !reduced && (
+                <div className={`relative mt-3 sm:mt-4 flex items-start justify-between gap-3 sm:gap-4 border-t pt-3 sm:pt-3.5 ${lineClass}`}>
+                  {deck.length > 1 && autoplaySec > 0 && !reduced && (
                     <motion.span
                       key={`bar-${activePhoto.id}-${paused ? "p" : "r"}`}
                       aria-hidden="true"
                       initial={{ scaleX: 0 }}
                       animate={{ scaleX: paused ? 0 : 1 }}
-                      transition={paused ? { duration: 0.2 } : { duration: 5.5, ease: "linear" }}
+                      transition={paused ? { duration: 0.2 } : { duration: autoplaySec, ease: "linear" }}
                       className={`pointer-events-none absolute inset-x-0 -top-px h-[1.5px] origin-left ${
                         darkSurface ? "bg-white/65" : "bg-primary/65"
                       }`}
@@ -402,10 +422,10 @@ export default function HeroSection({
 
         {/* 底栏：极简档案计数 + 下滑指引 */}
         <footer
-          className={`flex flex-wrap items-center justify-between gap-4 border-t pt-5 text-[11px] uppercase tracking-[0.2em] ${lineClass} ${mutedText}`}
+          className={`flex flex-wrap items-center justify-between gap-3 border-t pt-3.5 sm:pt-5 text-[10.5px] sm:text-[11px] uppercase tracking-[0.16em] sm:tracking-[0.2em] ${lineClass} ${mutedText}`}
           style={{ fontFamily: "var(--font-display)" }}
         >
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-1 tabular-nums">
+          <div className="flex flex-wrap items-center gap-x-4 sm:gap-x-6 gap-y-1 tabular-nums">
             {stats && (
               <>
                 <span>{String(stats.totalPhotos).padStart(3, "0")} FRAMES</span>

@@ -43,21 +43,21 @@ export default function HomeShowcase({
     <div className="bg-background text-primary">
       {/* 01 // 近期精选 — 适马画册式直角图版 */}
       {curated.length > 0 && (
-        <section id="curated-works" className="mx-auto max-w-7xl px-6 py-20 md:px-14 md:py-28">
+        <section id="curated-works" className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 md:px-14 md:py-28">
           <div
-            className="mb-12 flex flex-wrap items-baseline justify-between gap-4 border-b border-border-subtle pb-5 md:mb-16"
+            className="mb-8 flex flex-wrap items-baseline justify-between gap-3 border-b border-border-subtle pb-4 sm:mb-12 md:mb-16 md:pb-5"
             style={{ fontFamily: "var(--font-display)" }}
           >
-            <div className="flex items-baseline gap-4">
+            <div className="flex items-baseline gap-3 sm:gap-4">
               <span className="text-xs tracking-[0.2em] text-outline">01</span>
-              <h2 className="text-2xl tracking-[0.04em] uppercase md:text-3xl font-normal">
+              <h2 className="text-xl tracking-[0.04em] uppercase sm:text-2xl md:text-3xl font-normal">
                 Selected Works
               </h2>
             </div>
 
             <Link
               href="/gallery"
-              className="group inline-flex items-center gap-2 text-xs uppercase tracking-[0.16em] text-on-surface-variant transition-colors hover:text-primary"
+              className="group inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.14em] text-on-surface-variant transition-colors hover:text-primary"
             >
               <span>Archive ({totalPhotos})</span>
               <span
@@ -69,7 +69,7 @@ export default function HomeShowcase({
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 gap-x-8 gap-y-14 md:grid-cols-12 md:gap-y-20">
+          <div className="grid grid-cols-1 gap-x-8 gap-y-9 sm:gap-y-14 md:grid-cols-12 md:gap-y-20">
             {curated.map((photo, idx) => {
               const row = Math.floor(idx / 2);
               const isLeft = idx % 2 === 0;
@@ -133,20 +133,20 @@ export default function HomeShowcase({
 
       {/* 02 // 影像索引 — 极简圆角细线目录 */}
       <section className="border-t border-border-subtle bg-[#f8f7f3]">
-        <div className="mx-auto max-w-7xl px-6 py-20 md:px-14 md:py-24">
-          <div className="mb-10 flex items-baseline gap-4" style={{ fontFamily: "var(--font-display)" }}>
+        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 md:px-14 md:py-24">
+          <div className="mb-7 flex items-baseline gap-3 sm:mb-10 sm:gap-4" style={{ fontFamily: "var(--font-display)" }}>
             <span className="text-xs tracking-[0.2em] text-outline">02</span>
-            <h2 className="text-2xl tracking-[0.04em] uppercase md:text-3xl font-normal">
+            <h2 className="text-xl tracking-[0.04em] uppercase sm:text-2xl md:text-3xl font-normal">
               Index
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-            {/* 相册 */}
-            <SpotlightSurface className="rounded-2xl border border-border-subtle bg-surface transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_12px_30px_rgba(20,20,20,0.06)]">
+          <div className="grid grid-cols-2 gap-3.5 sm:gap-5 md:grid-cols-3">
+            {/* 相册（移动端占整行，足迹与器材并排两列） */}
+            <SpotlightSurface className="col-span-2 md:col-span-1 rounded-2xl border border-border-subtle bg-surface transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_12px_30px_rgba(20,20,20,0.06)]">
             <Link
               href="/albums"
-              className="group flex h-full flex-col justify-between p-7"
+              className="group flex h-full flex-col justify-between p-5 sm:p-7"
             >
               <div>
                 <div
@@ -198,10 +198,10 @@ export default function HomeShowcase({
             </SpotlightSurface>
 
             {/* 足迹 */}
-            <SpotlightSurface className="rounded-2xl border border-border-subtle bg-surface transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_12px_30px_rgba(20,20,20,0.06)]">
+            <SpotlightSurface className="col-span-1 rounded-2xl border border-border-subtle bg-surface transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_12px_30px_rgba(20,20,20,0.06)]">
             <Link
               href="/map"
-              className="group flex h-full flex-col justify-between p-7"
+              className="group flex h-full flex-col justify-between p-5 sm:p-7"
             >
               <div>
                 <div
@@ -233,10 +233,10 @@ export default function HomeShowcase({
             </SpotlightSurface>
 
             {/* 器材 */}
-            <SpotlightSurface className="rounded-2xl border border-border-subtle bg-surface transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_12px_30px_rgba(20,20,20,0.06)]">
+            <SpotlightSurface className="col-span-1 rounded-2xl border border-border-subtle bg-surface transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_12px_30px_rgba(20,20,20,0.06)]">
             <Link
               href="/equipment"
-              className="group relative flex h-full flex-col justify-between p-7"
+              className="group relative flex h-full flex-col justify-between p-5 sm:p-7"
             >
               <ApertureIrisBlueprint className="pointer-events-none absolute -bottom-10 -right-10 h-44 w-44 text-primary/[0.065] transition-transform duration-700 group-hover:rotate-12" />
               <div className="relative z-10">

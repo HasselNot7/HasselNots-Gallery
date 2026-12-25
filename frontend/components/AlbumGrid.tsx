@@ -13,7 +13,7 @@ export default function AlbumGrid({ photos }: { photos: Photo[] }) {
   useEffect(() => {
     const compute = () => {
       const w = window.innerWidth;
-      setColCount(w >= 1280 ? 4 : w >= 1024 ? 3 : w >= 640 ? 2 : 1);
+      setColCount(w >= 1280 ? 4 : w >= 1024 ? 3 : 2);
     };
     compute();
     window.addEventListener("resize", compute);
@@ -41,9 +41,9 @@ export default function AlbumGrid({ photos }: { photos: Photo[] }) {
 
   return (
     <>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6">
         {columns.map((col, c) => (
-          <Reveal key={c} delay={(c % 4) * 70} amount={0} className="flex flex-col gap-6 min-w-0">
+          <Reveal key={c} delay={(c % 4) * 70} amount={0} className="flex flex-col gap-3 sm:gap-6 min-w-0">
             {col.map(({ photo, idx }, rowIdx) => (
               <a
                 key={photo.id}

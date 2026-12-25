@@ -234,7 +234,7 @@ export default function MapExplorer({
         lg 起用 relative 而不是 static：这层里面的网格底纹是 absolute inset-0，
         头部一旦不再是包含块，那张 40px 网格就会甩到整个页面上去（实测桌面端整页像素差 5.7%）。
       */}
-      <section className="sticky top-0 w-full border-b border-primary/15 bg-primary-fixed/5 px-4 pt-4 pb-3 max-lg:z-[1100] max-lg:backdrop-blur lg:relative md:px-grid-margin">
+      <section className="sticky top-0 w-full border-b border-primary/15 bg-surface/92 px-3.5 py-2.5 max-lg:z-[1100] max-lg:backdrop-blur-md lg:relative lg:bg-primary-fixed/5 lg:pt-4 lg:pb-3 md:px-grid-margin">
         <div className="absolute inset-0 pointer-events-none" style={{
           backgroundImage: `
             linear-gradient(to right, rgba(20,20,20,0.05) 1px, transparent 1px),
@@ -692,14 +692,14 @@ export default function MapExplorer({
                     {markers.length === 0 ? "暂无带坐标的照片" : "该年份下没有带坐标的照片"}
                   </p>
                 ) : (
-                  <ul className="flex flex-col gap-2 lg:gap-5" onKeyDown={onKeyDown}>
+                  <ul className="flex flex-col gap-3 lg:gap-5" onKeyDown={onKeyDown}>
                     {locations.map((loc) => {
                       const isActive = activeName === loc.name;
                       const overflow = loc.count - 3;
                       return (
                         <li
                           key={loc.name}
-                          className="group -mx-2 relative rounded-lg px-2 py-2 transition-colors duration-500 ease-out hover:bg-primary/[0.04]"
+                          className="group relative rounded-xl border border-border-subtle/75 bg-surface/90 p-3 shadow-[0_2px_10px_rgba(20,20,20,0.03)] transition-colors duration-300 lg:-mx-2 lg:rounded-lg lg:border-transparent lg:bg-transparent lg:px-2 lg:py-2 lg:shadow-none lg:hover:bg-primary/[0.04]"
                         >
                           {isActive && (
                             <span aria-hidden className="absolute -left-[5px] top-2 bottom-2 w-[3px] rounded-full bg-primary" />

@@ -385,18 +385,21 @@ export default function GallerySection({
   const [activeYear, setActiveYear] = useState<string>(allYears[0] ?? "");
   const [loadingMore, setLoadingMore] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
-  const [colCount, setColCount] = useState(3); // 首帧与 SSR 一致，挂载后按窗口宽度调整
+  const [mobileCols, setMobileCols] = useState<1 | 2>(2);
+  const [desktopCols, setDesktopCols] = useState(3); // 首帧与 SSR 一致，挂载后按窗口宽度调整
+  const [isNarrow, setIsNarrow] = useState(false);
 
   useEffect(() => {
     const compute = () => {
       const w = window.innerWidth;
-      const n = w >= 1536 ? 5 : w >= 1280 ? 4 : w >= 1024 ? 3 : w >= 640 ? 2 : 1;
-      setColCount(n);
+      setIsNarrow(w < 640);
+      setDesktopCols(w >= 1536 ? 5 : w >= 1280 ? 4 : w >= 1024 ? 3 : 2);
     };
     compute();
     window.addEventListener("resize", compute);
     return () => window.removeEventListener("resize", compute);
   }, []);
+  const colCount = isNarrow ? mobileCols : desktopCols;
   const gridRef = useRef<HTMLDivElement>(null);
   const photosRef = useRef(photos);
 
@@ -558,7 +561,40 @@ export default function GallerySection({
             </Link>
           )}
         </div>
-        <span className="text-label-caps text-outline ml-auto" style={{ fontFamily: "var(--font-sigma)", fontWeight: 500 }}>SORTED BY SHOOT DATE</span>
+        <div className="ml-auto flex items-center gap-3">
+          {/* 移动端专属：单列大图 / 双列瀑布流一键切换 */}
+          <div
+            role="group"
+            aria-label="移动端列数切换"
+            className="inline-flex sm:hidden items-center rounded-full border border-border-subtle bg-white/90 p-0.5 shadow-xs"
+          >
+            <button
+              type="button"
+              onClick={() => setMobileCols(2)}
+              aria-pressed={mobileCols === 2}
+              aria-label="双列瀑布流"
+              className={`flex h-7 w-8 items-center justify-center rounded-full transition-colors cursor-pointer ${
+                mobileCols === 2 ? "bg-primary text-white" : "text-outline"
+              }`}
+            >
+              <span className="material-symbols-outlined text-[15px]">grid_view</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileCols(1)}
+              aria-pressed={mobileCols === 1}
+              aria-label="单列大图"
+              className={`flex h-7 w-8 items-center justify-center rounded-full transition-colors cursor-pointer ${
+                mobileCols === 1 ? "bg-primary text-white" : "text-outline"
+              }`}
+            >
+              <span className="material-symbols-outlined text-[15px]">view_agenda</span>
+            </button>
+          </div>
+          <span className="text-[10px] sm:text-label-caps text-outline" style={{ fontFamily: "var(--font-sigma)", fontWeight: 500 }}>
+            SORTED BY SHOOT DATE
+          </span>
+        </div>
       </div>
 
       <div className="flex flex-col md:flex-row md:gap-8 md:items-start">
@@ -578,7 +614,9 @@ export default function GallerySection({
               {/* flex 多列瀑布流（不用 CSS columns，避免阴影被碎片裁剪） */}
               <div
                 ref={gridRef}
-                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-6"
+                className={`grid ${
+                  mobileCols === 1 ? "grid-cols-1 gap-4" : "grid-cols-2 gap-3"
+                } sm:grid-cols-2 sm:gap-6 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5`}
               >
                 {(() => {
                   const columns: Photo[][] = Array.from({ length: colCount }, () => []);
@@ -588,7 +626,7 @@ export default function GallerySection({
                       key={c}
                       delay={(c % 3) * 80}
                       amount={0}
-                      className="flex flex-col gap-6 min-w-0"
+                      className={`flex flex-col ${mobileCols === 1 ? "gap-4" : "gap-3"} sm:gap-6 min-w-0`}
                     >
                       {col.map((photo) => {
                         const idx = photos.indexOf(photo);
@@ -598,7 +636,7 @@ export default function GallerySection({
                             key={photo.id}
                             data-year={year}
                             onClick={() => setLightboxIndex(idx)}
-                            className="group relative overflow-hidden rounded-xl border border-border-subtle bg-surface block w-full shadow-[0_6px_14px_rgba(0,0,0,0.30),0_22px_52px_rgba(0,0,0,0.38)] transition-all duration-500 ease-out hover:-translate-y-2 hover:border-primary/30 hover:shadow-[0_14px_32px_rgba(0,0,0,0.44),0_44px_88px_rgba(0,0,0,0.50)] scroll-mt-40 text-left cursor-pointer"
+                            className="group relative overflow-hidden rounded-xl border border-border-subtle bg-surface block w-full shadow-[0_4px_12px_rgba(0,0,0,0.16),0_10px_24px_rgba(0,0,0,0.14)] sm:shadow-[0_6px_14px_rgba(0,0,0,0.30),0_22px_52px_rgba(0,0,0,0.38)] transition-all duration-500 ease-out hover:-translate-y-2 hover:border-primary/30 hover:shadow-[0_14px_32px_rgba(0,0,0,0.44),0_44px_88px_rgba(0,0,0,0.50)] scroll-mt-40 text-left cursor-pointer"
                           >
                             <div
                               className="relative w-full overflow-hidden rounded-xl bg-surface-container-low"
@@ -646,8 +684,8 @@ export default function GallerySection({
 
           {/* 移动端：底部浮动毛玻璃月份条，滚到页脚时随列尾自然释放，不遮挡 footer */}
           {years.length > 0 && (
-            <div className="md:hidden sticky bottom-0 z-30 -mx-4 mt-6 border-t border-primary/10 bg-white/90 backdrop-blur-md pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_20px_rgba(20,20,20,0.06)]">
-              <div ref={monthBarRef} className="flex items-center gap-0.5 overflow-x-auto px-2" style={{ scrollbarWidth: "none" }}>
+            <div className="md:hidden sticky bottom-0 z-30 -mx-3 sm:-mx-4 mt-6 border-t border-primary/10 bg-white/92 backdrop-blur-xl pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_20px_rgba(20,20,20,0.06)]">
+              <div ref={monthBarRef} className="flex items-center gap-0.5 overflow-x-auto px-2.5" style={{ scrollbarWidth: "none" }}>
                 {years.map((y, i) => {
                   const isActive = activeYear === y;
                   const showYear = i === 0 || years[i - 1].slice(0, 4) !== y.slice(0, 4);
@@ -655,8 +693,8 @@ export default function GallerySection({
                     <Fragment key={y}>
                       {showYear && (
                         <span
-                          className="flex-shrink-0 pl-2 pr-1 text-[9px] tracking-[0.2em] text-outline"
-                          style={{ fontFamily: "'JetBrains Mono', monospace" }}
+                          className="flex-shrink-0 pl-2 pr-1 text-[10px] tracking-[0.12em] text-outline tabular-nums"
+                          style={{ fontFamily: "var(--font-display)" }}
                         >
                           {y.slice(0, 4)}
                         </span>
@@ -668,15 +706,15 @@ export default function GallerySection({
                         }}
                         onClick={() => jumpToYear(y)}
                         aria-current={isActive ? "date" : undefined}
-                        className="group relative flex h-11 min-w-11 flex-shrink-0 items-center justify-center"
+                        className="group relative flex h-10 min-w-10 flex-shrink-0 items-center justify-center"
                       >
                         <span
-                          className={`relative rounded-full px-3 py-1.5 text-[11px] leading-none tabular-nums tracking-widest transition-colors duration-200 ${
+                          className={`relative rounded-full px-3 py-1 text-[12px] leading-none tabular-nums tracking-[0.06em] transition-colors duration-200 ${
                             isActive
-                              ? "font-bold text-white"
+                              ? "font-medium text-white"
                               : "text-on-surface-variant group-active:bg-primary/[0.07] group-active:text-primary"
                           }`}
-                          style={{ fontFamily: "'JetBrains Mono', monospace" }}
+                          style={{ fontFamily: "var(--font-display)" }}
                         >
                           {isActive && (
                             <motion.span

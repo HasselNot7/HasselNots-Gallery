@@ -103,7 +103,7 @@ export default function Navbar({
       <div className="flex items-center justify-between h-[64px] md:h-[72px] pl-0 pr-4 md:pr-grid-margin">
         <div className="flex items-center self-stretch">
           {leadingSlot}
-          <div className="w-28 md:w-36 flex items-center self-stretch">
+          <div className="w-24 sm:w-28 md:w-36 flex items-center self-stretch">
             <Link
               href="/"
               className={`flex-1 flex items-center justify-center text-xl md:text-2xl tracking-[-0.01em] leading-none whitespace-nowrap transition-colors ${
@@ -178,17 +178,30 @@ export default function Navbar({
           )}
         </div>
 
-        <button
-          onClick={drawerState.open}
-          className={`md:hidden relative z-[60] w-10 h-10 flex items-center justify-center transition-colors rounded-md ${
-            lightOnDark
-              ? "text-white active:bg-white/15 pointer-fine:hover:bg-white/10"
-              : "text-primary active:bg-primary/10 pointer-fine:hover:bg-primary/5"
-          }`}
-          aria-label="打开菜单"
-        >
-          <span className="material-symbols-outlined text-[24px]">menu</span>
-        </button>
+        <div className="md:hidden relative z-[60] flex items-center gap-1">
+          <Link
+            href="/search"
+            aria-label="搜索"
+            className={`flex h-10 w-10 items-center justify-center rounded-full transition-colors ${
+              lightOnDark
+                ? "text-white/90 active:bg-white/15"
+                : "text-primary active:bg-primary/10"
+            }`}
+          >
+            <span className="material-symbols-outlined text-[21px]">search</span>
+          </Link>
+          <button
+            onClick={drawerState.open}
+            className={`w-10 h-10 flex items-center justify-center transition-colors rounded-full ${
+              lightOnDark
+                ? "text-white active:bg-white/15 pointer-fine:hover:bg-white/10"
+                : "text-primary active:bg-primary/10 pointer-fine:hover:bg-primary/5"
+            }`}
+            aria-label="打开菜单"
+          >
+            <span className="material-symbols-outlined text-[23px]">menu</span>
+          </button>
+        </div>
       </div>
 
       <ScrollProgressRail lightOnDark={lightOnDark} hidden={hideProgress} />

@@ -187,10 +187,10 @@ function SearchContent() {
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar />
-      <main className="flex-1 mx-auto w-full max-w-6xl px-5 py-10 md:px-14 md:py-16">
+      <main className="flex-1 mx-auto w-full max-w-6xl px-4 py-7 sm:px-5 sm:py-10 md:px-14 md:py-16">
         {/* 居中光学检索台 */}
         <StageFade scaleFrom={1} y={10}>
-          <header className="mx-auto mb-10 max-w-3xl">
+          <header className="mx-auto mb-7 sm:mb-10 max-w-3xl">
             <div className="mb-6 flex items-end justify-between gap-4 border-b border-border-subtle pb-4">
               <div>
                 <div
@@ -396,11 +396,12 @@ function SearchContent() {
         {!loading && searched && (
           <div className="space-y-10">
             {/* 分类胶囊切换条 + 命中统计 */}
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border-subtle pb-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4 border-b border-border-subtle pb-4">
               <div
                 role="tablist"
                 aria-label="结果分类筛选"
-                className="inline-flex items-center rounded-full border border-primary/12 bg-white/88 p-1 shadow-[0_1px_3px_rgba(20,20,20,0.04)] backdrop-blur-md"
+                className="inline-flex max-w-full overflow-x-auto items-center rounded-full border border-primary/12 bg-white/88 p-1 shadow-[0_1px_3px_rgba(20,20,20,0.04)] backdrop-blur-md"
+                style={{ scrollbarWidth: "none" }}
               >
                 {(
                   [

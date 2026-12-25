@@ -41,8 +41,8 @@ export default function Footer() {
 
   return (
     <footer className="w-full border-t border-border-subtle bg-[#f8f7f3]/92 backdrop-blur-xl">
-      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-gutter px-6 py-12 md:grid-cols-4 md:px-14 md:py-16">
-        <div className="md:col-span-2 flex flex-col gap-3.5">
+      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-5 py-10 md:grid-cols-4 md:gap-gutter md:px-14 md:py-16">
+        <div className="md:col-span-2 flex flex-col gap-3">
           <span
             className="text-xs font-medium tracking-[0.2em] text-primary uppercase"
             style={{ fontFamily: "var(--font-display)" }}
@@ -50,13 +50,13 @@ export default function Footer() {
             {footer_title}
           </span>
           <p
-            className="max-w-sm text-[13px] leading-6 text-on-surface-variant max-md:line-clamp-2"
+            className="max-w-sm text-[13px] leading-6 text-on-surface-variant max-md:line-clamp-3"
             style={{ fontFamily: "var(--font-display)", whiteSpace: "pre-line" }}
           >
             {site_tagline.replace(/\\n/g, "\n")}
           </p>
           {socialLinks.length > 0 && (
-            <div className="flex flex-wrap items-center gap-3 pt-0.5">
+            <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
               {socialLinks.map((item) => (
                 <a
                   key={item.label}
@@ -81,47 +81,51 @@ export default function Footer() {
           </span>
         </div>
 
-        {/* 移动端两组横排换行，避免把页脚拉得过长 */}
-        <div className="col-span-1 flex flex-col gap-2.5 max-md:flex-row max-md:flex-wrap max-md:items-center max-md:gap-x-4 max-md:gap-y-1.5">
-          <span
-            className="text-xs uppercase tracking-[0.18em] text-outline md:mb-1"
-            style={{ fontFamily: "var(--font-display)" }}
-          >
-            Navigation
-          </span>
-          {NAV_LINKS.map((l) => (
+        {/* 移动端双列清晰分栏，标题居上、触控区域舒适，桌面端展开为 2 个独立网格列 */}
+        <div className="grid grid-cols-2 gap-6 border-t border-border-subtle/70 pt-6 md:contents">
+          <div className="flex flex-col gap-1.5 md:gap-2.5">
+            <span
+              className="mb-1 text-xs uppercase tracking-[0.18em] text-outline"
+              style={{ fontFamily: "var(--font-display)" }}
+            >
+              Navigation
+            </span>
+            <div className="grid grid-cols-2 gap-x-3 gap-y-1 md:flex md:flex-col md:gap-2.5">
+              {NAV_LINKS.map((l) => (
+                <Link
+                  key={l.href}
+                  href={l.href}
+                  className="inline-flex min-h-9 items-center text-[13px] text-on-surface-variant transition-colors hover:text-primary md:min-h-0"
+                  style={SERIF}
+                >
+                  {l.label}
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-1.5 md:gap-2.5">
+            <span
+              className="mb-1 text-xs uppercase tracking-[0.18em] text-outline"
+              style={{ fontFamily: "var(--font-display)" }}
+            >
+              Manage
+            </span>
             <Link
-              key={l.href}
-              href={l.href}
-              className="text-[13px] text-on-surface-variant transition-colors hover:text-primary max-md:inline-flex max-md:min-h-10 max-md:items-center"
+              href="/login"
+              className="inline-flex min-h-9 items-center text-[13px] text-on-surface-variant transition-colors hover:text-primary md:min-h-0"
               style={SERIF}
             >
-              {l.label}
+              管理登录
             </Link>
-          ))}
-        </div>
-
-        <div className="col-span-1 flex flex-col gap-2.5 max-md:flex-row max-md:flex-wrap max-md:items-center max-md:gap-x-4 max-md:gap-y-1.5">
-          <span
-            className="text-xs uppercase tracking-[0.18em] text-outline md:mb-1"
-            style={{ fontFamily: "var(--font-display)" }}
-          >
-            Manage
-          </span>
-          <Link
-            href="/login"
-            className="text-[13px] text-on-surface-variant transition-colors hover:text-primary max-md:inline-flex max-md:min-h-10 max-md:items-center"
-            style={SERIF}
-          >
-            管理登录
-          </Link>
-          <Link
-            href="/search"
-            className="text-[13px] text-on-surface-variant transition-colors hover:text-primary max-md:inline-flex max-md:min-h-10 max-md:items-center"
-            style={SERIF}
-          >
-            全站搜索
-          </Link>
+            <Link
+              href="/search"
+              className="inline-flex min-h-9 items-center text-[13px] text-on-surface-variant transition-colors hover:text-primary md:min-h-0"
+              style={SERIF}
+            >
+              全站搜索
+            </Link>
+          </div>
         </div>
       </div>
     </footer>

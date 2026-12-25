@@ -122,7 +122,7 @@ export default function Lightbox({
           onClick={onClose}
         >
           {/* 顶栏 */}
-          <div className="flex items-center justify-between px-4 md:px-8 py-4 text-primary">
+          <div className="flex items-center justify-between px-3.5 py-2.5 md:px-8 md:py-4 text-primary">
             <div className="flex items-center gap-3 min-w-0">
               <span className="text-metadata-sm text-primary/60" style={{ fontFamily: "'JetBrains Mono', 'Noto Serif SC', monospace" }}>
                 {index + 1} / {photos.length}
@@ -201,7 +201,7 @@ export default function Lightbox({
           </Modal.Body>
 
           {/* 底部参数读数 + 查看详情与展框导出入口（位于画面之外，不遮挡照片） */}
-          <Modal.Footer className="flex-col items-center justify-center gap-2.5 px-4 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+          <Modal.Footer className="flex-col items-center justify-center gap-2 sm:gap-2.5 px-3 sm:px-4 pt-1.5 sm:pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
             {(() => {
               const specs = [
                 photo.camera_model,
@@ -214,14 +214,14 @@ export default function Lightbox({
               return (
                 <div
                   onClick={(e) => e.stopPropagation()}
-                  className="max-w-full truncate rounded-full border border-primary/12 bg-white/75 px-3.5 py-1 text-[11px] tracking-[0.06em] text-primary/80 backdrop-blur-md tabular-nums"
+                  className="max-w-full truncate rounded-full border border-primary/12 bg-white/78 px-3 sm:px-3.5 py-0.5 sm:py-1 text-[10px] sm:text-[11px] tracking-[0.04em] sm:tracking-[0.06em] text-primary/80 backdrop-blur-md tabular-nums"
                   style={{ fontFamily: "'JetBrains Mono', 'Noto Serif SC', monospace" }}
                 >
                   {specs.join(" · ")}
                 </div>
               );
             })()}
-            <div className="flex items-center justify-center gap-3">
+            <div className="flex items-center justify-center gap-2.5 sm:gap-3">
               {allowFrame && (
                 <button
                   type="button"
@@ -229,18 +229,18 @@ export default function Lightbox({
                     e.stopPropagation();
                     setFrameOpen(true);
                   }}
-                  className="inline-flex items-center gap-2 text-label-caps px-5 py-2.5 bg-white/88 text-primary border border-primary/20 rounded-full hover:bg-white transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-label-caps px-4 py-2 sm:px-5 sm:py-2.5 bg-white/88 text-primary border border-primary/20 rounded-full hover:bg-white transition-colors cursor-pointer"
                 >
-                  <span className="material-symbols-outlined text-[16px]">filter_frames</span>
+                  <span className="material-symbols-outlined text-[15px] sm:text-[16px]">filter_frames</span>
                   生成展框
                 </button>
               )}
               <a
                 href={`/photo/${photo.id}`}
                 onClick={(e) => e.stopPropagation()}
-                className="inline-flex items-center gap-2 text-label-caps px-6 py-2.5 bg-primary text-white rounded-full hover:bg-primary-container transition-colors"
+                className="inline-flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-label-caps px-5 py-2 sm:px-6 sm:py-2.5 bg-primary text-white rounded-full hover:bg-primary-container transition-colors"
               >
-                <span className="material-symbols-outlined text-[16px]">open_in_new</span>
+                <span className="material-symbols-outlined text-[15px] sm:text-[16px]">open_in_new</span>
                 查看详情
               </a>
             </div>

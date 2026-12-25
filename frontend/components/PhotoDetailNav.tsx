@@ -51,20 +51,20 @@ export default function PhotoDetailNav({
   return (
     <nav
       aria-label="相邻照片导航"
-      className="mt-10 grid grid-cols-1 gap-3 border-t border-border-subtle pt-6 sm:grid-cols-2"
+      className="mt-8 grid grid-cols-2 gap-2.5 border-t border-border-subtle pt-5 sm:mt-10 sm:gap-3 sm:pt-6"
     >
       {prev ? (
         <Link
           href={`/photo/${prev.id}`}
-          className="group flex items-center gap-3 rounded-xl border border-border-subtle bg-surface p-3 transition-all duration-300 hover:border-primary/40 hover:bg-surface-container-low"
+          className="group flex items-center gap-2 sm:gap-3 rounded-xl border border-border-subtle bg-surface p-2.5 sm:p-3 transition-all duration-300 hover:border-primary/40 hover:bg-surface-container-low"
         >
           <span
             aria-hidden="true"
-            className="material-symbols-outlined shrink-0 text-[18px] text-outline transition-transform duration-300 group-hover:-translate-x-0.5 group-hover:text-primary"
+            className="material-symbols-outlined shrink-0 text-[16px] sm:text-[18px] text-outline transition-transform duration-300 group-hover:-translate-x-0.5 group-hover:text-primary"
           >
             arrow_back
           </span>
-          <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-border-subtle bg-surface-dim">
+          <div className="h-10 w-10 sm:h-12 sm:w-12 shrink-0 overflow-hidden rounded-lg border border-border-subtle bg-surface-dim">
             <img
               src={prev.thumb_url}
               alt={prev.title}
@@ -73,32 +73,32 @@ export default function PhotoDetailNav({
             />
           </div>
           <div className="min-w-0 flex-1">
-            <span className="block text-[10px] uppercase tracking-widest text-outline font-mono">
-              上一张 · ←
+            <span className="block text-[9.5px] sm:text-[10px] uppercase tracking-wider sm:tracking-widest text-outline font-mono">
+              上一张<span className="hidden sm:inline"> · ←</span>
             </span>
-            <span className="mt-0.5 block truncate text-metadata-sm text-primary">
+            <span className="mt-0.5 block truncate text-xs sm:text-metadata-sm text-primary">
               {prev.title}
             </span>
           </div>
         </Link>
       ) : (
-        <div className="hidden sm:block" />
+        <div />
       )}
 
       {next ? (
         <Link
           href={`/photo/${next.id}`}
-          className="group flex items-center justify-end gap-3 rounded-xl border border-border-subtle bg-surface p-3 text-right transition-all duration-300 hover:border-primary/40 hover:bg-surface-container-low"
+          className="group flex items-center justify-end gap-2 sm:gap-3 rounded-xl border border-border-subtle bg-surface p-2.5 sm:p-3 text-right transition-all duration-300 hover:border-primary/40 hover:bg-surface-container-low"
         >
           <div className="min-w-0 flex-1">
-            <span className="block text-[10px] uppercase tracking-widest text-outline font-mono">
-              下一张 · →
+            <span className="block text-[9.5px] sm:text-[10px] uppercase tracking-wider sm:tracking-widest text-outline font-mono">
+              下一张<span className="hidden sm:inline"> · →</span>
             </span>
-            <span className="mt-0.5 block truncate text-metadata-sm text-primary">
+            <span className="mt-0.5 block truncate text-xs sm:text-metadata-sm text-primary">
               {next.title}
             </span>
           </div>
-          <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-border-subtle bg-surface-dim">
+          <div className="h-10 w-10 sm:h-12 sm:w-12 shrink-0 overflow-hidden rounded-lg border border-border-subtle bg-surface-dim">
             <img
               src={next.thumb_url}
               alt={next.title}
@@ -108,13 +108,13 @@ export default function PhotoDetailNav({
           </div>
           <span
             aria-hidden="true"
-            className="material-symbols-outlined shrink-0 text-[18px] text-outline transition-transform duration-300 group-hover:translate-x-0.5 group-hover:text-primary"
+            className="material-symbols-outlined shrink-0 text-[16px] sm:text-[18px] text-outline transition-transform duration-300 group-hover:translate-x-0.5 group-hover:text-primary"
           >
             arrow_forward
           </span>
         </Link>
       ) : (
-        <div className="hidden sm:block" />
+        <div />
       )}
     </nav>
   );
