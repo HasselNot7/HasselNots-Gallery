@@ -67,15 +67,9 @@ function CoverBlueprint({ gear }: { gear: GearUsage }) {
   );
 }
 
-export default function GearCard({
-  gear,
-  displayMode = "blueprint",
-}: {
-  gear: GearUsage;
-  displayMode?: "blueprint" | "photo";
-}) {
+export default function GearCard({ gear }: { gear: GearUsage }) {
   const [imgFailed, setImgFailed] = useState(false);
-  const showPhoto = displayMode === "photo" && gear.has_image && !imgFailed;
+  const showPhoto = gear.has_image && !imgFailed;
   const name = gear.label || (gear.brand ? `${gear.brand} ${gear.model}` : gear.model);
   const period =
     gear.first_shot && gear.last_shot && gear.first_shot !== gear.last_shot

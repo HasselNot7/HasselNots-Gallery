@@ -9,8 +9,14 @@ import { OPTICAL_PRESETS, getOpticalPreset, solveOpticalLayout } from "@/lib/opt
  * 器材页极简交互光学结构台（OpticalBench）：
  * 支持一键切换 5 种真实物理光学架构，并实时拨动光圈 F 档收缩机械光阑与斯涅尔折射光束。
  */
-export default function OpticalBench({ className = "" }: { className?: string }) {
-  const [presetId, setPresetId] = useState<string>(OPTICAL_PRESETS[0].id);
+export default function OpticalBench({
+  defaultPresetId,
+  className = "",
+}: {
+  defaultPresetId?: string;
+  className?: string;
+}) {
+  const [presetId, setPresetId] = useState<string>(() => getOpticalPreset(defaultPresetId).id);
   const [fStopIndex, setFStopIndex] = useState<number>(0);
   const [showOffAxis, setShowOffAxis] = useState<boolean>(true);
 

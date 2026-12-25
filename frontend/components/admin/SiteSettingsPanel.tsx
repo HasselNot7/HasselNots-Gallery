@@ -12,10 +12,7 @@ import {
   type LandmarkKey,
 } from "@/components/CityLandmarksBlueprint";
 import {
-  EQUIPMENT_BLUEPRINT_CATALOG,
-  EquipmentCardBlueprint,
   FootprintsCardBlueprint,
-  normalizeEquipmentBlueprintId,
   normalizeFootprintsMode,
   parseBlueprintOpacity,
 } from "@/components/HomeIndexBlueprints";
@@ -366,7 +363,6 @@ export default function SiteSettingsPanel({
     features: false,
   });
   const [presetCategory, setPresetCategory] = useState<PresetCategory>("all");
-  const [blueprintCategory, setBlueprintCategory] = useState<"all" | "lens" | "camera" | "optical">("all");
   const [advancedColors, setAdvancedColors] = useState(false);
   const iconInputRef = useRef<HTMLInputElement>(null);
 
@@ -1353,14 +1349,10 @@ export default function SiteSettingsPanel({
         </CollapsibleModule>
       )}
 
-      {/* 05 · 首页索引蓝图 */}
+      {/* 05 · 首页足迹蓝图（器材与镜头蓝图已统一归入「器材 → 蓝图设置」） */}
       {show("blueprints") && (() => {
         const fpMode = normalizeFootprintsMode(settings.home_footprints_blueprint_mode);
         const selectedLandmarks = parseLandmarkKeys(settings.home_footprints_landmarks);
-        const eqId = normalizeEquipmentBlueprintId(settings.home_equipment_blueprint);
-        const eqMeta =
-          EQUIPMENT_BLUEPRINT_CATALOG.find((item) => item.id === eqId) ||
-          EQUIPMENT_BLUEPRINT_CATALOG[0];
         const bpOpacity = parseBlueprintOpacity(settings.home_blueprint_opacity);
         const cnLandmarks = LANDMARK_CATALOG.filter((l) => l.region === "cn");
         const worldLandmarks = LANDMARK_CATALOG.filter((l) => l.region === "world");
@@ -1398,14 +1390,12 @@ export default function SiteSettingsPanel({
         return (
           <CollapsibleModule
             index="05"
-            title="首页索引蓝图"
+            title="首页足迹蓝图"
             expanded={isExpanded("blueprints")}
             onToggle={() => toggleModule("blueprints")}
             summary={
               <div className="inline-flex items-center gap-2 font-mono text-[11px]">
                 <span>{fpSummaryLabel}</span>
-                <span className="opacity-40">·</span>
-                <span>{eqMeta.name}</span>
                 <span className="opacity-40">·</span>
                 <span>{Math.round(bpOpacity * 100)}%</span>
               </div>
@@ -1419,10 +1409,6 @@ export default function SiteSettingsPanel({
                     patch({
                       home_footprints_blueprint_mode: DEFAULT_SETTINGS.home_footprints_blueprint_mode,
                       home_footprints_landmarks: DEFAULT_SETTINGS.home_footprints_landmarks,
-                      home_equipment_blueprint: DEFAULT_SETTINGS.home_equipment_blueprint,
-                      home_equipment_blueprint_brand: DEFAULT_SETTINGS.home_equipment_blueprint_brand,
-                      home_equipment_blueprint_focal: DEFAULT_SETTINGS.home_equipment_blueprint_focal,
-                      home_equipment_blueprint_aperture: DEFAULT_SETTINGS.home_equipment_blueprint_aperture,
                       home_blueprint_opacity: DEFAULT_SETTINGS.home_blueprint_opacity,
                     })
                   }
@@ -1432,71 +1418,38 @@ export default function SiteSettingsPanel({
               ) : null
             }
           >
-            {/* 实时双卡预览 */}
+            {/* 实时预览 */}
             <div className="rounded-xl border border-border-subtle bg-[#f8f7f3] p-4 sm:p-5">
-              <div className="mb-3 flex items-center justify-between text-[11px] font-mono text-outline">
-                <span>LIVE PREVIEW · 02 INDEX CARDS</span>
-                <span>HOVER TO INSPECT</span>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-outline">
+                <span>LIVE PREVIEW · FOOTPRINTS INDEX CARD</span>
+                <span>器材与光学蓝图请前往左侧「器材 → 蓝图设置」</span>
               </div>
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <div className="group relative flex min-h-[205px] flex-col justify-between overflow-hidden rounded-2xl border border-border-subtle bg-white p-5">
-                  <FootprintsCardBlueprint
-                    cities={previewCities}
-                    mode={fpMode}
-                    landmarks={settings.home_footprints_landmarks}
-                    opacity={bpOpacity}
-                    compact
-                  />
-                  <div className="relative z-10">
-                    <div
-                      className="flex items-center justify-between text-[11px] uppercase tracking-[0.18em] text-outline"
-                      style={{ fontFamily: "var(--font-display)" }}
-                    >
-                      <span>Footprints</span>
-                      <span className="material-symbols-outlined text-[14px]">east</span>
-                    </div>
-                    <div
-                      className="mt-3 text-3xl font-normal tabular-nums text-primary"
-                      style={{ fontFamily: "var(--font-display)" }}
-                    >
-                      21
-                    </div>
+              <div className="group relative mx-auto flex min-h-[205px] max-w-md flex-col justify-between overflow-hidden rounded-2xl border border-border-subtle bg-white p-5">
+                <FootprintsCardBlueprint
+                  cities={previewCities}
+                  mode={fpMode}
+                  landmarks={settings.home_footprints_landmarks}
+                  opacity={bpOpacity}
+                  compact
+                />
+                <div className="relative z-10">
+                  <div
+                    className="flex items-center justify-between text-[11px] uppercase tracking-[0.18em] text-outline"
+                    style={{ fontFamily: "var(--font-display)" }}
+                  >
+                    <span>Footprints</span>
+                    <span className="material-symbols-outlined text-[14px]">east</span>
                   </div>
-                  <p className="relative z-10 mt-6 truncate text-xs text-on-surface-variant">
-                    {previewCities.join(" · ")}
-                  </p>
-                </div>
-
-                <div className="group relative flex min-h-[205px] flex-col justify-between overflow-hidden rounded-2xl border border-border-subtle bg-white p-5">
-                  <EquipmentCardBlueprint
-                    blueprintId={eqId}
-                    brand={settings.home_equipment_blueprint_brand}
-                    focal={settings.home_equipment_blueprint_focal}
-                    aperture={settings.home_equipment_blueprint_aperture}
-                    opacity={bpOpacity}
-                    compact
-                  />
-                  <div className="relative z-10">
-                    <div
-                      className="flex items-center justify-between text-[11px] uppercase tracking-[0.18em] text-outline"
-                      style={{ fontFamily: "var(--font-display)" }}
-                    >
-                      <span>Equipment</span>
-                      <span className="material-symbols-outlined text-[14px]">east</span>
-                    </div>
-                    <div
-                      className="mt-3 text-3xl font-normal tabular-nums text-primary"
-                      style={{ fontFamily: "var(--font-display)" }}
-                    >
-                      32
-                    </div>
+                  <div
+                    className="mt-3 text-3xl font-normal tabular-nums text-primary"
+                    style={{ fontFamily: "var(--font-display)" }}
+                  >
+                    21
                   </div>
-                  <ul className="relative z-10 mt-6 space-y-0.5 text-[11px] font-mono text-on-surface-variant">
-                    <li>ILCE-7CM2</li>
-                    <li>X-E4</li>
-                    <li>Xiaomi 15</li>
-                  </ul>
                 </div>
+                <p className="relative z-10 mt-6 truncate text-xs text-on-surface-variant">
+                  {previewCities.join(" · ")}
+                </p>
               </div>
             </div>
 
@@ -1623,100 +1576,7 @@ export default function SiteSettingsPanel({
               )}
             </div>
 
-            {/* 2. 器材卡片蓝图选择与铭文定制 */}
-            <div className="rounded-xl border border-border-subtle bg-surface-container-low/40 p-4 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <div className="text-sm font-medium text-primary">器材卡片 · 光学与机身工程蓝图</div>
-                  <div className="mt-0.5 text-xs text-outline">
-                    内置 {EQUIPMENT_BLUEPRINT_CATALOG.length - 1} 款电影镜头、摄影镜头、微单/中画幅/影像手机与光学图谱 CAD 蓝图
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-1 rounded-full border border-border-subtle bg-surface p-0.5">
-                  {(
-                    [
-                      { id: "all", label: `全部 (${EQUIPMENT_BLUEPRINT_CATALOG.length})` },
-                      { id: "lens", label: `镜头 (${EQUIPMENT_BLUEPRINT_CATALOG.filter((i) => i.category === "lens").length})` },
-                      { id: "camera", label: `机身/手机 (${EQUIPMENT_BLUEPRINT_CATALOG.filter((i) => i.category === "camera").length})` },
-                      { id: "optical", label: "光学/隐藏" },
-                    ] as const
-                  ).map((cat) => (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      onClick={() => setBlueprintCategory(cat.id)}
-                      className={`rounded-full px-2.5 py-1 text-[11px] transition-colors cursor-pointer ${
-                        blueprintCategory === cat.id
-                          ? "bg-primary text-white"
-                          : "text-on-surface-variant hover:text-primary"
-                      }`}
-                    >
-                      {cat.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="grid max-h-[280px] grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3 lg:grid-cols-4">
-                {(blueprintCategory === "all"
-                  ? EQUIPMENT_BLUEPRINT_CATALOG
-                  : EQUIPMENT_BLUEPRINT_CATALOG.filter((item) => item.category === blueprintCategory)
-                ).map((item) => {
-                  const active = eqId === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => patch({ home_equipment_blueprint: item.id })}
-                      className={`rounded-xl border px-3 py-2 text-left transition-all cursor-pointer ${
-                        active
-                          ? "border-primary bg-primary text-white shadow-sm"
-                          : "border-border-subtle bg-surface text-primary hover:border-primary/40"
-                      }`}
-                    >
-                      <div className="truncate text-xs font-medium">{item.name}</div>
-                      <div className={`mt-0.5 truncate text-[11px] ${active ? "text-white/75" : "text-outline"}`}>
-                        {item.subtitle}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {(eqMeta.engraving.brand || eqMeta.engraving.focal || eqMeta.engraving.aperture) && (
-                <div className="grid grid-cols-1 gap-3 border-t border-border-subtle/70 pt-3 sm:grid-cols-3">
-                  {eqMeta.engraving.brand && (
-                    <TextField
-                      value={settings.home_equipment_blueprint_brand}
-                      onChange={(v) => patch({ home_equipment_blueprint_brand: v })}
-                    >
-                      <Label>{eqMeta.category === "camera" || eqId === "camera_body" ? "机身型号铭文" : "镜筒品牌铭文"}</Label>
-                      <Input placeholder="DZOFILM" className="font-mono text-xs uppercase" />
-                    </TextField>
-                  )}
-                  {eqMeta.engraving.focal && (
-                    <TextField
-                      value={settings.home_equipment_blueprint_focal}
-                      onChange={(v) => patch({ home_equipment_blueprint_focal: v })}
-                    >
-                      <Label>焦段铭文</Label>
-                      <Input placeholder="45" className="font-mono text-xs" />
-                    </TextField>
-                  )}
-                  {eqMeta.engraving.aperture && (
-                    <TextField
-                      value={settings.home_equipment_blueprint_aperture}
-                      onChange={(v) => patch({ home_equipment_blueprint_aperture: v })}
-                    >
-                      <Label>光圈 / T 档铭文</Label>
-                      <Input placeholder="T2.1" className="font-mono text-xs" />
-                    </TextField>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* 3. 统一线条浓度 */}
+            {/* 2. 统一线条浓度 */}
             <div className="rounded-xl border border-border-subtle bg-surface-container-low/40 p-4">
               <ParamSlider
                 label="蓝图线条浓度（悬停自动加深）"

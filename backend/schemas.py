@@ -277,6 +277,9 @@ class SettingsOut(BaseModel):
     home_equipment_blueprint_focal: str = Field(default=DEFAULTS["home_equipment_blueprint_focal"])
     home_equipment_blueprint_aperture: str = Field(default=DEFAULTS["home_equipment_blueprint_aperture"])
     home_blueprint_opacity: str = Field(default=DEFAULTS["home_blueprint_opacity"])
+    show_optical_bench: str = Field(default=DEFAULTS["show_optical_bench"])
+    optical_bench_default_preset: str = Field(default=DEFAULTS["optical_bench_default_preset"])
+    show_photo_lens_blueprint: str = Field(default=DEFAULTS["show_photo_lens_blueprint"])
     social_github: str = Field(default=DEFAULTS["social_github"])
     social_instagram: str = Field(default=DEFAULTS["social_instagram"])
     social_email: str = Field(default=DEFAULTS["social_email"])
@@ -332,6 +335,9 @@ class SettingsUpdate(BaseModel):
     home_equipment_blueprint_focal: Optional[str] = None
     home_equipment_blueprint_aperture: Optional[str] = None
     home_blueprint_opacity: Optional[str] = None
+    show_optical_bench: Optional[str] = None
+    optical_bench_default_preset: Optional[str] = None
+    show_photo_lens_blueprint: Optional[str] = None
     social_github: Optional[str] = None
     social_instagram: Optional[str] = None
     social_email: Optional[str] = None

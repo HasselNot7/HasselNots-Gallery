@@ -54,6 +54,10 @@ DEFAULTS = {
     "home_equipment_blueprint_focal": "45",
     "home_equipment_blueprint_aperture": "T2.1",
     "home_blueprint_opacity": "0.16",
+    # 器材页 & 照片详情页蓝图与展示配置（统一归口在后台「器材」面板管理）
+    "show_optical_bench": "true",
+    "optical_bench_default_preset": "art-35-14",
+    "show_photo_lens_blueprint": "true",
     # 可选社交 / 联系外链（留空则不在页脚展示）
     "social_github": "",
     "social_instagram": "",

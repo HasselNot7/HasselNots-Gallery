@@ -1,4 +1,4 @@
-import { fetchEquipmentStats, EquipmentStats } from "@/lib/api-server";
+import { fetchEquipmentStats, fetchSettings, isOn, EquipmentStats } from "@/lib/api-server";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import EquipmentStatsView from "@/components/EquipmentStatsView";
@@ -18,8 +18,19 @@ export default async function EquipmentPage() {
     months: [],
     gear: [],
   };
+  let showOpticalBench = true;
+  let opticalBenchPreset = "art-35-14";
+
   try {
-    stats = await fetchEquipmentStats();
+    const [fetchedStats, settings] = await Promise.all([
+      fetchEquipmentStats(),
+      fetchSettings().catch(() => null),
+    ]);
+    stats = fetchedStats;
+    if (settings) {
+      showOpticalBench = isOn(settings.show_optical_bench);
+      opticalBenchPreset = settings.optical_bench_default_preset || "art-35-14";
+    }
   } catch {
     /* backend unavailable */
   }
@@ -35,7 +46,11 @@ export default async function EquipmentPage() {
       <main className="flex-1 px-4 md:px-grid-margin py-12 max-md:py-8 max-w-7xl mx-auto w-full">
         {/* 标题与统计行都删了：导航栏已点亮「器材」，数字总览那排卡片里都有 */}
         {hasData ? (
-          <EquipmentStatsView stats={stats} />
+          <EquipmentStatsView
+            stats={stats}
+            showOpticalBench={showOpticalBench}
+            opticalBenchPreset={opticalBenchPreset}
+          />
         ) : (
           <div className="flex flex-col items-center justify-center py-24 text-center">
             <span className="material-symbols-outlined text-[48px] text-on-surface-variant mb-4">

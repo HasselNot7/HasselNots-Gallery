@@ -15,6 +15,9 @@ import {
   useOverlayState,
 } from "@heroui/react";
 import { DetectedGear, GearItem, getGearFullImageUrl, getGearImageUrl, getToken } from "@/lib/api";
+import { CameraBlueprint } from "@/components/CameraBlueprints";
+import { LensBlueprint } from "@/components/LensBlueprints";
+import GearBlueprintSettings from "@/components/admin/GearBlueprintSettings";
 
 const MONO = "'JetBrains Mono', 'Noto Serif SC', monospace";
 
@@ -68,6 +71,7 @@ async function errorDetail(res: Response) {
  * 这里把它们登记成有品牌、封面、备注的条目；「从照片导入」列的就是库里真实出现过的型号。
  */
 export default function GearPanel() {
+  const [subTab, setSubTab] = useState<"library" | "blueprints">("library");
   const [gears, setGears] = useState<GearItem[] | null>(null);
   const [detected, setDetected] = useState<DetectedGear[]>([]);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -199,9 +203,19 @@ export default function GearPanel() {
         className="h-full w-full object-cover"
       />
     ) : (
-      <span className="material-symbols-outlined absolute inset-0 flex items-center justify-center text-[22px] text-outline">
-        {gear.kind === "camera" ? "photo_camera" : "center_focus_strong"}
-      </span>
+      <div className="flex h-full w-full items-center justify-center bg-[#f6f5f0] p-1 text-primary/68">
+        {gear.kind === "camera" ? (
+          <CameraBlueprint brand={gear.brand} model={gear.model} label={gear.label} className="h-full w-full" />
+        ) : (
+          <LensBlueprint
+            brand={gear.brand}
+            model={gear.model}
+            focal={gear.focal_range}
+            aperture={gear.max_aperture}
+            className="h-full w-full"
+          />
+        )}
+      </div>
     );
 
     return (
@@ -265,14 +279,43 @@ export default function GearPanel() {
       <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" onChange={onFilePicked} className="hidden" />
 
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <h2 className="text-headline-lg text-primary">器材</h2>
-        <Button onPress={() => openEditor()}>
-          <span className="material-symbols-outlined text-[16px]">add</span>
-          新增器材
-        </Button>
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className="text-headline-lg text-primary">器材</h2>
+          <div className="inline-flex items-center rounded-full border border-border-subtle bg-surface p-0.5">
+            {(
+              [
+                { id: "library", label: "器材库", icon: "photo_camera" },
+                { id: "blueprints", label: "蓝图设置", icon: "architecture" },
+              ] as const
+            ).map((tab) => {
+              const active = subTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setSubTab(tab.id)}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs transition-colors cursor-pointer ${
+                    active ? "bg-primary text-white" : "text-on-surface-variant hover:text-primary"
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[14px]">{tab.icon}</span>
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        {subTab === "library" && (
+          <Button onPress={() => openEditor()}>
+            <span className="material-symbols-outlined text-[16px]">add</span>
+            新增器材
+          </Button>
+        )}
       </div>
 
-      {gears === null ? (
+      {subTab === "blueprints" ? (
+        <GearBlueprintSettings />
+      ) : gears === null ? (
         <div className="space-y-2">
           {[0, 1, 2, 3].map((i) => (
             <Skeleton key={i} className="h-20 w-full rounded-xl" />

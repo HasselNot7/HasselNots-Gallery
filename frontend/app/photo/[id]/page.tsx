@@ -130,6 +130,7 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
   let photo: Photo | null = null;
   let context: PhotoContext = { prev: null, next: null, album: null };
   let gpsPrivacyMode = "exact";
+  let showPhotoLensBlueprint = true;
 
   try {
     const [p, ctx, settings] = await Promise.all([
@@ -140,6 +141,7 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
     photo = p;
     context = ctx;
     gpsPrivacyMode = settings?.gps_privacy_mode || "exact";
+    showPhotoLensBlueprint = settings?.show_photo_lens_blueprint !== "false";
   } catch {
     // photo not found or backend unavailable
   }
@@ -224,7 +226,8 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
   })();
 
   const hasDedicatedLens = Boolean(
-    photo.lens_model &&
+    showPhotoLensBlueprint &&
+      photo.lens_model &&
       !/^(unknown|none|-|--|\s*|xiaomi|apple|iphone|lg|samsung|huawei|vivo|oppo|google|pixel|oneplus)$/i.test(
         photo.lens_model.trim(),
       ),
