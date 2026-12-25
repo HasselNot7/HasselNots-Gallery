@@ -454,7 +454,7 @@
   z-index: 120;
 }
 
-/* SIGMA 品牌片同款：极细发丝矢量线框连锁勾勒 → 实心字标显影（Stroke-to-Fill） */
+/* SIGMA 品牌片同款：极细蛛丝矢量线框连锁勾勒 → 实心字标显影（Stroke-to-Fill） */
 @keyframes sigmaStrokeToFill {
   0% {
     stroke-dashoffset: 380;
@@ -462,17 +462,17 @@
     fill-opacity: 0;
   }
   7% {
-    stroke-opacity: 0.72;
+    stroke-opacity: 0.46;
   }
   64% {
     stroke-dashoffset: 0;
-    stroke-opacity: 0.78;
+    stroke-opacity: 0.52;
     fill-opacity: 0;
   }
   74% {
     stroke-dashoffset: 0;
-    stroke-opacity: 0.68;
-    fill-opacity: 0.08;
+    stroke-opacity: 0.42;
+    fill-opacity: 0.1;
   }
   100% {
     stroke-dashoffset: 0;
@@ -484,7 +484,7 @@
 .sigma-stroke-fill-text {
   fill: currentColor;
   stroke: currentColor;
-  stroke-width: 0.0105em;
+  stroke-width: 0.42px;
   stroke-linecap: round;
   stroke-linejoin: round;
   paint-order: stroke fill;
