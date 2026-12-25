@@ -575,9 +575,7 @@ export default function MapSettingsPanel({
                 </span>
                 <div>
                   <div className="text-sm font-medium text-primary">前台公开「全球访客」地图</div>
-                  <div className="mt-0.5 text-xs text-outline">
-                    关闭后前台 `/map` 仅展示拍摄足迹，后台「访问分析」仍可查看全球访客分布
-                  </div>
+                  <div className="mt-0.5 text-xs text-outline">关闭后仅在后台查看访客分布</div>
                 </div>
               </div>
               <Switch
@@ -635,9 +633,7 @@ export default function MapSettingsPanel({
               </span>
               <div>
                 <div className="text-sm font-medium text-primary">照片详情页 GPS 坐标隐私</div>
-                <div className="mt-0.5 text-xs text-outline">
-                  保护住处等敏感机位：可模糊公开坐标至约 1km 精度，或仅保留地名并隐藏坐标与小地图
-                </div>
+                <div className="mt-0.5 text-xs text-outline">控制公开页面的经纬度精度</div>
               </div>
             </div>
 
@@ -672,17 +668,12 @@ export default function MapSettingsPanel({
       <section>
         <SectionHeader index="03" title="底图密钥、地名搜索与瓦片源" aside="CREDENTIALS & GEOCODE" />
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          {/* 高德 Web 服务 Key（地名搜索增强） */}
+          {/* 高德 Web 服务 Key */}
           <Card className="gap-4 rounded-2xl border border-border-subtle bg-surface p-5 shadow-none lg:col-span-2">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div>
-                <div className="text-sm font-medium text-primary">高德地图 Web 服务 Key（地名搜索增强）</div>
-                <p className="mt-0.5 text-xs text-outline">
-                  不填时已自动启用后端多源免费搜索（坐标直贴 + ArcGIS 中文 POI + OSM Nominatim + Photon + Open-Meteo）；填写高德「Web服务」Key 后，国内搜景点、机位、公园与简称会直接走高德并自动纠偏为 WGS-84。
-                </p>
-              </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-medium text-primary">高德地图 Web 服务 Key</span>
               <Chip size="sm" color={amapConfigured ? "success" : "default"} variant="soft">
-                <Chip.Label>{amapConfigured ? "高德已启用" : "当前：免费多源"}</Chip.Label>
+                <Chip.Label>{amapConfigured ? "已配置" : "未配置"}</Chip.Label>
               </Chip>
             </div>
 
@@ -696,12 +687,12 @@ export default function MapSettingsPanel({
                   setAmapVerify(null);
                 }}
               >
-                <Label className="text-xs text-on-surface-variant">Web 服务 Key（仅存服务端，不暴露给浏览器）</Label>
+                <Label className="text-xs text-on-surface-variant">Key</Label>
                 <Input
                   placeholder={
                     amapConfigured
-                      ? "不回显当前值；输入即替换，留空保存即清除"
-                      : "可选：在高德开放平台创建「Web服务」类型 Key 并粘贴于此"
+                      ? "不回显当前值；输入即替换，留空清除"
+                      : "高德「Web服务」Key（可选）"
                   }
                 />
               </TextField>
