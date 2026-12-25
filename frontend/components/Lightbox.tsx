@@ -143,9 +143,9 @@ export default function Lightbox({
             </button>
           </div>
 
-          {/* 图片区（方向感知平滑切图） */}
+          {/* 图片区（方向感知平滑切图，画幅 100% 无遮挡） */}
           <Modal.Body
-            className="relative flex flex-1 items-center justify-center overflow-hidden px-4 md:px-16 pb-4 min-h-0"
+            className="relative flex flex-1 items-center justify-center overflow-hidden px-4 md:px-16 pb-2 min-h-0"
             onTouchStart={onTouchStart}
             onTouchEnd={onTouchEnd}
           >
@@ -168,25 +168,6 @@ export default function Lightbox({
                 />
               </motion.div>
             </AnimatePresence>
-            {(() => {
-              const specs = [
-                photo.camera_model,
-                photo.focal_length,
-                photo.aperture,
-                photo.shutter_speed,
-                photo.iso ? `ISO ${photo.iso}` : "",
-              ].filter(Boolean);
-              if (specs.length === 0) return null;
-              return (
-                <div
-                  onClick={(e) => e.stopPropagation()}
-                  className="absolute bottom-3 left-1/2 -translate-x-1/2 max-w-[calc(100%-2rem)] truncate rounded-full border border-white/15 bg-black/62 px-3.5 py-1 text-[11px] tracking-[0.06em] text-white/90 backdrop-blur-md tabular-nums"
-                  style={{ fontFamily: "'JetBrains Mono', 'Noto Serif SC', monospace" }}
-                >
-                  {specs.join(" · ")}
-                </div>
-              );
-            })()}
 
             {/* 移动端用左右滑动切图，隐藏叠在图片上的箭头按钮让画面无遮挡 */}
             <div
@@ -219,29 +200,50 @@ export default function Lightbox({
             </div>
           </Modal.Body>
 
-          {/* 查看详情与展框导出入口 */}
-          <Modal.Footer className="justify-center gap-3 px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-            {allowFrame && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setFrameOpen(true);
-                }}
-                className="inline-flex items-center gap-2 text-label-caps px-5 py-2.5 bg-white/88 text-primary border border-primary/20 rounded-full hover:bg-white transition-colors cursor-pointer"
+          {/* 底部参数读数 + 查看详情与展框导出入口（位于画面之外，不遮挡照片） */}
+          <Modal.Footer className="flex-col items-center justify-center gap-2.5 px-4 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+            {(() => {
+              const specs = [
+                photo.camera_model,
+                photo.focal_length,
+                photo.aperture,
+                photo.shutter_speed,
+                photo.iso ? `ISO ${photo.iso}` : "",
+              ].filter(Boolean);
+              if (specs.length === 0) return null;
+              return (
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  className="max-w-full truncate rounded-full border border-primary/12 bg-white/75 px-3.5 py-1 text-[11px] tracking-[0.06em] text-primary/80 backdrop-blur-md tabular-nums"
+                  style={{ fontFamily: "'JetBrains Mono', 'Noto Serif SC', monospace" }}
+                >
+                  {specs.join(" · ")}
+                </div>
+              );
+            })()}
+            <div className="flex items-center justify-center gap-3">
+              {allowFrame && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setFrameOpen(true);
+                  }}
+                  className="inline-flex items-center gap-2 text-label-caps px-5 py-2.5 bg-white/88 text-primary border border-primary/20 rounded-full hover:bg-white transition-colors cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[16px]">filter_frames</span>
+                  生成展框
+                </button>
+              )}
+              <a
+                href={`/photo/${photo.id}`}
+                onClick={(e) => e.stopPropagation()}
+                className="inline-flex items-center gap-2 text-label-caps px-6 py-2.5 bg-primary text-white rounded-full hover:bg-primary-container transition-colors"
               >
-                <span className="material-symbols-outlined text-[16px]">filter_frames</span>
-                生成展框
-              </button>
-            )}
-            <a
-              href={`/photo/${photo.id}`}
-              onClick={(e) => e.stopPropagation()}
-              className="inline-flex items-center gap-2 text-label-caps px-6 py-2.5 bg-primary text-white rounded-full hover:bg-primary-container transition-colors"
-            >
-              <span className="material-symbols-outlined text-[16px]">open_in_new</span>
-              查看详情
-            </a>
+                <span className="material-symbols-outlined text-[16px]">open_in_new</span>
+                查看详情
+              </a>
+            </div>
           </Modal.Footer>
         </Modal.Dialog>
       </Modal.Container>
