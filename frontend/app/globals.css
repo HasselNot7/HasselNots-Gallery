@@ -137,6 +137,28 @@
   html, body {
     overflow-x: clip;
     -webkit-tap-highlight-color: transparent;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(20, 20, 20, 0.22) transparent;
+  }
+
+  ::selection {
+    background: #141414;
+    color: #f8f7f3;
+  }
+
+  ::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(20, 20, 20, 0.18);
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(20, 20, 20, 0.36);
   }
 
   body {
@@ -406,6 +428,25 @@
   transition: opacity 150ms linear;
 }
 .mp[data-at-bottom="true"] .mp-fade { opacity: 0; }
+
+/* 地图右下角版权条：淡雅半透明胶囊，替代 Leaflet 默认硬白方框 */
+.leaflet-container .leaflet-control-attribution {
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #737373;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.5;
+  padding: 2px 8px;
+  border-top-left-radius: 6px;
+}
+.leaflet-container .leaflet-control-attribution a {
+  color: #555555;
+}
+.leaflet-container .leaflet-control-attribution a:hover {
+  color: #141414;
+}
 
 /* 确保 HeroUI Select/Popover 在 Modal 遮罩（z-50）内展开时始终位于顶层 */
 .select__popover,

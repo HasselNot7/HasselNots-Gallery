@@ -96,7 +96,7 @@ export default function HomeShowcase({
                   <Link href={`/photo/${photo.id}`} className="group block">
                     <CurtainReveal
                       delay={(idx % 2) * 90}
-                      className={`relative w-full rounded-xl border border-border-subtle bg-surface-container-low ${aspectClass}`}
+                      className={`relative w-full rounded-xl border border-border-subtle bg-surface-container-low shadow-[0_6px_18px_rgba(20,20,20,0.10),0_18px_42px_rgba(20,20,20,0.08)] max-md:shadow-[0_3px_10px_rgba(20,20,20,0.10)] transition-all duration-500 ease-out group-hover:-translate-y-1.5 group-hover:border-primary/30 group-hover:shadow-[0_12px_28px_rgba(20,20,20,0.16),0_28px_56px_rgba(20,20,20,0.14)] ${aspectClass}`}
                     >
                       <img
                         src={resolvePhotoUrl(photo, true)}

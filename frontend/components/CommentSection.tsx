@@ -119,14 +119,26 @@ export default function CommentSection({
       ) : comments.length === 0 ? (
         <p className="text-metadata-sm text-outline mb-6">暂无评论</p>
       ) : (
-        <div className="flex flex-col gap-4 mb-8">
+        <div className="flex flex-col gap-3.5 mb-8">
           {comments.map((c) => {
             const ipMeta = [c.ip_masked, c.ip_location].filter(Boolean).join(" · ");
+            const d = new Date(c.created_at);
+            const formattedDate = Number.isNaN(d.getTime())
+              ? ""
+              : `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
+            const monogram = (c.author || "?").trim().slice(0, 1).toUpperCase();
             return (
-              <Card key={c.id} className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-none">
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0">
-                    <span className="text-label-caps text-primary font-bold">{c.author}</span>
+              <Card key={c.id} className="rounded-2xl border border-border-subtle bg-surface p-4 sm:p-5 shadow-none">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                  <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+                    <span
+                      aria-hidden="true"
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border-subtle bg-[#f8f7f3] text-[11px] font-medium text-primary"
+                      style={{ fontFamily: "var(--font-display)" }}
+                    >
+                      {monogram}
+                    </span>
+                    <span className="text-[13px] font-medium text-primary">{c.author}</span>
                     {ipMeta && (
                       <span
                         className="inline-flex items-center gap-1 rounded-full border border-border-subtle/80 bg-surface-container-low/80 px-2 py-0.5 text-[11px] tabular-nums text-outline"
@@ -139,10 +151,12 @@ export default function CommentSection({
                       </span>
                     )}
                   </div>
-                  <div className="flex items-center gap-3">
-                    <span className="text-metadata-sm text-outline font-mono">
-                      {new Date(c.created_at).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })}
-                    </span>
+                  <div className="flex items-center gap-2">
+                    {formattedDate && (
+                      <span className="text-[11px] text-outline font-mono tabular-nums tracking-wider">
+                        {formattedDate}
+                      </span>
+                    )}
                     {authed && (
                       <Button size="sm" variant="ghost" className="text-outline hover:text-[var(--danger)]" onPress={() => removeComment(c.id)} aria-label="删除评论">
                         <span className="material-symbols-outlined text-[16px]">delete</span>
@@ -150,7 +164,7 @@ export default function CommentSection({
                     )}
                   </div>
                 </div>
-                <p className="text-body-md text-on-surface whitespace-pre-wrap">{c.content}</p>
+                <p className="pl-9 text-[14px] leading-7 text-on-surface whitespace-pre-wrap">{c.content}</p>
               </Card>
             );
           })}

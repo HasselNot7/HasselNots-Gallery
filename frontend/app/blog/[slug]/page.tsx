@@ -1,4 +1,4 @@
-import { fetchArticle, getPhotoImageUrl } from "@/lib/api-server";
+import { fetchArticle, fetchArticles, getPhotoImageUrl } from "@/lib/api-server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Navbar from "@/components/Navbar";
@@ -30,11 +30,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 function formatDate(dateStr: string | null) {
   if (!dateStr) return "";
-  return new Date(dateStr).toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
+  const d = new Date(dateStr);
+  if (Number.isNaN(d.getTime())) return "";
+  return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
 }
 
 function estimateReadMinutes(md: string): number {
@@ -47,8 +45,14 @@ function estimateReadMinutes(md: string): number {
 export default async function ArticlePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   let article: Awaited<ReturnType<typeof fetchArticle>> | null = null;
+  let allArticles: Awaited<ReturnType<typeof fetchArticles>> = [];
   try {
-    article = await fetchArticle(slug);
+    const [a, list] = await Promise.all([
+      fetchArticle(slug),
+      fetchArticles().catch(() => []),
+    ]);
+    article = a;
+    allArticles = list;
   } catch {
     // not found
   }
@@ -56,6 +60,11 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
   if (!article) {
     notFound();
   }
+
+  const currentIdx = allArticles.findIndex((item) => item.slug === article.slug);
+  const prevArticle = currentIdx > 0 ? allArticles[currentIdx - 1] : null;
+  const nextArticle =
+    currentIdx >= 0 && currentIdx < allArticles.length - 1 ? allArticles[currentIdx + 1] : null;
 
   const coverUrl = article.cover_photo_id ? getPhotoImageUrl(article.cover_photo_id) : null;
   const readMins = estimateReadMinutes(article.content_md);
@@ -119,7 +128,68 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
           <ArticleBody html={article.content_html} />
         </StageFade>
 
-        <CommentSection articleId={String(article.id)} title={`Comments (${article.title})`} />
+        {(prevArticle || nextArticle) && (
+          <nav
+            aria-label="相邻笔记导航"
+            className="mt-12 grid grid-cols-1 gap-3 border-t border-border-subtle pt-6 sm:grid-cols-2"
+          >
+            {prevArticle ? (
+              <Link
+                href={`/blog/${prevArticle.slug}`}
+                className="group flex items-center gap-3 rounded-xl border border-border-subtle bg-surface p-4 transition-all duration-300 hover:border-primary/40 hover:bg-surface-container-low"
+              >
+                <span
+                  aria-hidden="true"
+                  className="material-symbols-outlined shrink-0 text-[18px] text-outline transition-transform duration-300 group-hover:-translate-x-0.5 group-hover:text-primary"
+                >
+                  arrow_back
+                </span>
+                <div className="min-w-0 flex-1">
+                  <span className="block font-mono text-[10px] uppercase tracking-[0.16em] text-outline">
+                    上一篇 · {formatDate(prevArticle.created_at)}
+                  </span>
+                  <span
+                    className="mt-1 block truncate text-sm text-primary"
+                    style={{ fontFamily: "var(--font-display)" }}
+                  >
+                    {prevArticle.title}
+                  </span>
+                </div>
+              </Link>
+            ) : (
+              <div className="hidden sm:block" />
+            )}
+
+            {nextArticle ? (
+              <Link
+                href={`/blog/${nextArticle.slug}`}
+                className="group flex items-center justify-end gap-3 rounded-xl border border-border-subtle bg-surface p-4 text-right transition-all duration-300 hover:border-primary/40 hover:bg-surface-container-low"
+              >
+                <div className="min-w-0 flex-1">
+                  <span className="block font-mono text-[10px] uppercase tracking-[0.16em] text-outline">
+                    下一篇 · {formatDate(nextArticle.created_at)}
+                  </span>
+                  <span
+                    className="mt-1 block truncate text-sm text-primary"
+                    style={{ fontFamily: "var(--font-display)" }}
+                  >
+                    {nextArticle.title}
+                  </span>
+                </div>
+                <span
+                  aria-hidden="true"
+                  className="material-symbols-outlined shrink-0 text-[18px] text-outline transition-transform duration-300 group-hover:translate-x-0.5 group-hover:text-primary"
+                >
+                  arrow_forward
+                </span>
+              </Link>
+            ) : (
+              <div className="hidden sm:block" />
+            )}
+          </nav>
+        )}
+
+        <CommentSection articleId={String(article.id)} title="评论" />
       </main>
       <Footer />
     </div>

@@ -3,7 +3,7 @@ import { fetchAlbums, getPhotoImageUrl } from "@/lib/api-server";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import Reveal from "@/components/reactbits/Reveal";
-import { CurtainReveal } from "@/components/MotionPrimitives";
+import { CurtainReveal, StageFade } from "@/components/MotionPrimitives";
 
 export default async function AlbumsPage() {
   let albums: Awaited<ReturnType<typeof fetchAlbums>> = [];
@@ -17,17 +17,19 @@ export default async function AlbumsPage() {
     <div className="min-h-screen flex flex-col">
       <Navbar />
       <main className="flex-1 mx-auto w-full max-w-7xl px-5 py-12 md:px-14 md:py-16">
-        <header
-          className="mb-12 flex flex-wrap items-baseline justify-between gap-4 border-b border-border-subtle pb-5"
-          style={{ fontFamily: "var(--font-display)" }}
-        >
-          <h1 className="text-2xl tracking-[0.04em] text-primary uppercase md:text-3xl font-normal">
-            Albums
-          </h1>
-          <span className="text-xs uppercase tracking-[0.18em] text-outline">
-            {String(albums.length).padStart(2, "0")} COLLECTION{albums.length === 1 ? "" : "S"}
-          </span>
-        </header>
+        <StageFade scaleFrom={1} y={10}>
+          <header
+            className="mb-12 flex flex-wrap items-baseline justify-between gap-4 border-b border-border-subtle pb-5"
+            style={{ fontFamily: "var(--font-display)" }}
+          >
+            <h1 className="text-2xl tracking-[0.04em] text-primary uppercase md:text-3xl font-normal">
+              Albums
+            </h1>
+            <span className="text-xs uppercase tracking-[0.18em] text-outline">
+              {String(albums.length).padStart(2, "0")} COLLECTION{albums.length === 1 ? "" : "S"}
+            </span>
+          </header>
+        </StageFade>
 
         {albums.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-32 text-on-surface-variant">
@@ -39,23 +41,30 @@ export default async function AlbumsPage() {
             {albums.map((album, idx) => (
               <Reveal key={album.id} delay={(idx % 3) * 70}>
                 <Link href={`/album/${album.slug}`} className="group block">
-                  <CurtainReveal
-                    delay={(idx % 3) * 80}
-                    className="relative aspect-[4/3] w-full rounded-2xl border border-border-subtle bg-surface-container-low shadow-[0_6px_14px_rgba(0,0,0,0.30),0_22px_52px_rgba(0,0,0,0.38)] transition-all duration-500 group-hover:-translate-y-2 group-hover:border-primary/35 group-hover:shadow-[0_14px_32px_rgba(0,0,0,0.44),0_44px_88px_rgba(0,0,0,0.50)]"
-                  >
-                    {album.cover_photo_id ? (
-                      <img
-                        src={album.cover_thumb_url || getPhotoImageUrl(album.cover_photo_id, true)}
-                        alt={album.title}
-                        loading="lazy"
-                        className="h-full w-full object-cover transition-transform duration-1000 ease-out group-hover:scale-[1.03]"
-                      />
-                    ) : (
-                      <div className="flex h-full w-full items-center justify-center">
-                        <span className="material-symbols-outlined text-4xl text-outline">photo_album</span>
-                      </div>
-                    )}
-                  </CurtainReveal>
+                  <div className="relative pt-2">
+                    {/* 画册叠页背衬：悬停时微微探出纸边，呼应实体摄影画册触感 */}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-3 top-0 bottom-3 rounded-2xl border border-border-subtle/90 bg-[#f8f7f3] transition-transform duration-500 ease-out group-hover:-translate-y-1.5"
+                    />
+                    <CurtainReveal
+                      delay={(idx % 3) * 80}
+                      className="relative aspect-[4/3] w-full rounded-2xl border border-border-subtle bg-surface-container-low shadow-[0_6px_14px_rgba(0,0,0,0.22),0_20px_48px_rgba(0,0,0,0.24)] max-md:shadow-[0_3px_12px_rgba(0,0,0,0.14)] transition-all duration-500 group-hover:-translate-y-1.5 group-hover:border-primary/35 group-hover:shadow-[0_14px_30px_rgba(0,0,0,0.30),0_36px_72px_rgba(0,0,0,0.30)]"
+                    >
+                      {album.cover_photo_id ? (
+                        <img
+                          src={album.cover_thumb_url || getPhotoImageUrl(album.cover_photo_id, true)}
+                          alt={album.title}
+                          loading="lazy"
+                          className="h-full w-full object-cover transition-transform duration-1000 ease-out group-hover:scale-[1.03]"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center">
+                          <span className="material-symbols-outlined text-4xl text-outline">photo_album</span>
+                        </div>
+                      )}
+                    </CurtainReveal>
+                  </div>
 
                   {/* 画册式底栏图注：不遮挡封面，移动端同样清晰可读 */}
                   <div className="mt-4 flex items-baseline justify-between gap-4 border-t border-border-subtle/80 pt-3">

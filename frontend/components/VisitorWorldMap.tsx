@@ -201,7 +201,7 @@ export default function VisitorWorldMap({
           subdomains: "bc",
           maxZoom: 18,
           minZoom: 2,
-          noWrap: true,
+          noWrap: false,
           attribution: "&copy; OpenStreetMap / CARTO",
         },
       ).addTo(map);
@@ -209,7 +209,7 @@ export default function VisitorWorldMap({
       tileLayerRef.current = L.tileLayer("https://tile.openstreetmap.de/{z}/{x}/{y}.png", {
         maxZoom: 18,
         minZoom: 2,
-        noWrap: true,
+        noWrap: false,
         attribution: "&copy; OpenStreetMap",
       }).addTo(map);
     }
@@ -242,10 +242,10 @@ export default function VisitorWorldMap({
         minZoom: 2,
         maxZoom: 12,
         zoomControl: false,
-        worldCopyJump: false,
+        worldCopyJump: true,
         maxBounds: [
-          [-82, -180],
-          [85, 180],
+          [-82, -Infinity],
+          [85, Infinity],
         ],
         maxBoundsViscosity: 0.9,
       });
@@ -474,7 +474,12 @@ export default function VisitorWorldMap({
               : "relative isolate h-[52svh] min-h-[300px] lg:h-full lg:min-h-0 lg:flex-1"
           }
         >
-          <div ref={containerRef} className="h-full w-full bg-[#f3f2ee]" />
+          <div
+            ref={containerRef}
+            className={`h-full w-full transition-colors duration-300 ${
+              mapTheme === "dark" ? "bg-[#1a1d21]" : "bg-[#d4dadc]"
+            }`}
+          />
 
           {/* 左上缩放按钮：与「拍摄足迹」保持完全一致的 HeroUI 圆形控件与上下限置灰 */}
           <div className="absolute left-3 top-3 z-[600] flex flex-col gap-1">

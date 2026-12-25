@@ -14,6 +14,7 @@ import PhotoLightbox from "@/components/PhotoLightbox";
 import ProgressivePhoto from "@/components/ProgressivePhoto";
 import { StageFade } from "@/components/MotionPrimitives";
 import { ApertureIrisBlueprint } from "@/components/OpticalBlueprints";
+import { LensBlueprint } from "@/components/LensBlueprints";
 import type { Metadata } from "next";
 
 import { SITE_URL as BASE } from "@/lib/site";
@@ -193,15 +194,30 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
     .filter(Boolean)
     .join("\n");
 
-  const shootDate = photo.shoot_time
-    ? new Date(photo.shoot_time).toLocaleDateString("en-US", {
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      })
-    : "";
+  const shootDate = (() => {
+    if (!photo.shoot_time) return "";
+    const d = new Date(photo.shoot_time);
+    if (Number.isNaN(d.getTime())) return "";
+    const datePart = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
+    const timePart = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    return `${datePart} · ${timePart}`;
+  })();
+
+  const hasDedicatedLens = Boolean(
+    photo.lens_model && !/^(unknown|none|-|--|\s*)$/i.test(photo.lens_model.trim()),
+  );
+  const exifWatermark = (sizeClass: string) =>
+    hasDedicatedLens ? (
+      <LensBlueprint
+        brand={photo.lens_make || ""}
+        model={photo.lens_model}
+        focal={photo.focal_length || ""}
+        aperture={photo.aperture || ""}
+        className={`pointer-events-none absolute text-primary/[0.085] ${sizeClass}`}
+      />
+    ) : (
+      <ApertureIrisBlueprint className="pointer-events-none absolute -bottom-12 -right-12 h-36 w-36 text-primary/[0.06]" />
+    );
 
   const photoUrl = resolvePhotoUrl(photo, false);
   const photoThumbUrl = resolvePhotoUrl(photo, true);
@@ -278,7 +294,7 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
       )}
 
       <section className="relative overflow-hidden flex flex-col gap-3 rounded-xl border border-border-subtle bg-[#f8f7f3]/80 p-3.5">
-        <ApertureIrisBlueprint className="pointer-events-none absolute -bottom-12 -right-12 h-36 w-36 text-primary/[0.055]" />
+        {exifWatermark("-bottom-7 -right-3 h-40 w-auto")}
         <header className="relative z-10 flex items-center justify-between gap-2 border-b border-border-subtle/80 pb-2.5">
           <div className="flex min-w-0 items-center gap-2">
             <span className="material-symbols-outlined text-on-surface-variant" style={{ fontSize: 15 }}>
@@ -345,7 +361,7 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
       )}
 
       <section className="relative overflow-hidden flex flex-col gap-3 rounded-xl border border-border-subtle bg-[#f8f7f3]/80 p-4 md:p-5">
-        <ApertureIrisBlueprint className="pointer-events-none absolute -bottom-14 -right-10 h-44 w-44 text-primary/[0.05]" />
+        {exifWatermark("-bottom-8 right-1 h-44 w-auto")}
         <header className="relative z-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-border-subtle/80 pb-3">
           <div className="flex min-w-0 items-center gap-2">
             <span className="material-symbols-outlined text-on-surface-variant" style={{ fontSize: 15 }}>
@@ -453,7 +469,7 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
           camera={photo.camera_model}
         />
 
-        <CommentSection photoId={photo.id} title={`Comments (${photo.title || "Untitled"})`} />
+        <CommentSection photoId={photo.id} title="评论" />
       </main>
       <Footer />
     </div>
