@@ -162,18 +162,73 @@ export const TILE_LAYERS: TileLayerDef[] = [
 export const FALLBACK_LAYER_NAME = "Hybrid";
 
 /**
- * 把站点配置的图层名解析成 TILE_LAYERS 下标；名字对不上（改名、删层、脏数据）
- * 回退到 Hybrid，连 Hybrid 都没有才退到 0 —— 地图不能因为一条配置写错就白屏。
- *
- * 存名字而不是下标：下标会随数组增删静默错位，指到别的图层上还不报错。
- * 注意访客侧的 localStorage(SKIN_KEY) 存的**是数字下标**，这个不一致是故意的 ——
- * 那套本身自洽且已经躺在用户机器上，迁移只会留下新旧值混存的脏状态。
+ * 返回运行时有效的完整图层列表：9 个内置图层 +（若后台配置了合法的自定义 XYZ 地址）追加自定义图层。
+ * 追加在末尾以保证既有访客 localStorage 中保存的图层下标不发生错位。
  */
-export function resolveLayerIndex(name: string): number {
-  const byName = TILE_LAYERS.findIndex((l) => l.name === name);
+export function getEffectiveTileLayers(config?: Partial<MapConfig> | null): TileLayerDef[] {
+  const customUrl = (config?.custom_tile_url || "").trim();
+  if (!/^https?:\/\//i.test(customUrl)) {
+    return TILE_LAYERS;
+  }
+  const customName = (config?.custom_tile_name || "").trim() || "Custom";
+  const customDatum: Datum = config?.custom_tile_datum === "gcj02" ? "gcj02" : "wgs84";
+  const customAttr = (config?.custom_tile_attribution || "").trim() || "&copy; Custom Tile Layer";
+  const customLayer: TileLayerDef = {
+    name: customName,
+    url: customUrl,
+    datum: customDatum,
+    options: {
+      attribution: customAttr,
+      maxZoom: 19,
+    },
+    thumb: { bg: "#F4EFE6", road: "#FFFFFF", park: "#CBD9C7", water: "#A9C8D9", accent: "#D3542E" },
+  };
+  return [...TILE_LAYERS, customLayer];
+}
+
+/**
+ * 把站点配置的图层名解析成有效图层数组下标；名字对不上时回退到 Hybrid。
+ */
+export function resolveLayerIndex(name: string, config?: Partial<MapConfig> | null): number {
+  const layers = getEffectiveTileLayers(config);
+  const byName = layers.findIndex((l) => l.name === name);
   if (byName >= 0) return byName;
-  const fallback = TILE_LAYERS.findIndex((l) => l.name === FALLBACK_LAYER_NAME);
+  const fallback = layers.findIndex((l) => l.name === FALLBACK_LAYER_NAME);
   return fallback >= 0 ? fallback : 0;
+}
+
+/**
+ * 为后台「默认底图实时预览」生成 2×2 真实瓦片 URL（北京中心 z=12 区域）
+ */
+export function buildPreviewTileUrls(def: TileLayerDef, config: MapConfig = DEFAULT_MAP_CONFIG): string[] {
+  const apiKey = (config.carto_api_key || "").trim();
+  const osmHost = osmHostOf(config.osm_tile_source);
+  let tpl = def.url;
+  if (def.hostFromConfig) {
+    tpl = `https://${osmHost}/{z}/{x}/{y}.png`;
+  } else if (def.needsKey && apiKey) {
+    tpl = `${tpl}?key=${encodeURIComponent(apiKey)}`;
+  }
+
+  const sub = typeof def.options.subdomains === "string" && def.options.subdomains.length > 0
+    ? def.options.subdomains[0]
+    : "b";
+  const coords = [
+    { x: 3367, y: 1551, z: 12 },
+    { x: 3368, y: 1551, z: 12 },
+    { x: 3367, y: 1552, z: 12 },
+    { x: 3368, y: 1552, z: 12 },
+  ];
+  return coords.map(({ x, y, z }) => {
+    const q = tileToQuadkey(x, y, z);
+    return tpl
+      .replace(/\{s\}/g, sub)
+      .replace(/\{r\}/g, "")
+      .replace(/\{q\}/g, q)
+      .replace(/\{z\}/g, String(z))
+      .replace(/\{x\}/g, String(x))
+      .replace(/\{y\}/g, String(y));
+  });
 }
 
 /** 生成迷你地图缩略图 SVG（模仿 anitabi 的方案缩略图风格）。后台「默认底图」选择器共用。 */
@@ -348,10 +403,11 @@ export function attachLayerSwitcher(
       所以基准只能由这里报出来，外面自己算初始下标算不准 */
   onDatumChange?: (datum: Datum) => void
 ) {
-  const datumOf = (i: number): Datum => TILE_LAYERS[i]?.datum ?? "wgs84";
-  const apiKey = config.carto_api_key.trim();
+  const activeDefs = getEffectiveTileLayers(config);
+  const datumOf = (i: number): Datum => activeDefs[i]?.datum ?? "wgs84";
+  const apiKey = (config.carto_api_key || "").trim();
   const osmHost = osmHostOf(config.osm_tile_source);
-  const groups = TILE_LAYERS.map((def) => {
+  const groups = activeDefs.map((def) => {
     let url = def.url;
     let options = def.options;
     if (def.hostFromConfig) {
@@ -377,7 +433,7 @@ export function attachLayerSwitcher(
 
   // 访客自己动过选择器就以他的存储为准，站点默认只管首次访问者 —— 这里 localStorage
   // 压过 initialIndex 是设计。后台「默认底图」面板里也把这句话写给了管理员。
-  let active = initialIndex;
+  let active = initialIndex >= 0 && initialIndex < groups.length ? initialIndex : 0;
   try {
     const saved = localStorage.getItem(SKIN_KEY);
     if (saved !== null) {
@@ -400,8 +456,8 @@ export function attachLayerSwitcher(
 
   const currentBtn = document.createElement("button");
   currentBtn.className = "current-scheme-btn";
-  currentBtn.style.setProperty("--thumb", `url("${schemeThumb(TILE_LAYERS[active].thumb)}")`);
-  currentBtn.textContent = TILE_LAYERS[active].name;
+  currentBtn.style.setProperty("--thumb", `url("${schemeThumb(activeDefs[active].thumb)}")`);
+  currentBtn.textContent = activeDefs[active].name;
 
   const keyNote = document.createElement("div");
   keyNote.className = "scheme-key-note";
@@ -409,7 +465,7 @@ export function attachLayerSwitcher(
 
   /** 当前方案要不要提示缺 key。文案是常量，不含 key 值本身。 */
   const applyKeyHint = (index: number) => {
-    const missing = !!TILE_LAYERS[index].needsKey && !apiKey;
+    const missing = !!activeDefs[index].needsKey && !apiKey;
     currentBtn.dataset.nokey = String(missing);
     keyNote.dataset.hide = String(!missing);
   };
@@ -420,7 +476,7 @@ export function attachLayerSwitcher(
   shadow.dataset.hide = "true";
   const list = document.createElement("div");
   list.className = "scheme-btn-list";
-  TILE_LAYERS.forEach((def, i) => {
+  activeDefs.forEach((def, i) => {
     const btn = document.createElement("button");
     btn.className = "scheme-btn";
     btn.dataset.scheme = String(i);

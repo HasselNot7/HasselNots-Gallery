@@ -347,6 +347,9 @@ export interface SiteSettings {
   social_github: string;
   social_instagram: string;
   social_email: string;
+  show_visitor_map: string;
+  visitor_map_default_theme: string;
+  gps_privacy_mode: string;
 }
 
 /**
@@ -403,6 +406,9 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   social_github: "",
   social_instagram: "",
   social_email: "",
+  show_visitor_map: "true",
+  visitor_map_default_theme: "light",
+  gps_privacy_mode: "exact",
 };
 
 /** 装饰性动效开关：只有显式 "false" 才算关，字段缺失/空串/旧数据一律退化为开 */

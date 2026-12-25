@@ -140,14 +140,16 @@ const VISITOR_MAP_STYLE = `
  */
 export default function VisitorWorldMap({
   mode = "full",
+  defaultTheme = "light",
 }: {
   mode?: "full" | "embedded";
+  defaultTheme?: "light" | "dark";
 }) {
   const uid = useId();
   const [days, setDays] = useState<number>(0);
   const [data, setData] = useState<VisitorMapResponse | null>(null);
   const [loading, setLoading] = useState(true);
-  const [mapTheme, setMapTheme] = useState<"light" | "dark">("light");
+  const [mapTheme, setMapTheme] = useState<"light" | "dark">(defaultTheme);
   const [rankTab, setRankTab] = useState<"cities" | "countries">("cities");
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [zoomInfo, setZoomInfo] = useState({ z: 2, min: 2, max: 12 });
@@ -158,6 +160,7 @@ export default function VisitorWorldMap({
   const tileLayerRef = useRef<TileLayer | null>(null);
   const markersRef = useRef<Map<string, LeafletMarker>>(new Map());
   const cartoKeyRef = useRef<string>("");
+  const defaultThemeRef = useRef<"light" | "dark">(defaultTheme);
 
   const selectDays = (nextDays: number) => {
     if (nextDays === days) return;
@@ -254,7 +257,10 @@ export default function VisitorWorldMap({
       syncZoom();
       map.on("zoomend", syncZoom);
       mapRef.current = map;
-      applyTileLayer("light");
+      const initialTheme: "light" | "dark" =
+        cfg.visitor_map_default_theme === "dark" ? "dark" : defaultThemeRef.current;
+      setMapTheme(initialTheme);
+      applyTileLayer(initialTheme);
     })();
 
     return () => {

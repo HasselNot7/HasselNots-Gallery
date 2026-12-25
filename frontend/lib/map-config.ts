@@ -4,6 +4,15 @@ export interface MapConfig {
   osm_tile_source: string;
   /** 图层名（不是下标），解析不到时前端回退到 DEFAULT_MAP_LAYER_NAME */
   default_map_layer: string;
+  /** 可选自定义 XYZ 瓦片图层（Mapbox / MapTiler / 天地图等） */
+  custom_tile_name: string;
+  custom_tile_url: string;
+  custom_tile_datum: "wgs84" | "gcj02" | string;
+  custom_tile_attribution: string;
+  /** 访客地图与坐标隐私 */
+  show_visitor_map: string;
+  visitor_map_default_theme: "light" | "dark" | string;
+  gps_privacy_mode: "exact" | "fuzzy" | "hide_coords" | string;
 }
 
 /**
@@ -14,25 +23,37 @@ export const DEFAULT_MAP_CONFIG: MapConfig = {
   carto_api_key: "",
   osm_tile_source: "de",
   default_map_layer: "Hybrid",
+  custom_tile_name: "",
+  custom_tile_url: "",
+  custom_tile_datum: "wgs84",
+  custom_tile_attribution: "",
+  show_visitor_map: "true",
+  visitor_map_default_theme: "light",
+  gps_privacy_mode: "exact",
 };
 
 let cached: MapConfig | null = null;
 let inflight: Promise<MapConfig> | null = null;
 
+/** 后台修改完地图配置后清缓存，保证预览与随后打开的选点器立即拿到最新配置 */
+export function invalidateMapConfigCache() {
+  cached = null;
+  inflight = null;
+}
+
 /**
- * 浏览器运行时需要的地图配置（目前只有 CARTO 底图 key）。
- *
- * 模块级缓存 + 单飞：页面上可能同时建两张地图（足迹页、照片详情页、选点器），
- * 只应该发一次请求。失败时清掉 in-flight 让下一张地图有机会重试，
- * 服务端本身带 Cache-Control: public, max-age=60，重复请求很便宜。
+ * 浏览器运行时需要的地图配置。
+ * 模块级缓存 + 单飞：页面上可能同时建两张地图（足迹页、照片详情页、选点器），只发一次请求。
  */
-export function fetchMapConfig(): Promise<MapConfig> {
+export function fetchMapConfig(force = false): Promise<MapConfig> {
+  if (force) invalidateMapConfigCache();
   if (cached) return Promise.resolve(cached);
   if (!inflight) {
     inflight = fetch("/api/map-config")
       .then(async (res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return (await res.json()) as MapConfig;
+        const raw = (await res.json()) as Partial<MapConfig>;
+        return { ...DEFAULT_MAP_CONFIG, ...raw };
       })
       .then((cfg) => {
         cached = cfg;

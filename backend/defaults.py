@@ -65,4 +65,13 @@ DEFAULTS = {
     # 值存图层名而不是数组下标：下标会随 TILE_LAYERS 增删静默错位。
     "osm_tile_source": "de",
     "default_map_layer": "Hybrid",
+    # 自定义 XYZ 瓦片图层（开源用户可自由接入 Mapbox / MapTiler / 天地图等）
+    "custom_tile_name": "",
+    "custom_tile_url": "",
+    "custom_tile_datum": "wgs84",
+    "custom_tile_attribution": "",
+    # 访客地图与坐标隐私配置
+    "show_visitor_map": "true",
+    "visitor_map_default_theme": "light",
+    "gps_privacy_mode": "exact",
 }

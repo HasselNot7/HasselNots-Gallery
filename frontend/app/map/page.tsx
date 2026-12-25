@@ -47,6 +47,9 @@ export default async function MapPage({
   // 会随年份筛选变化的数字（地点数、照片数、底部计数）一律由 MapExplorer 派生，
   // 服务端不再计算，否则筛选后头部与列表会各说各话。
   const showHud = hudDecorationsEnabled(settings);
+  const showVisitorMap = settings?.show_visitor_map !== "false";
+  const visitorDefaultTheme: "light" | "dark" =
+    settings?.visitor_map_default_theme === "dark" ? "dark" : "light";
 
   // 装饰节点留在服务端拼装，由 MapExplorer 放回它原来的 DOM 位置
   const mapDecorations = (
@@ -161,7 +164,9 @@ export default async function MapPage({
             mapDecorations={mapDecorations}
             asideDecor={asideDecor}
             showHud={showHud}
-            initialView={initialView}
+            initialView={showVisitorMap ? initialView : "photos"}
+            showVisitorMap={showVisitorMap}
+            visitorDefaultTheme={visitorDefaultTheme}
           />
         </main>
       </div>

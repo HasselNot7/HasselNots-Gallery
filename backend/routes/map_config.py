@@ -27,6 +27,13 @@ def get_map_config(db: Session = Depends(get_db)):
             "carto_api_key": get_setting(db, "carto_api_key"),
             "osm_tile_source": get_setting(db, "osm_tile_source") or DEFAULTS["osm_tile_source"],
             "default_map_layer": get_setting(db, "default_map_layer") or DEFAULTS["default_map_layer"],
+            "custom_tile_name": get_setting(db, "custom_tile_name"),
+            "custom_tile_url": get_setting(db, "custom_tile_url"),
+            "custom_tile_datum": get_setting(db, "custom_tile_datum") or DEFAULTS["custom_tile_datum"],
+            "custom_tile_attribution": get_setting(db, "custom_tile_attribution"),
+            "show_visitor_map": get_setting(db, "show_visitor_map") or DEFAULTS["show_visitor_map"],
+            "visitor_map_default_theme": get_setting(db, "visitor_map_default_theme") or DEFAULTS["visitor_map_default_theme"],
+            "gps_privacy_mode": get_setting(db, "gps_privacy_mode") or DEFAULTS["gps_privacy_mode"],
         },
         headers={"Cache-Control": "public, max-age=60"},
     )

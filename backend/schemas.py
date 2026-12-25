@@ -280,6 +280,9 @@ class SettingsOut(BaseModel):
     social_github: str = Field(default=DEFAULTS["social_github"])
     social_instagram: str = Field(default=DEFAULTS["social_instagram"])
     social_email: str = Field(default=DEFAULTS["social_email"])
+    show_visitor_map: str = Field(default=DEFAULTS["show_visitor_map"])
+    visitor_map_default_theme: str = Field(default=DEFAULTS["visitor_map_default_theme"])
+    gps_privacy_mode: str = Field(default=DEFAULTS["gps_privacy_mode"])
 
 
 class SettingsUpdate(BaseModel):
@@ -337,3 +340,10 @@ class SettingsUpdate(BaseModel):
     carto_api_key: Optional[str] = None
     osm_tile_source: Optional[str] = None
     default_map_layer: Optional[str] = None
+    custom_tile_name: Optional[str] = None
+    custom_tile_url: Optional[str] = None
+    custom_tile_datum: Optional[str] = None
+    custom_tile_attribution: Optional[str] = None
+    show_visitor_map: Optional[str] = None
+    visitor_map_default_theme: Optional[str] = None
+    gps_privacy_mode: Optional[str] = None

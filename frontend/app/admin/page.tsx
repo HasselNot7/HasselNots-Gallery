@@ -59,7 +59,8 @@ import {
 } from "@/lib/api";
 import { DEFAULT_SETTINGS, type Article, type SiteSettings } from "@/lib/api-server";
 import { FALLBACK_LAYER_NAME, schemeThumb, TILE_LAYERS } from "@/lib/mapLayers";
-import { DEFAULT_MAP_CONFIG, type MapConfig } from "@/lib/map-config";
+import { DEFAULT_MAP_CONFIG, invalidateMapConfigCache, type MapConfig } from "@/lib/map-config";
+import MapSettingsPanel from "@/components/admin/MapSettingsPanel";
 import Navbar from "@/components/Navbar";
 import GearPanel from "@/components/admin/GearPanel";
 import OverviewPanel, { type PhotoQuickFilter } from "@/components/admin/OverviewPanel";
@@ -969,6 +970,7 @@ export default function AdminPage() {
         body: JSON.stringify(patch),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      invalidateMapConfigCache();
       setMapCfg((prev) => ({ ...(prev ?? DEFAULT_MAP_CONFIG), ...patch }));
       toast.success("已保存：新访客立即生效，已缓存过的浏览器最长 60 秒");
     } catch {
@@ -1015,6 +1017,8 @@ export default function AdminPage() {
         body: JSON.stringify({ carto_api_key: value }),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      invalidateMapConfigCache();
+      setMapCfg((prev) => ({ ...(prev ?? DEFAULT_MAP_CONFIG), carto_api_key: value }));
       toast.success(value ? "底图密钥已保存" : "底图密钥已清除");
       setCartoDirty(false);
       setCartoVerify(null);
@@ -3081,210 +3085,40 @@ export default function AdminPage() {
           )}
 
           {/* 地图 */}
-          {activeTab === "map" && (
-          <div>
-            <h2 className="text-headline-lg text-primary mb-6">地图</h2>
-
-            {/* ① 默认底图 */}
-            <section className="mb-10">
-              <MapSectionHeading title="默认底图" />
-              <Card className="p-5 gap-4">
-                {!mapCfg ? (
-                  <div className="flex flex-wrap gap-2">
-                    {Array.from({ length: TILE_LAYERS.length }).map((_, i) => (
-                      <Skeleton key={i} className="h-[116px] w-[92px] rounded-lg" />
-                    ))}
-                  </div>
-                ) : (
-                  <>
-                    <p className="text-metadata-sm text-on-surface-variant">
-                      当前：
-                      <span className="font-medium text-primary">
-                        {layerKnown ? savedLayer : `${savedLayer || "（空）"}`}
-                      </span>
-                      {savedLayer && !layerKnown && (
-                        <span className="text-[var(--danger)]">
-                          {" "}· 这个名字在图层表里找不到，前端按 {FALLBACK_LAYER_NAME} 兜底
-                        </span>
-                      )}
-                    </p>
-                    <RadioGroup
-                      aria-label="默认底图"
-                      className="flex-row flex-wrap gap-2 **:data-[slot=radio]:mt-0"
-                      isDisabled={mapCfgSaving}
-                      value={savedLayer}
-                      onChange={(v) => v !== savedLayer && saveMapSetting({ default_map_layer: String(v) })}
-                    >
-                      {TILE_LAYERS.map((def) => (
-                        <Radio key={def.name} value={def.name}>
-                          <Radio.Content
-                            className="group relative flex w-[92px] flex-col items-center gap-1 rounded-lg border border-border-subtle p-1.5 pb-2 opacity-75 saturate-50 transition-all data-[hovered=true]:border-primary/50 data-[hovered=true]:opacity-100 data-[hovered=true]:saturate-100 data-[selected=true]:border-primary data-[selected=true]:opacity-100 data-[selected=true]:saturate-100 data-[selected=true]:ring-2 data-[selected=true]:ring-primary/70 data-[selected=true]:ring-offset-1 data-[selected=true]:ring-offset-surface data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-2 data-[focus-visible=true]:outline-primary data-[disabled=true]:opacity-60"
-                          >
-                            <img
-                              src={schemeThumb(def.thumb)}
-                              alt=""
-                              className="aspect-square w-full rounded"
-                            />
-                            <span className="w-full truncate text-center text-[11px] leading-tight text-outline group-data-[selected=true]:text-primary group-data-[selected=true]:font-medium">
-                              {def.name}
-                            </span>
-                            <span
-                              aria-hidden
-                              className="absolute -right-1.5 -top-1.5 hidden h-[18px] w-[18px] items-center justify-center rounded-full bg-primary text-[var(--color-on-primary)] shadow-sm group-data-[selected=true]:flex"
-                            >
-                              <span className="material-symbols-outlined" style={{ fontSize: 12 }}>
-                                check
-                              </span>
-                            </span>
-                          </Radio.Content>
-                        </Radio>
-                      ))}
-                    </RadioGroup>
-                  </>
-                )}
-              </Card>
-            </section>
-
-            {/* ② 底图密钥：客户端密钥，值必然下发到浏览器 */}
-            <section className="mb-10">
-              <MapSectionHeading title="底图密钥" />
-              <Card className="p-5">
-                <div className="flex max-w-xl flex-col gap-4">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-body-md text-on-surface font-medium">CARTO 底图 API Key</span>
-                    <Chip size="sm" color={cartoCred?.configured ? "success" : "warning"} variant="soft">
-                      <Chip.Label>
-                        {cartoCred?.configured ? "已配置" : "未配置"}
-                      </Chip.Label>
-                    </Chip>
-                  </div>
-
-                  <LabeledInput
-                    label="Key"
-                    value={cartoKey}
-                    onChange={(v) => {
-                      setCartoKey(v);
-                      setCartoDirty(true);
-                      setCartoVerify(null);
-                    }}
-                    placeholder={
-                      cartoCred?.configured
-                        ? "不回显当前值；输入即替换，留空即清除"
-                        : "尚未配置，底图当前带水印"
-                    }
-                  />
-
-                  <div className="flex flex-wrap items-center gap-x-3 text-metadata-sm text-outline">
-                    <HeroLink
-                      className="text-primary"
-                      href="https://carto.com/basemaps/apikey/"
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      申请 key
-                      <HeroLink.Icon />
-                    </HeroLink>
-                    <HeroLink
-                      className="text-primary"
-                      href="https://dashboard.basemaps.carto.com"
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      管理 key
-                      <HeroLink.Icon />
-                    </HeroLink>
-                  </div>
-
-                  {cartoVerify && (
-                    <div
-                      className={`flex items-start gap-2 rounded-lg border p-3 text-metadata-sm ${
-                        cartoVerify.ok
-                          ? "border-[var(--accent)]/40 bg-accent-soft/30"
-                          : "border-[var(--danger)]/40 bg-danger-soft/30"
-                      }`}
-                    >
-                      <span
-                        className={`material-symbols-outlined ${cartoVerify.ok ? "text-[var(--accent)]" : "text-[var(--danger)]"}`}
-                        style={{ fontSize: 18 }}
-                      >
-                        {cartoVerify.ok ? "check_circle" : "error"}
-                      </span>
-                      <span className={cartoVerify.ok ? "text-primary" : "text-[var(--danger)]"}>
-                        {cartoVerify.detail}
-                      </span>
-                    </div>
-                  )}
-
-                  <div className="flex flex-wrap gap-2">
-                    <Button
-                      size="sm"
-                      isDisabled={!cartoDirty}
-                      isPending={cartoSaving}
-                      onPress={saveCartoKey}
-                    >
-                      保存
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="tertiary"
-                      isPending={cartoVerifying}
-                      onPress={verifyCartoKey}
-                    >
-                      验证
-                    </Button>
-                  </div>
-                </div>
-              </Card>
-            </section>
-
-            {/* ③ OSM 瓦片源 */}
-            <section>
-              <MapSectionHeading title="OSM 瓦片源" />
-              <Card className="p-4">
-                <div className="flex max-w-xl flex-col gap-2">
-                  {!mapCfg ? (
-                    [0, 1].map((i) => <Skeleton key={i} className="h-14 w-full rounded-lg" />)
-                  ) : (
-                    <RadioGroup
-                      aria-label="OSM 瓦片源"
-                      className="gap-2 **:data-[slot=radio]:mt-0"
-                      isDisabled={mapCfgSaving}
-                      value={mapCfg.osm_tile_source}
-                      onChange={(v) => v !== mapCfg.osm_tile_source && saveMapSetting({ osm_tile_source: String(v) })}
-                    >
-                      {OSM_SOURCE_OPTIONS.map((o) => (
-                        <Radio key={o.value} value={o.value}>
-                          <Radio.Content className="group flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-border-subtle px-3 py-2.5 text-left transition-colors data-[hovered=true]:border-primary/50 data-[selected=true]:border-primary data-[selected=true]:bg-primary/5 data-[selected=true]:ring-1 data-[selected=true]:ring-primary/60 data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-2 data-[focus-visible=true]:outline-primary data-[disabled=true]:opacity-60">
-                            <Radio.Control>
-                              <Radio.Indicator />
-                            </Radio.Control>
-                            <span className="text-body-md text-on-surface font-medium">
-                              {o.label}
-                            </span>
-                            <code className="font-mono text-metadata-sm text-outline">
-                              {o.host}
-                            </code>
-                            {o.warn && (
-                              <Chip size="sm" color="warning" variant="soft">
-                                <Chip.Label>{o.warn}</Chip.Label>
-                              </Chip>
-                            )}
-                            <Chip size="sm" variant="soft" className="hidden group-data-[selected=true]:inline-flex">
-                              <Chip.Label>使用中</Chip.Label>
-                            </Chip>
-                            <span className="w-full text-metadata-sm text-outline sm:w-auto">
-                              {o.note}
-                            </span>
-                          </Radio.Content>
-                        </Radio>
-                      ))}
-                    </RadioGroup>
-                  )}
-                </div>
-              </Card>
-            </section>
-          </div>
-          )}
+          {activeTab === "map" && (() => {
+            const geotaggedPhotos = photos.filter((p) => p.latitude != null && p.longitude != null);
+            const locationSet = new Set(
+              geotaggedPhotos.map((p) => (p.location_name || "").trim()).filter(Boolean),
+            );
+            return (
+              <MapSettingsPanel
+                mapCfg={mapCfg}
+                mapCfgSaving={mapCfgSaving}
+                saveMapSetting={saveMapSetting}
+                cartoConfigured={Boolean(cartoCred?.configured)}
+                cartoKey={cartoKey}
+                setCartoKey={setCartoKey}
+                cartoDirty={cartoDirty}
+                setCartoDirty={setCartoDirty}
+                cartoSaving={cartoSaving}
+                cartoVerifying={cartoVerifying}
+                cartoVerify={cartoVerify}
+                setCartoVerify={setCartoVerify}
+                saveCartoKey={saveCartoKey}
+                verifyCartoKey={verifyCartoKey}
+                geoSummary={{
+                  totalPhotos: photos.length,
+                  geotaggedPhotos: geotaggedPhotos.length,
+                  unlocatedPhotos: Math.max(0, photos.length - geotaggedPhotos.length),
+                  locationCount: locationSet.size,
+                }}
+                onJumpUnlocated={() => {
+                  setGpsFilter("without");
+                  setActiveTab("photos");
+                }}
+              />
+            );
+          })()}
 
           {/* Users */}
           {activeTab === "users" && (

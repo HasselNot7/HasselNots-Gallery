@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { fetchPhoto, fetchPhotoContext, Photo, PhotoContext, resolvePhotoUrl } from "@/lib/api-server";
+import { fetchPhoto, fetchPhotoContext, fetchSettings, Photo, PhotoContext, resolvePhotoUrl } from "@/lib/api-server";
 import { Card, Separator } from "@heroui/react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -14,7 +14,6 @@ import PhotoLightbox from "@/components/PhotoLightbox";
 import ProgressivePhoto from "@/components/ProgressivePhoto";
 import { StageFade } from "@/components/MotionPrimitives";
 import { LensBlueprint } from "@/components/LensBlueprints";
-import { CameraBlueprint } from "@/components/CameraBlueprints";
 import type { Metadata } from "next";
 
 import { SITE_URL as BASE } from "@/lib/site";
@@ -130,11 +129,17 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
   const numericId = parseInt(id);
   let photo: Photo | null = null;
   let context: PhotoContext = { prev: null, next: null, album: null };
+  let gpsPrivacyMode = "exact";
 
   try {
-    const [p, ctx] = await Promise.all([fetchPhoto(numericId), fetchPhotoContext(numericId)]);
+    const [p, ctx, settings] = await Promise.all([
+      fetchPhoto(numericId),
+      fetchPhotoContext(numericId),
+      fetchSettings().catch(() => null),
+    ]);
     photo = p;
     context = ctx;
+    gpsPrivacyMode = settings?.gps_privacy_mode || "exact";
   } catch {
     // photo not found or backend unavailable
   }
@@ -180,9 +185,24 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
     tile("straighten", "FOCAL", photo.focal_length),
   ].filter((f) => f !== null);
   const megapixels = ((photo.image_width * photo.image_height) / 1e6).toFixed(1);
+  const fuzzyCoord = (v: number) => Math.round(v * 100) / 100;
+  const displayLat =
+    photo.latitude == null || gpsPrivacyMode === "hide_coords"
+      ? null
+      : gpsPrivacyMode === "fuzzy"
+        ? fuzzyCoord(photo.latitude)
+        : photo.latitude;
+  const displayLng =
+    photo.longitude == null || gpsPrivacyMode === "hide_coords"
+      ? null
+      : gpsPrivacyMode === "fuzzy"
+        ? fuzzyCoord(photo.longitude)
+        : photo.longitude;
   const coordText =
-    photo.latitude != null && photo.longitude != null
-      ? `${photo.latitude.toFixed(4)}, ${photo.longitude.toFixed(4)}`
+    displayLat != null && displayLng != null
+      ? gpsPrivacyMode === "fuzzy"
+        ? `~${displayLat.toFixed(2)}, ${displayLng.toFixed(2)}`
+        : `${displayLat.toFixed(4)}, ${displayLng.toFixed(4)}`
       : "";
   const exifText = [
     `${photo.title || photo.filename}`,
@@ -206,49 +226,26 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
   const hasDedicatedLens = Boolean(
     photo.lens_model && !/^(unknown|none|-|--|\s*)$/i.test(photo.lens_model.trim()),
   );
-  const hasCameraModel = Boolean(photo.camera_model && photo.camera_model.trim());
-  const hasGearPlate = hasCameraModel || hasDedicatedLens;
+  const hasGearPlate = hasDedicatedLens;
 
-  /** 独立无遮挡的实拍机身 / 镜头 CAD 工程蓝图展示栏（不垫在参数按钮后面，确保线条完整清晰） */
+  /** 独立无遮挡的实拍镜头 CAD 工程蓝图展示栏（不垫在参数按钮后面，确保线条完整清晰） */
   const renderGearPlate = (variant: "compact" | "wide") => {
-    if (!hasGearPlate) return null;
-    const both = hasCameraModel && hasDedicatedLens;
-    const cellHeight = variant === "wide" ? "h-[118px]" : "h-[98px]";
+    if (!hasDedicatedLens) return null;
+    const cellHeight = variant === "wide" ? "h-[126px]" : "h-[108px]";
     return (
-      <div
-        className={`grid gap-2.5 ${
-          both ? "grid-cols-2" : "grid-cols-1"
-        }`}
+      <Link
+        href={`/gallery?lens=${encodeURIComponent(photo.lens_model)}`}
+        title={`查看 ${photo.lens_model} 拍摄的作品`}
+        className={`group flex items-center justify-center rounded-xl border border-border-subtle/80 bg-surface/85 px-4 py-2.5 text-primary/68 transition-all duration-300 hover:border-primary/40 hover:text-primary ${cellHeight}`}
       >
-        {hasCameraModel && (
-          <Link
-            href={`/gallery?camera=${encodeURIComponent(photo.camera_model)}`}
-            title={`查看 ${photo.camera_model} 拍摄的作品`}
-            className={`group flex flex-col items-center justify-center rounded-xl border border-border-subtle/80 bg-surface/85 px-3 py-2 text-primary/65 transition-all duration-300 hover:border-primary/40 hover:text-primary ${cellHeight}`}
-          >
-            <CameraBlueprint
-              brand={photo.camera_make || ""}
-              model={photo.camera_model}
-              className="h-full w-full max-w-[140px] transition-transform duration-500 ease-out group-hover:scale-[1.04]"
-            />
-          </Link>
-        )}
-        {hasDedicatedLens && (
-          <Link
-            href={`/gallery?lens=${encodeURIComponent(photo.lens_model)}`}
-            title={`查看 ${photo.lens_model} 拍摄的作品`}
-            className={`group flex flex-col items-center justify-center rounded-xl border border-border-subtle/80 bg-surface/85 px-3 py-2 text-primary/65 transition-all duration-300 hover:border-primary/40 hover:text-primary ${cellHeight}`}
-          >
-            <LensBlueprint
-              brand={photo.lens_make || ""}
-              model={photo.lens_model}
-              focal={photo.focal_length || ""}
-              aperture={photo.aperture || ""}
-              className="h-full w-full max-w-[140px] transition-transform duration-500 ease-out group-hover:scale-[1.04]"
-            />
-          </Link>
-        )}
-      </div>
+        <LensBlueprint
+          brand={photo.lens_make || ""}
+          model={photo.lens_model}
+          focal={photo.focal_length || ""}
+          aperture={photo.aperture || ""}
+          className="h-full w-full max-w-[168px] transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+        />
+      </Link>
     );
   };
 
@@ -432,7 +429,7 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
           </div>
         </header>
 
-        <div className={hasGearPlate ? "grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_270px] lg:items-center" : "flex flex-col gap-3"}>
+        <div className={hasGearPlate ? "grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_184px] lg:items-center" : "flex flex-col gap-3"}>
           <div className="flex flex-col gap-2.5">
             {deviceFields.length > 0 && (
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -501,10 +498,10 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
 
         <PhotoLocationPanel
           photoId={photo.id}
-          latitude={photo.latitude}
-          longitude={photo.longitude}
-          originalLatitude={photo.original_latitude}
-          originalLongitude={photo.original_longitude}
+          latitude={displayLat}
+          longitude={displayLng}
+          originalLatitude={gpsPrivacyMode === "exact" ? photo.original_latitude : null}
+          originalLongitude={gpsPrivacyMode === "exact" ? photo.original_longitude : null}
           locationName={photo.location_name}
           title={photo.title}
           thumbnail={resolvePhotoUrl(photo, true)}

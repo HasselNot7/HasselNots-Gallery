@@ -67,6 +67,8 @@ export default function MapExplorer({
   asideDecor,
   showHud = true,
   initialView = "photos",
+  showVisitorMap = true,
+  visitorDefaultTheme = "light",
 }: {
   markers: MapMarker[];
   center: [number, number];
@@ -74,8 +76,12 @@ export default function MapExplorer({
   asideDecor?: ReactNode;
   showHud?: boolean;
   initialView?: "photos" | "visitors";
+  showVisitorMap?: boolean;
+  visitorDefaultTheme?: "light" | "dark";
 }) {
-  const [viewMode, setViewMode] = useState<"photos" | "visitors">(initialView);
+  const [viewMode, setViewMode] = useState<"photos" | "visitors">(
+    showVisitorMap ? initialView : "photos",
+  );
   const [active, setActive] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
 
@@ -250,44 +256,46 @@ export default function MapExplorer({
               {viewMode === "visitors" ? "全球访客" : "影像足迹"}
             </h1>
 
-            <div
-              role="tablist"
-              aria-label="地图视图切换"
-              className="inline-flex shrink-0 items-center rounded-full border border-border-subtle bg-surface/90 p-0.5"
-            >
-              {(
-                [
-                  { id: "photos", label: "拍摄足迹", icon: "photo_camera" },
-                  { id: "visitors", label: "全球访客", icon: "public" },
-                ] as const
-              ).map((item) => {
-                const isSelected = viewMode === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={isSelected}
-                    onClick={() => switchView(item.id)}
-                    className={`relative inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] sm:px-3 sm:text-xs transition-colors cursor-pointer ${
-                      isSelected ? "text-white" : "text-on-surface-variant hover:text-primary"
-                    }`}
-                  >
-                    {isSelected && (
-                      <motion.span
-                        layoutId="map-view-pill"
-                        transition={{ type: "spring", stiffness: 440, damping: 34 }}
-                        className="absolute inset-0 rounded-full bg-primary"
-                      />
-                    )}
-                    <span aria-hidden className="relative z-10 material-symbols-outlined text-[14px]">
-                      {item.icon}
-                    </span>
-                    <span className="relative z-10">{item.label}</span>
-                  </button>
-                );
-              })}
-            </div>
+            {showVisitorMap && (
+              <div
+                role="tablist"
+                aria-label="地图视图切换"
+                className="inline-flex shrink-0 items-center rounded-full border border-border-subtle bg-surface/90 p-0.5"
+              >
+                {(
+                  [
+                    { id: "photos", label: "拍摄足迹", icon: "photo_camera" },
+                    { id: "visitors", label: "全球访客", icon: "public" },
+                  ] as const
+                ).map((item) => {
+                  const isSelected = viewMode === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isSelected}
+                      onClick={() => switchView(item.id)}
+                      className={`relative inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] sm:px-3 sm:text-xs transition-colors cursor-pointer ${
+                        isSelected ? "text-white" : "text-on-surface-variant hover:text-primary"
+                      }`}
+                    >
+                      {isSelected && (
+                        <motion.span
+                          layoutId="map-view-pill"
+                          transition={{ type: "spring", stiffness: 440, damping: 34 }}
+                          className="absolute inset-0 rounded-full bg-primary"
+                        />
+                      )}
+                      <span aria-hidden className="relative z-10 material-symbols-outlined text-[14px]">
+                        {item.icon}
+                      </span>
+                      <span className="relative z-10">{item.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
             {viewMode === "photos" && (
               <div className="hidden flex-wrap items-center gap-x-5 gap-y-1 text-metadata-sm text-on-surface-variant lg:flex">
@@ -639,8 +647,8 @@ export default function MapExplorer({
         </div>
       </section>
 
-      {viewMode === "visitors" ? (
-        <VisitorWorldMap mode="full" />
+      {showVisitorMap && viewMode === "visitors" ? (
+        <VisitorWorldMap mode="full" defaultTheme={visitorDefaultTheme} />
       ) : (
         <>
       <div className="relative border-y border-primary/15 lg:flex lg:flex-1 lg:min-h-0 lg:flex-col">

@@ -280,7 +280,7 @@ export default function MapClient({
       attachLayerSwitcher(
         map,
         L,
-        resolveLayerIndex(mapConfig.default_map_layer),
+        resolveLayerIndex(mapConfig.default_map_layer, mapConfig),
         mapConfig,
         applyDatum
       );
