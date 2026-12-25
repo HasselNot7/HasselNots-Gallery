@@ -46,17 +46,16 @@ export default function WaterRippleBackground({ settings: s }: { settings: Rippl
       rippleStrength: sRef.current.strength,
       mouseIntensity: 0.3,
       clickIntensity: 2.0,
-      rippleRadius: 20,
+      rippleRadius: window.matchMedia("(max-width: 767px)").matches ? 14 : 20,
       autoDrops: true,
       autoDropInterval: 3000,
       autoDropIntensity: 1.0,
     };
 
-    // 移动端使用更轻量的 320 网格 + 30fps 上限，降低 ~60% CPU 模拟开销与发热
+    // 移动端使用等比正方形模拟网格 + 30fps 上限：波纹保持正圆且降低 ~60% CPU 开销与发热
     const isMobile = window.matchMedia("(max-width: 767px)").matches;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const BASE_GRID = isMobile ? 320 : 512;
-    const REF_ASPECT = 16 / 9;
+    const BASE_GRID = isMobile ? 260 : 512;
     // 最外圈软吸收层宽度（网格单元）：让传到屏幕边缘的波纹自然衰减，避免硬反射和边缘抖动
     const EDGE_SPONGE = isMobile ? 10 : 14;
     let gridW = BASE_GRID;
@@ -65,9 +64,16 @@ export default function WaterRippleBackground({ settings: s }: { settings: Rippl
     let lastFrameTs = 0;
 
     function computeGrid(w: number, h: number) {
-      let gw = Math.round((BASE_GRID * (w / Math.max(h, 1))) / REF_ASPECT);
-      gw = Math.max(64, Math.min(1024, gw));
-      return { gw, gh: BASE_GRID };
+      const aspect = w / Math.max(h, 1);
+      if (aspect >= 1) {
+        const gh = BASE_GRID;
+        const gw = Math.max(96, Math.min(768, Math.round(gh * aspect)));
+        return { gw, gh };
+      }
+      // 竖屏手机：按真实宽高比分配格数，保证每个网格单元为 1:1 正方形，彻底消除波纹横向压扁变形
+      const gw = Math.max(120, Math.min(240, Math.round(BASE_GRID * 0.62)));
+      const gh = Math.max(160, Math.min(480, Math.round(gw / Math.max(aspect, 0.35))));
+      return { gw, gh };
     }
 
     function hexToRgb(hex: string): [number, number, number] {
@@ -304,26 +310,30 @@ export default function WaterRippleBackground({ settings: s }: { settings: Rippl
           vec2 uvU = clamp(vUv + vec2(0.0, texelSize.y), 0.0, 1.0);
           vec2 uvD = clamp(vUv - vec2(0.0, texelSize.y), 0.0, 1.0);
 
-          float edgeFade = smoothstep(0.0, 0.03, min(min(vUv.x, 1.0 - vUv.x), min(vUv.y, 1.0 - vUv.y)));
-          vec2 distortion = vec2(
+          float edgeFade = smoothstep(0.0, 0.04, min(min(vUv.x, 1.0 - vUv.x), min(vUv.y, 1.0 - vUv.y)));
+          vec2 rawDist = vec2(
             texture2D(waterTexture, uvR).r - texture2D(waterTexture, uvL).r,
             texture2D(waterTexture, uvU).r - texture2D(waterTexture, uvD).r
           ) * rippleStrength * 3.5 * edgeFade;
+          vec2 distortion = clamp(rawDist, vec2(-0.08), vec2(0.08));
 
           vec2 tuv = vUv + distortion;
           tuv -= 0.5;
           float ratio = resolution.x / max(resolution.y, 1.0);
-          tuv.y *= 1.0 / ratio;
+          // 横屏沿用桌面比例；竖屏手机压缩 X 而不放大 Y，避免 1/ratio > 2 把下半屏墨色拉成死黑
+          vec2 shadeUv = ratio >= 1.0
+            ? vec2(tuv.x, tuv.y / ratio)
+            : vec2(tuv.x * ratio, tuv.y * 0.62);
 
-          vec3 layer1 = mix(colorA1, colorA2, S(-0.3, 0.2, (tuv * Rot(radians(-5.0))).x));
-          vec3 layer2 = mix(colorB1, colorB2, S(-0.3, 0.2, (tuv * Rot(radians(-5.0))).x));
-          float inkMask = S(uInkTop, -0.5, tuv.y);
+          vec3 layer1 = mix(colorA1, colorA2, S(-0.3, 0.2, (shadeUv * Rot(radians(-5.0))).x));
+          vec3 layer2 = mix(colorB1, colorB2, S(-0.3, 0.2, (shadeUv * Rot(radians(-5.0))).x));
+          float inkMask = S(uInkTop, -0.5, shadeUv.y);
           vec3 finalComp = mix(layer1, layer2, inkMask);
 
-          float noiseValue = noise(tuv * 20.0 + time * 0.1) * 0.025;
+          float noiseValue = noise(shadeUv * 20.0 + time * 0.1) * 0.025;
           finalComp += vec3(noiseValue);
 
-          float vignette = 1.0 - smoothstep(0.5, 1.5, length(tuv * 1.5));
+          float vignette = 1.0 - smoothstep(0.5, 1.5, length(shadeUv * 1.5));
           finalComp *= mix(0.95, 1.0, vignette);
 
           gl_FragColor = vec4(clamp(finalComp, 0.0, 1.0), 1.0);
@@ -364,6 +374,12 @@ export default function WaterRippleBackground({ settings: s }: { settings: Rippl
       const rect = container.getBoundingClientRect();
       addRipple(e.clientX - rect.left, e.clientY - rect.top, settings.clickIntensity);
     };
+    const handleTouchStart = (e: TouchEvent) => {
+      if (!container || e.touches.length === 0) return;
+      const rect = container.getBoundingClientRect();
+      const t = e.touches[0];
+      addRipple(t.clientX - rect.left, t.clientY - rect.top, settings.clickIntensity * 0.65);
+    };
 
     const syncSize = () => {
       if (!renderer || !container) return;
@@ -373,9 +389,9 @@ export default function WaterRippleBackground({ settings: s }: { settings: Rippl
       renderer.setSize(w, h, false);
       if (backgroundMaterial) backgroundMaterial.uniforms.resolution.value.set(w, h);
       const nextGrid = computeGrid(w, h);
-      // 仅当网格宽变化超过 16（真正的横竖屏/窗口大改）才重建缓冲；
-      // 刚加载页面时滚动条出现只会改变 ~15px，绝不因此重建纹理引发闪烁。
-      if (Math.abs(nextGrid.gw - gridW) > 16 || nextGrid.gh !== gridH) {
+      // 仅当宽高发生实质变化（如横竖屏旋转、窗口大幅缩放）才重建缓冲；
+      // 避免手机滚动时地址栏收放或桌面滚动条出现导致的频繁重建与闪屏。
+      if (Math.abs(nextGrid.gw - gridW) > 24 || Math.abs(nextGrid.gh - gridH) > 48) {
         gridW = nextGrid.gw;
         gridH = nextGrid.gh;
         waterBuffers = {
@@ -396,6 +412,7 @@ export default function WaterRippleBackground({ settings: s }: { settings: Rippl
     resizeObserver.observe(container);
     window.addEventListener("mousemove", handleMouseMove);
     window.addEventListener("click", handleClick);
+    window.addEventListener("touchstart", handleTouchStart, { passive: true });
 
     if (settings.autoDrops) {
       autoDropsInterval = setInterval(() => {
@@ -417,6 +434,7 @@ export default function WaterRippleBackground({ settings: s }: { settings: Rippl
       resizeObserver?.disconnect();
       window.removeEventListener("mousemove", handleMouseMove);
       window.removeEventListener("click", handleClick);
+      window.removeEventListener("touchstart", handleTouchStart);
       if (autoDropsInterval) clearInterval(autoDropsInterval);
       cancelAnimationFrame(rafId);
       planeMesh?.geometry.dispose();
@@ -432,7 +450,7 @@ export default function WaterRippleBackground({ settings: s }: { settings: Rippl
   return (
     <div
       ref={containerRef}
-      className="fixed inset-0 overflow-hidden pointer-events-none"
+      className="fixed inset-x-0 top-0 h-[100lvh] md:inset-0 md:h-auto overflow-hidden pointer-events-none"
       aria-hidden="true"
       style={{ zIndex: 0, background: "linear-gradient(to bottom, #ffffff 35%, #f3f2ee 100%)" }}
     />
