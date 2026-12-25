@@ -38,7 +38,7 @@ export default function Navbar({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { site_name } = useSiteConfig();
+  const { site_name, show_scroll_progress, scroll_progress_color } = useSiteConfig();
   const authed = useSyncExternalStore(subscribeAuth, getAuthSnapshot, getAuthServerSnapshot);
   const drawerState = useOverlayState();
   const [scrolledPastHero, setScrolledPastHero] = useState(false);
@@ -204,7 +204,11 @@ export default function Navbar({
         </div>
       </div>
 
-      <ScrollProgressRail lightOnDark={lightOnDark} hidden={hideProgress} />
+      <ScrollProgressRail
+        lightOnDark={lightOnDark}
+        hidden={hideProgress || show_scroll_progress === "false"}
+        color={scroll_progress_color}
+      />
 
       <Drawer.Backdrop isOpen={drawerState.isOpen} onOpenChange={drawerState.setOpen}>
         <Drawer.Content placement="right">

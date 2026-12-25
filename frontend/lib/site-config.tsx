@@ -13,6 +13,8 @@ export type SiteConfig = Pick<
   | "allow_comments"
   | "show_download_button"
   | "show_frame_button"
+  | "show_scroll_progress"
+  | "scroll_progress_color"
   | "social_github"
   | "social_instagram"
   | "social_email"
@@ -39,6 +41,8 @@ export function SiteConfigProvider({
     allow_comments: value.allow_comments ?? DEFAULT_SETTINGS.allow_comments,
     show_download_button: value.show_download_button ?? DEFAULT_SETTINGS.show_download_button,
     show_frame_button: value.show_frame_button ?? DEFAULT_SETTINGS.show_frame_button,
+    show_scroll_progress: value.show_scroll_progress ?? DEFAULT_SETTINGS.show_scroll_progress,
+    scroll_progress_color: textOr(value.scroll_progress_color, DEFAULT_SETTINGS.scroll_progress_color),
     social_github: (value.social_github || "").trim(),
     social_instagram: (value.social_instagram || "").trim(),
     social_email: (value.social_email || "").trim(),

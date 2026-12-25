@@ -34,6 +34,15 @@ const WATER_PRESETS: { name: string; ink1: string; ink2: string; inkTop: string;
   { name: "暮蓝静水", ink1: "#182436", ink2: "#0c121c", inkTop: "0.14", strength: "1.1" },
 ];
 
+const PROGRESS_COLOR_PRESETS = [
+  { name: "橙红", hex: "#d3542e" },
+  { name: "墨黑", hex: "#141414" },
+  { name: "藏青", hex: "#2f6b8a" },
+  { name: "琥珀", hex: "#b8860b" },
+  { name: "翠绿", hex: "#2e7d5b" },
+  { name: "银灰", hex: "#737373" },
+];
+
 const BG_PRESETS: { name: string; colors: Partial<SiteSettings> }[] = [
   {
     name: "Monochrome · Ember",
@@ -836,6 +845,8 @@ export default function SiteSettingsPanel({
                     allow_comments: DEFAULT_SETTINGS.allow_comments,
                     show_download_button: DEFAULT_SETTINGS.show_download_button,
                     show_frame_button: DEFAULT_SETTINGS.show_frame_button,
+                    show_scroll_progress: DEFAULT_SETTINGS.show_scroll_progress,
+                    scroll_progress_color: DEFAULT_SETTINGS.scroll_progress_color,
                   })
                 }
               >
@@ -905,6 +916,100 @@ export default function SiteSettingsPanel({
               );
             })}
           </div>
+
+          {/* 顶部滚动进度线颜色与开关 */}
+          {(() => {
+            const progressOn = settings.show_scroll_progress !== "false";
+            const progressHex = settings.scroll_progress_color || DEFAULT_SETTINGS.scroll_progress_color;
+            return (
+              <div className="rounded-xl border border-border-subtle bg-surface-container-low/45 p-4 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-start gap-3">
+                    <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-surface text-primary">
+                      <span className="material-symbols-outlined text-[17px]">linear_scale</span>
+                    </span>
+                    <div>
+                      <div className="text-sm font-medium text-primary">顶部滚动进度线</div>
+                      <div className="mt-0.5 text-xs text-outline">导航栏底部的阅读进度细线，支持自定义颜色或隐藏</div>
+                    </div>
+                  </div>
+                  <Switch
+                    isSelected={progressOn}
+                    onChange={(v) => setToggle("show_scroll_progress", v)}
+                    aria-label="显示顶部滚动进度线"
+                  >
+                    <Switch.Content>
+                      <Switch.Control>
+                        <Switch.Thumb />
+                      </Switch.Control>
+                    </Switch.Content>
+                  </Switch>
+                </div>
+
+                <div className={`space-y-3 transition-opacity ${progressOn ? "opacity-100" : "opacity-40 pointer-events-none"}`}>
+                  {/* 实时微缩导航栏进度线预览 */}
+                  <div className="relative overflow-hidden rounded-lg border border-border-subtle bg-white px-4 py-2.5">
+                    <div className="flex items-center justify-between text-[11px] text-outline">
+                      <span style={{ fontFamily: "var(--font-sigma)" }} className="text-primary">
+                        {settings.site_name || DEFAULT_SETTINGS.site_name}
+                      </span>
+                      <span className="font-mono uppercase">{progressHex}</span>
+                    </div>
+                    <div
+                      className="absolute bottom-0 left-0 h-[2px] w-[64%]"
+                      style={{
+                        background: `linear-gradient(90deg, color-mix(in srgb, ${progressHex} 32%, transparent) 0%, ${progressHex} 100%)`,
+                      }}
+                    />
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {PROGRESS_COLOR_PRESETS.map((p) => {
+                        const active = progressHex.toLowerCase() === p.hex.toLowerCase();
+                        return (
+                          <button
+                            key={p.hex}
+                            type="button"
+                            onClick={() => patch({ scroll_progress_color: p.hex })}
+                            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors cursor-pointer ${
+                              active
+                                ? "border-primary bg-primary text-white"
+                                : "border-border-subtle bg-surface text-on-surface-variant hover:border-primary/40 hover:text-primary"
+                            }`}
+                          >
+                            <span
+                              className="h-3 w-3 rounded-full border border-white/60"
+                              style={{ background: p.hex }}
+                            />
+                            {p.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="color"
+                        value={/^#[0-9a-fA-F]{6}$/.test(progressHex) ? progressHex : "#d3542e"}
+                        onChange={(e) => patch({ scroll_progress_color: e.target.value })}
+                        className="h-8 w-9 shrink-0 cursor-pointer rounded-md border border-border-subtle bg-surface"
+                        aria-label="选择进度线颜色"
+                      />
+                      <TextField
+                        className="w-28"
+                        value={progressHex}
+                        onChange={(v) => patch({ scroll_progress_color: v })}
+                      >
+                        <Label className="sr-only">进度线十六进制色值</Label>
+                        <Input className="font-mono text-xs uppercase" />
+                      </TextField>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
         </Card>
       )}
 

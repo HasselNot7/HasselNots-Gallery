@@ -12,9 +12,11 @@ export const OPTICAL_EASE = [0.22, 1, 0.36, 1] as const;
 export function ScrollProgressRail({
   lightOnDark = false,
   hidden = false,
+  color = "#d3542e",
 }: {
   lightOnDark?: boolean;
   hidden?: boolean;
+  color?: string;
 }) {
   const reduced = useReducedMotion();
   const { scrollYProgress } = useScroll();
@@ -26,6 +28,8 @@ export function ScrollProgressRail({
 
   if (hidden || reduced) return null;
 
+  const accent = color?.trim() || "#d3542e";
+
   return (
     <motion.div
       aria-hidden="true"
@@ -33,8 +37,8 @@ export function ScrollProgressRail({
       style={{
         scaleX,
         background: lightOnDark
-          ? "linear-gradient(90deg, rgba(255,255,255,0.45) 0%, #d3542e 100%)"
-          : "linear-gradient(90deg, rgba(20,20,20,0.35) 0%, #d3542e 100%)",
+          ? `linear-gradient(90deg, rgba(255,255,255,0.45) 0%, ${accent} 100%)`
+          : `linear-gradient(90deg, color-mix(in srgb, ${accent} 32%, transparent) 0%, ${accent} 100%)`,
       }}
     />
   );

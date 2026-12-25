@@ -333,6 +333,8 @@ export interface SiteSettings {
   allow_comments: string;
   show_download_button: string;
   show_frame_button: string;
+  show_scroll_progress: string;
+  scroll_progress_color: string;
   social_github: string;
   social_instagram: string;
   social_email: string;
@@ -378,6 +380,8 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   allow_comments: "true",
   show_download_button: "true",
   show_frame_button: "true",
+  show_scroll_progress: "true",
+  scroll_progress_color: "#d3542e",
   social_github: "",
   social_instagram: "",
   social_email: "",

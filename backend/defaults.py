@@ -42,6 +42,8 @@ DEFAULTS = {
     "allow_comments": "true",
     "show_download_button": "true",
     "show_frame_button": "true",
+    "show_scroll_progress": "true",
+    "scroll_progress_color": "#d3542e",
     # 可选社交 / 联系外链（留空则不在页脚展示）
     "social_github": "",
     "social_instagram": "",
