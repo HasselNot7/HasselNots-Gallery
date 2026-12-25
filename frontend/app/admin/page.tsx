@@ -747,6 +747,17 @@ export default function AdminPage() {
   const [articlePreviewHtml, setArticlePreviewHtml] = useState("");
   const [articlePreviewLoading, setArticlePreviewLoading] = useState(false);
   const [batchBusy, setBatchBusy] = useState(false);
+  const [gearList, setGearList] = useState<
+    Array<{
+      id: number;
+      kind: "camera" | "lens";
+      brand: string;
+      model: string;
+      label: string;
+      focal_range: string;
+      max_aperture: string;
+    }>
+  >([]);
 
   useEffect(() => {
     if (!getToken()) {
@@ -764,10 +775,23 @@ export default function AdminPage() {
       loadSettings();
       loadArticles();
       loadAlbums();
+      loadGear();
       loadUsers();
       loadAnalytics();
     })();
   }, [router]);
+
+  const loadGear = async () => {
+    try {
+      const res = await fetch(`${API_BASE}/api/gear`);
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data)) setGearList(data);
+      }
+    } catch {
+      // ignore
+    }
+  };
 
   const loadUsers = async () => {
     try {
@@ -1529,6 +1553,7 @@ export default function AdminPage() {
       if (filter.album) setAlbumFilter(filter.album);
       setUnnamedOnly(Boolean(filter.unnamedOnly));
     }
+    if (tab === "photos") loadGear();
     if (tab === "analytics" || tab === "overview") loadAnalytics();
     // 地图面板的密钥状态芯片读 creds（backend/credentials.py 那张表），配置值读 map-config
     if (tab === "map") {
@@ -1789,6 +1814,72 @@ export default function AdminPage() {
     id: String(a.id),
     label: `${a.title}`,
   }));
+
+  // 合并器材库登记机型与图库实拍机型，保证编辑时一键选用且不与器材统计割裂
+  const cameraGearOptions = (() => {
+    const seen = new Set<string>();
+    const out: { model: string; display: string }[] = [];
+    for (const g of gearList) {
+      if (g.kind !== "camera" || !g.model || seen.has(g.model)) continue;
+      seen.add(g.model);
+      const display = g.label
+        ? `${g.label}（${g.model}）`
+        : g.brand && !g.model.toLowerCase().startsWith(g.brand.toLowerCase())
+          ? `${g.brand} ${g.model}`
+          : g.model;
+      out.push({ model: g.model, display });
+    }
+    for (const p of photos) {
+      const m = (p.camera_model || "").trim();
+      if (!m || seen.has(m)) continue;
+      seen.add(m);
+      out.push({ model: m, display: m });
+    }
+    return out;
+  })();
+
+  const lensGearOptions = (() => {
+    const seen = new Set<string>();
+    const out: { model: string; display: string; focalRange: string }[] = [];
+    for (const g of gearList) {
+      if (g.kind !== "lens" || !g.model || seen.has(g.model)) continue;
+      seen.add(g.model);
+      const display = g.label
+        ? `${g.label}（${g.model}）`
+        : g.brand && !g.model.toLowerCase().startsWith(g.brand.toLowerCase())
+          ? `${g.brand} ${g.model}`
+          : g.model;
+      out.push({ model: g.model, display, focalRange: g.focal_range || "" });
+    }
+    for (const p of photos) {
+      const m = (p.lens_model || "").trim();
+      if (!m || seen.has(m)) continue;
+      seen.add(m);
+      out.push({ model: m, display: m, focalRange: "" });
+    }
+    return out;
+  })();
+
+  /** 从器材库选择定焦镜头时，若当前焦距为空或 0mm，自动补填该镜头焦距 */
+  const pickLensFromGear = (model: string) => {
+    const item = lensGearOptions.find((l) => l.model === model);
+    setEditForm((prev) => {
+      const curFocal = (prev.focal_length || "").trim().toLowerCase();
+      let nextFocal = prev.focal_length || "";
+      if (!curFocal || curFocal === "0mm" || curFocal === "0") {
+        const range = (item?.focalRange || "").trim();
+        if (range && !range.includes("-")) {
+          nextFocal = /mm$/i.test(range) ? range : `${range}mm`;
+        } else {
+          const primeMatch = model.match(/\b(\d{2,3})\s*mm\b/i) || model.match(/\b(\d{2,3})\b/);
+          if (primeMatch && !/\d+\s*-\s*\d+/.test(model)) {
+            nextFocal = `${primeMatch[1]}mm`;
+          }
+        }
+      }
+      return { ...prev, lens_model: model, focal_length: nextFocal };
+    });
+  };
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -3659,17 +3750,85 @@ export default function AdminPage() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    <LabeledInput
-                      label="相机型号"
-                      value={editForm.camera_model || ""}
-                      onChange={(v) => setEditForm({ ...editForm, camera_model: v })}
-                    />
-                    <LabeledInput
-                      label="镜头型号"
-                      value={editForm.lens_model || ""}
-                      onChange={(v) => setEditForm({ ...editForm, lens_model: v })}
-                    />
+                  <div className="rounded-xl border border-border-subtle bg-surface-container-low p-3 space-y-3">
+                    <span className="block text-label-caps text-outline">拍摄器材（可从器材库快选或手动输入）</span>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                      <div className="space-y-2">
+                        {cameraGearOptions.length > 0 && (
+                          <Select
+                            fullWidth
+                            aria-label="从器材库选择相机"
+                            placeholder="从器材库选择机身..."
+                            value={
+                              cameraGearOptions.some((c) => c.model === editForm.camera_model)
+                                ? editForm.camera_model
+                                : null
+                            }
+                            onChange={(k) => {
+                              if (k != null) setEditForm((prev) => ({ ...prev, camera_model: String(k) }));
+                            }}
+                          >
+                            <Select.Trigger>
+                              <Select.Value />
+                              <Select.Indicator />
+                            </Select.Trigger>
+                            <Select.Popover>
+                              <ListBox>
+                                {cameraGearOptions.map((c) => (
+                                  <ListBox.Item key={c.model} id={c.model} textValue={c.display}>
+                                    {c.display}
+                                    <ListBox.ItemIndicator />
+                                  </ListBox.Item>
+                                ))}
+                              </ListBox>
+                            </Select.Popover>
+                          </Select>
+                        )}
+                        <LabeledInput
+                          label="相机型号"
+                          value={editForm.camera_model || ""}
+                          onChange={(v) => setEditForm({ ...editForm, camera_model: v })}
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        {lensGearOptions.length > 0 && (
+                          <Select
+                            fullWidth
+                            aria-label="从器材库选择镜头"
+                            placeholder="从器材库选择镜头..."
+                            value={
+                              lensGearOptions.some((l) => l.model === editForm.lens_model)
+                                ? editForm.lens_model
+                                : null
+                            }
+                            onChange={(k) => {
+                              if (k != null) pickLensFromGear(String(k));
+                            }}
+                          >
+                            <Select.Trigger>
+                              <Select.Value />
+                              <Select.Indicator />
+                            </Select.Trigger>
+                            <Select.Popover>
+                              <ListBox>
+                                {lensGearOptions.map((l) => (
+                                  <ListBox.Item key={l.model} id={l.model} textValue={l.display}>
+                                    {l.display}
+                                    <ListBox.ItemIndicator />
+                                  </ListBox.Item>
+                                ))}
+                              </ListBox>
+                            </Select.Popover>
+                          </Select>
+                        )}
+                        <LabeledInput
+                          label="镜头型号"
+                          value={editForm.lens_model || ""}
+                          onChange={(v) => setEditForm({ ...editForm, lens_model: v })}
+                        />
+                      </div>
+                    </div>
                   </div>
 
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
