@@ -244,7 +244,7 @@ export async function fetchPhotos(
 
 export async function fetchPhotoContext(id: number): Promise<PhotoContext> {
   try {
-    const res = await fetch(`${API_BASE}/api/photos/${id}/context`, { next: { revalidate: 30 } });
+    const res = await fetch(`${API_BASE}/api/photos/${id}/context`, { cache: "no-store" });
     if (!res.ok) return { prev: null, next: null, album: null, related: [] };
     return res.json();
   } catch {

@@ -196,10 +196,14 @@ export default function PhotoLightbox({
                     <span className="material-symbols-outlined text-[16px]">add</span>
                   </button>
                 </div>
-                <Modal.CloseTrigger
+                <button
+                  type="button"
+                  onClick={handleClose}
                   aria-label="关闭"
-                  className="text-primary-fixed hover:bg-primary-fixed/10"
-                />
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/35 text-primary-fixed backdrop-blur-md transition-colors hover:bg-white/15 cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[19px] leading-none">close</span>
+                </button>
               </div>
             </div>
 
