@@ -3335,6 +3335,7 @@ export function LensBlueprint({
   aperture = "",
   showDimensions = false,
   variant = 1,
+  orientation = "auto",
   className = "",
 }: {
   brand?: string;
@@ -3343,12 +3344,44 @@ export function LensBlueprint({
   aperture?: string;
   showDimensions?: boolean;
   variant?: 0 | 1 | 2;
+  /** "horizontal" 会把竖构图镜头顺时针旋转 90° 横放（卡口在左、前组在右），适合扁长信息卡片 */
+  orientation?: "auto" | "horizontal";
   className?: string;
 }) {
   const b = brand.toLowerCase();
   const m = model.toLowerCase();
   const f = focal.toLowerCase();
   const full = `${b} ${m} ${f}`;
+
+  // 4 款原生横向绘制的镜头：DZOFILM 电影头 / Sony PZ 16-50 / Sigma 70-200 Sports / SG-image 饼干头
+  const isNativeHorizontal =
+    (!full.includes("nisi") &&
+      !full.includes("athena") &&
+      (full.includes("dzofilm") || full.includes("anamorphic") || full.includes("cine") || /\bt\d/.test(m))) ||
+    ((b.includes("sony") || /\be\s+pz\b/.test(m)) &&
+      (m.includes("pz 16-50") || m.includes("16-50") || full.includes("power zoom") || m.includes("e pz"))) ||
+    m.includes("70-200") ||
+    m.includes("sports") ||
+    b.includes("sg-image") ||
+    m.includes("sg 25") ||
+    m.includes("sg-image");
+
+  if (orientation === "horizontal" && !isNativeHorizontal) {
+    return (
+      <div className={`flex h-full w-full items-center justify-center overflow-hidden ${className}`}>
+        <LensBlueprint
+          brand={brand}
+          model={model}
+          focal={focal}
+          aperture={aperture}
+          showDimensions={showDimensions}
+          variant={variant}
+          orientation="auto"
+          className="h-[196px] w-[62px] shrink-0 rotate-90"
+        />
+      </div>
+    );
+  }
 
   // 优先从 model 提取镜头本身标称焦段（如 "28-70mm F2.8" -> "28-70mm"），避免实拍焦段 "28mm" 覆盖变焦区间
   const modelFocalMatch =

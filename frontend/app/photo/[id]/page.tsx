@@ -235,22 +235,23 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
   );
   const hasGearPlate = hasDedicatedLens;
 
-  /** 独立无遮挡的实拍镜头 CAD 工程蓝图展示栏（不垫在参数按钮后面，确保线条完整清晰） */
+  /** 独立无遮挡的实拍镜头 CAD 工程蓝图展示栏（横置排布，收紧卡片高度同时放大蓝图细节） */
   const renderGearPlate = (variant: "compact" | "wide") => {
     if (!hasDedicatedLens) return null;
-    const cellHeight = variant === "wide" ? "h-[126px]" : "h-[108px]";
+    const cellHeight = variant === "wide" ? "h-[82px]" : "h-[74px]";
     return (
       <Link
         href={`/gallery?lens=${encodeURIComponent(photo.lens_model)}`}
         title={`查看 ${photo.lens_model} 拍摄的作品`}
-        className={`group flex items-center justify-center rounded-xl border border-border-subtle/80 bg-surface/85 px-4 py-2.5 text-primary/68 transition-all duration-300 hover:border-primary/40 hover:text-primary ${cellHeight}`}
+        className={`group flex items-center justify-center rounded-xl border border-border-subtle/80 bg-surface/85 px-4 py-1.5 text-primary/68 transition-all duration-300 hover:border-primary/40 hover:text-primary ${cellHeight}`}
       >
         <LensBlueprint
           brand={photo.lens_make || ""}
           model={photo.lens_model}
           focal={photo.focal_length || ""}
           aperture={photo.aperture || ""}
-          className="h-full w-full max-w-[168px] transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+          orientation="horizontal"
+          className="h-full w-full max-w-[220px] transition-transform duration-500 ease-out group-hover:scale-[1.03]"
         />
       </Link>
     );
