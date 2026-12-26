@@ -342,7 +342,7 @@ export default function MapExplorer({
               <div
                 role="group"
                 aria-label="按年份筛选"
-                className="inline-flex w-max items-center rounded-full border border-primary/12 bg-surface/90 p-1 shadow-[0_1px_3px_rgba(20,20,20,0.04),inset_0_1px_0_rgba(255,255,255,0.75)] backdrop-blur-md"
+                className="inline-flex w-max items-center rounded-full border border-border-subtle bg-surface/90 p-1 shadow-[0_1px_3px_rgba(20,20,20,0.04)] dark:shadow-[0_1px_4px_rgba(0,0,0,0.35)] backdrop-blur-md"
               >
                 {/* 左侧固定锚点：全部 */}
                 <button
@@ -429,8 +429,8 @@ export default function MapExplorer({
                               style={{
                                 backgroundColor: color,
                                 boxShadow: isOn
-                                  ? `0 0 0 2.5px ${color}30`
-                                  : "0 0 0 1.5px rgba(255,255,255,0.85)",
+                                  ? `0 0 0 2.5px ${color}35`
+                                  : undefined,
                               }}
                             />
                             <span className="text-[13px] tracking-[0.03em]">{y}</span>
@@ -491,8 +491,8 @@ export default function MapExplorer({
                                 }
                               : archiveHasActive
                                 ? {
-                                    backgroundColor: "rgba(20,20,20,0.07)",
-                                    boxShadow: "inset 0 0 0 1px rgba(20,20,20,0.22)",
+                                    backgroundColor: "color-mix(in srgb, var(--theme-primary) 9%, transparent)",
+                                    boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--theme-primary) 24%, transparent)",
                                   }
                                 : undefined
                           }

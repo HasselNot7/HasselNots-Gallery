@@ -379,7 +379,7 @@ export function ColumnChart({
                 const isPeak = i === peakIdx && d.count > 0;
                 const isHovered = hoveredIdx === i;
                 const dimmed = hoveredIdx !== null && !isHovered;
-                const pctHeight = d.count > 0 ? Math.max(ratio * 100, 3) : 0;
+                const pctHeight = d.count > 0 ? Math.max(ratio * 84, 3) : 0;
 
                 return (
                   <div
@@ -417,15 +417,7 @@ export function ColumnChart({
                               ? "linear-gradient(180deg, #141414 0%, #444444 100%)"
                               : `linear-gradient(180deg, rgba(20,20,20,${(0.32 + 0.52 * ratio).toFixed(2)}) 0%, rgba(20,20,20,${(0.14 + 0.26 * ratio).toFixed(2)}) 100%)`,
                       }}
-                    >
-                      {(isPeak || isHovered) && d.count > 0 && (
-                        <span
-                          aria-hidden="true"
-                          className="absolute inset-x-0 top-0 h-[2.5px]"
-                          style={{ background: EMBER }}
-                        />
-                      )}
-                    </div>
+                    />
                   </div>
                 );
               })}
