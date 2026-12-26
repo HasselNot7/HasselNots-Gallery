@@ -89,4 +89,6 @@ DEFAULTS = {
     "map_cluster_radius": "60",
     # 地图底图展示排序（逗号分隔的图层 name 列表；留空使用内置默认顺序）
     "map_layer_order": "",
+    # 年度摄影年鉴自定义策展配置（JSON：brand + per-year title / cover_photo_id / highlight_ids）
+    "year_review_config": "{}",
 }

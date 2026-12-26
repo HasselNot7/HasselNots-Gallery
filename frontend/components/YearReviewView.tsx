@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
 import { Skeleton } from "@heroui/react";
 import { StageFade } from "@/components/MotionPrimitives";
+import YearReviewCuratorModal, { type YearReviewCuration } from "@/components/YearReviewCuratorModal";
+import { getAuthServerSnapshot, getAuthSnapshot, subscribeAuth } from "@/lib/api";
 import { useSiteConfig } from "@/lib/site-config";
 
 interface ReviewPhoto {
@@ -53,7 +55,9 @@ interface YearReviewData {
     east: ReviewPhoto | null;
     west: ReviewPhoto | null;
   };
+  cover: ReviewPhoto | null;
   highlights: ReviewPhoto[];
+  curation?: YearReviewCuration;
 }
 
 const BAND_COLORS: Record<string, string> = {
@@ -95,7 +99,13 @@ const EXTREME_META = [
   },
 ] as const;
 
-const DIAL_STEP = 68;
+const DIAL_STEP = 56;
+
+const HERO_PLATE_CLASS =
+  "overflow-hidden rounded-2xl border border-border-subtle/80 bg-[#f8f7f3] shadow-[0_10px_28px_rgba(15,15,15,0.12),0_22px_54px_rgba(15,15,15,0.10)] max-md:shadow-[0_4px_14px_rgba(15,15,15,0.10)] transition-all duration-500 ease-out group-hover:-translate-y-1 group-hover:border-primary/25 group-hover:shadow-[0_14px_34px_rgba(15,15,15,0.16),0_28px_64px_rgba(15,15,15,0.14)]";
+
+const GRID_PLATE_CLASS =
+  "overflow-hidden rounded-xl border border-border-subtle/80 bg-[#f8f7f3] shadow-[0_6px_18px_rgba(20,20,20,0.10),0_16px_38px_rgba(20,20,20,0.08)] max-md:shadow-[0_3px_10px_rgba(20,20,20,0.10)] transition-all duration-500 ease-out group-hover:-translate-y-1 group-hover:border-primary/25 group-hover:shadow-[0_12px_28px_rgba(20,20,20,0.15),0_24px_50px_rgba(20,20,20,0.12)]";
 
 function formatPhotoMeta(p: ReviewPhoto): string {
   return [
@@ -152,11 +162,11 @@ function EditorialSection({
 }
 
 /**
- * 电影镜头对焦刻度环年份选择器：
- * - 正中 2.5px 橙红竖向基准指示线固定不动（无圆点）；
- * - 点击、拖拽或滚轮滚动时，整个刻度带与机械滚花纹同步旋转。
+ * 极简无框光学对焦刻度条：
+ * - 去掉冗余边框、底色与标签，仅留一道基准细线、正中 2px 橙红竖针（无圆点）与滑动刻度数字；
+ * - 支持点击、拖拽与滚轮切换年份。
  */
-function YearFocusDial({
+function YearFocusScale({
   years,
   selected,
   onSelect,
@@ -254,157 +264,103 @@ function YearFocusDial({
     }
   };
 
-  if (items.length === 0) return null;
+  if (items.length <= 1) return null;
 
   return (
     <div
-      className="mx-auto w-full max-w-[380px] select-none overflow-hidden rounded-xl border border-primary/14 bg-[#f8f7f3]/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]"
-      aria-label="镜头对焦刻度环年份选择"
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={finishDrag}
+      onPointerCancel={finishDrag}
+      onWheel={handleWheel}
+      aria-label="年份对焦刻度"
+      className={`relative h-[36px] w-[240px] select-none overflow-hidden touch-none ${
+        dragging ? "cursor-grabbing" : "cursor-grab"
+      }`}
     >
-      <div className="flex items-center justify-between border-b border-primary/[0.06] px-3.5 py-1">
-        <span
-          className="text-[9px] uppercase tracking-[0.22em] text-outline/80"
-          style={{ fontFamily: "var(--font-sigma)", fontWeight: 500 }}
-        >
-          FOCUS · YEAR
-        </span>
-        <span className="font-mono text-[10px] tabular-nums text-outline/80">
-          {String(activeIndex + 1).padStart(2, "0")}/{String(items.length).padStart(2, "0")}
-        </span>
-      </div>
+      {/* 极细水平基准线 */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/20 to-transparent"
+      />
+      {/* 正中橙红竖向对焦基准针（无圆点） */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute left-1/2 top-0 z-20 block h-[11px] w-[2px] -translate-x-1/2 rounded-b-full bg-tertiary"
+      />
 
       <div
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={finishDrag}
-        onPointerCancel={finishDrag}
-        onWheel={handleWheel}
-        className={`relative h-[52px] w-full overflow-hidden touch-none ${
-          dragging ? "cursor-grabbing" : "cursor-grab"
-        }`}
+        className="relative h-full w-full"
+        style={{
+          maskImage:
+            "linear-gradient(to right, transparent 0%, rgba(0,0,0,0.4) 16%, black 32%, black 68%, rgba(0,0,0,0.4) 84%, transparent 100%)",
+          WebkitMaskImage:
+            "linear-gradient(to right, transparent 0%, rgba(0,0,0,0.4) 16%, black 32%, black 68%, rgba(0,0,0,0.4) 84%, transparent 100%)",
+        }}
       >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 left-1/2 z-10 w-[62px] -translate-x-1/2 border-x border-primary/[0.08] bg-primary/[0.03]"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-0 z-30 -translate-x-1/2"
+        <motion.div
+          animate={{ x: trackX }}
+          transition={
+            dragging
+              ? { duration: 0 }
+              : { type: "spring", stiffness: 280, damping: 32, mass: 0.75 }
+          }
+          className="absolute inset-y-0 left-1/2 will-change-transform"
         >
-          <span className="block h-[15px] w-[2.5px] rounded-b-full bg-tertiary shadow-[0_0_8px_rgba(200,75,49,0.38)]" />
-        </div>
-
-        <div
-          className="relative h-full w-full"
-          style={{
-            maskImage:
-              "linear-gradient(to right, transparent 0%, rgba(0,0,0,0.45) 13%, black 26%, black 74%, rgba(0,0,0,0.45) 87%, transparent 100%)",
-            WebkitMaskImage:
-              "linear-gradient(to right, transparent 0%, rgba(0,0,0,0.45) 13%, black 26%, black 74%, rgba(0,0,0,0.45) 87%, transparent 100%)",
-          }}
-        >
-          <motion.div
-            animate={{ x: trackX }}
-            transition={
-              dragging
-                ? { duration: 0 }
-                : { type: "spring", stiffness: 280, damping: 32, mass: 0.75 }
-            }
-            className="absolute inset-y-0 left-1/2 will-change-transform"
-          >
+          {/* 相邻年份间的 2 道细微刻度 */}
+          {items.slice(0, -1).map((item, idx) => (
             <div
+              key={`sub-${item.key}`}
               aria-hidden="true"
-              style={{
-                left: -320,
-                width: items.length * DIAL_STEP + 640,
-                backgroundImage:
-                  "repeating-linear-gradient(to right, rgba(20,20,20,0.22) 0px, rgba(20,20,20,0.22) 1px, transparent 1px, transparent 5px)",
-              }}
-              className="pointer-events-none absolute bottom-0 h-[5px] opacity-55"
-            />
+              style={{ left: idx * DIAL_STEP, width: DIAL_STEP }}
+              className="pointer-events-none absolute top-0 flex justify-evenly"
+            >
+              <span className="block h-[4px] w-px bg-primary/16" />
+              <span className="block h-[4px] w-px bg-primary/16" />
+            </div>
+          ))}
 
-            {items.slice(0, -1).map((item, idx) => (
+          {items.map((item, idx) => {
+            const absDist = Math.abs(idx - displayIndex);
+            const isInFocus = absDist < 0.45;
+            const opacity = isInFocus
+              ? 1
+              : Math.max(0.24, Math.cos(Math.min(absDist / 2.6, 1) * (Math.PI / 2)) * 0.8);
+
+            return (
               <div
-                key={`sub-${item.key}`}
-                aria-hidden="true"
-                style={{ left: idx * DIAL_STEP, width: DIAL_STEP }}
-                className="pointer-events-none absolute top-0 flex justify-evenly"
+                key={item.key}
+                style={{ left: idx * DIAL_STEP, width: DIAL_STEP, opacity }}
+                className="absolute inset-y-0 -translate-x-1/2"
               >
-                {[0, 1, 2].map((t) => (
-                  <span key={t} className="block h-[6px] w-px bg-primary/22" />
-                ))}
-              </div>
-            ))}
-
-            {items.map((item, idx) => {
-              const dist = idx - displayIndex;
-              const absDist = Math.abs(dist);
-              const isInFocus = absDist < 0.45;
-              const cylOpacity = isInFocus
-                ? 1
-                : Math.max(0.22, Math.cos(Math.min(absDist / 3.4, 1) * (Math.PI / 2)) * 0.88);
-              const cylScale = isInFocus ? 1 : Math.max(0.84, 1 - absDist * 0.045);
-
-              return (
-                <div
-                  key={item.key}
-                  style={{ left: idx * DIAL_STEP, width: DIAL_STEP, opacity: cylOpacity }}
-                  className="absolute inset-y-0 -translate-x-1/2"
+                <button
+                  type="button"
+                  onClick={() => onSelect(item.key)}
+                  aria-pressed={idx === activeIndex}
+                  className="flex h-full w-full flex-col items-center pt-0 cursor-pointer"
                 >
-                  <button
-                    type="button"
-                    onClick={() => onSelect(item.key)}
-                    aria-pressed={idx === activeIndex}
-                    style={{ transform: `scale(${cylScale})`, transformOrigin: "center top" }}
-                    className="flex h-full w-full flex-col items-center pt-0 pb-1.5 cursor-pointer"
-                  >
-                    <span aria-hidden="true" className="flex h-[15px] items-start justify-center">
-                      <span
-                        className={`block transition-all duration-200 ${
-                          isInFocus
-                            ? "h-3 w-[1.5px] bg-transparent"
-                            : "h-2.5 w-[1.25px] bg-primary/50"
-                        }`}
-                      />
-                    </span>
-
+                  <span aria-hidden="true" className="flex h-[11px] items-start justify-center">
                     <span
-                      className="mt-1 flex items-baseline gap-0.5 leading-none tabular-nums"
-                      style={{ fontFamily: "var(--font-display)" }}
-                    >
-                      {item.isAll ? (
-                        <>
-                          <span className={isInFocus ? "text-[14px] font-medium text-tertiary" : "text-[12px] text-outline"}>
-                            ∞
-                          </span>
-                          <span
-                            className={
-                              isInFocus
-                                ? "text-[12px] font-medium text-primary"
-                                : "text-[11px] text-primary/70"
-                            }
-                          >
-                            {item.label}
-                          </span>
-                        </>
-                      ) : (
-                        <span
-                          className={
-                            isInFocus
-                              ? "text-[14px] font-medium tracking-[0.04em] text-primary"
-                              : "text-[12px] tracking-[0.04em] text-primary/72"
-                          }
-                        >
-                          {item.label}
-                        </span>
-                      )}
-                    </span>
-                  </button>
-                </div>
-              );
-            })}
-          </motion.div>
-        </div>
+                      className={`block transition-opacity ${
+                        isInFocus ? "h-[7px] w-px opacity-0" : "h-[7px] w-px bg-primary/35"
+                      }`}
+                    />
+                  </span>
+                  <span
+                    className={`mt-1 leading-none tabular-nums ${
+                      isInFocus
+                        ? "text-[12.5px] font-medium tracking-[0.06em] text-primary"
+                        : "text-[11px] tracking-[0.04em] text-outline"
+                    }`}
+                    style={{ fontFamily: "var(--font-display)" }}
+                  >
+                    {item.isAll ? "∞" : item.label}
+                  </span>
+                </button>
+              </div>
+            );
+          })}
+        </motion.div>
       </div>
     </div>
   );
@@ -412,13 +368,35 @@ function YearFocusDial({
 
 export default function YearReviewView() {
   const { site_title, site_name } = useSiteConfig();
+  const authed = useSyncExternalStore(
+    subscribeAuth,
+    getAuthSnapshot,
+    getAuthServerSnapshot,
+  );
   const [yearParam, setYearParam] = useState<string>("latest");
   const [data, setData] = useState<YearReviewData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [curatorOpen, setCuratorOpen] = useState(false);
+
+  const loadYear = useCallback((target: string) => {
+    fetch(`/api/stats/year-review?year=${encodeURIComponent(target)}`, {
+      cache: "no-store",
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json: YearReviewData | null) => {
+        if (json) setData(json);
+      })
+      .catch(() => {})
+      .finally(() => {
+        setLoading(false);
+      });
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
-    fetch(`/api/stats/year-review?year=${encodeURIComponent(yearParam)}`)
+    fetch(`/api/stats/year-review?year=${encodeURIComponent(yearParam)}`, {
+      cache: "no-store",
+    })
       .then((r) => (r.ok ? r.json() : null))
       .then((json: YearReviewData | null) => {
         if (!cancelled && json) setData(json);
@@ -441,31 +419,40 @@ export default function YearReviewView() {
   if (!data) {
     return (
       <div className="space-y-10">
-        <Skeleton className="mx-auto h-24 w-72 rounded-xl" />
-        <Skeleton className="h-[360px] w-full rounded-none" />
-        <Skeleton className="h-56 w-full rounded-none" />
+        <Skeleton className="mx-auto h-20 w-80 rounded-xl" />
+        <Skeleton className="h-[360px] w-full rounded-2xl" />
+        <Skeleton className="h-56 w-full rounded-xl" />
       </div>
     );
   }
 
-  const brandWordmark = (
+  const curation: YearReviewCuration = data.curation ?? {
+    brand: "",
+    title: "",
+    cover_photo_id: null,
+    highlight_ids: [],
+  };
+
+  const fallbackBrand = (
     site_title?.split(/['’]/)[0]?.trim() ||
     site_name ||
     "GALLERY"
   ).toUpperCase();
-  const yearHeading =
-    data.selected_year === "all" ? "全时期摄影年鉴" : `${data.selected_year}年度摄影年鉴`;
+  const activeBrand = (curation.brand || fallbackBrand).toUpperCase();
+  const yearSuffix =
+    data.selected_year === "all" ? "ALL" : `${String(data.selected_year).slice(-2)}'`;
+  const defaultMasthead = `${activeBrand} ${yearSuffix}`;
+  const customMasthead = curation.title.trim();
+  const yearKey = data.selected_year === "all" ? "all" : String(data.selected_year);
 
-  const heroFrame = data.highlights[0] ?? null;
-  const remainingHighlights = data.highlights.slice(1);
-  // 适马末章压轴宽幅画板：若精选作品有剩余且 >=3 张，将最后一张作为闭幕宽幅
+  const heroFrame = data.cover ?? data.highlights[0] ?? null;
+  const highlightsList = data.cover ? data.highlights : data.highlights.slice(1);
+  // 末章压轴宽幅画板：若精选作品 >=3 张且为奇数，将最后一张作为全宽闭幕画幅
   const closingFrame =
-    remainingHighlights.length >= 3 && remainingHighlights.length % 2 === 1
-      ? remainingHighlights[remainingHighlights.length - 1]
+    highlightsList.length >= 3 && highlightsList.length % 2 === 1
+      ? highlightsList[highlightsList.length - 1]
       : null;
-  const galleryPairs = closingFrame
-    ? remainingHighlights.slice(0, -1)
-    : remainingHighlights;
+  const galleryPairs = closingFrame ? highlightsList.slice(0, -1) : highlightsList;
 
   const maxMonth = Math.max(1, ...data.monthly.map((m) => m.count));
   const totalDated = Math.max(1, data.time_of_day.reduce((s, b) => s + b.count, 0));
@@ -476,26 +463,43 @@ export default function YearReviewView() {
   })).filter((e): e is (typeof EXTREME_META)[number] & { photo: ReviewPhoto } => Boolean(e.photo));
 
   return (
-    <article className={`space-y-12 pb-6 transition-opacity duration-200 md:space-y-16 ${loading ? "opacity-65" : "opacity-100"}`}>
-      {/* 适马海报式巨幅衬线刊头 */}
+    <article
+      className={`pb-6 transition-opacity duration-200 ${
+        loading ? "opacity-65" : "opacity-100"
+      }`}
+    >
+      {/* 极简巨幅刊头 + 紧贴首条分界线的无框对焦刻度 */}
       <StageFade scaleFrom={1} y={12}>
-        <header className="flex flex-col items-center pt-2 text-center md:pt-4">
-          <div
-            className="w-full select-none text-[clamp(2.8rem,9.5vw,6.8rem)] leading-[0.94] tracking-[0.06em] text-primary"
+        <header className="pt-2 pb-3 md:pt-4 md:pb-4">
+          <h1
+            className="select-none text-center text-[clamp(2.6rem,8.8vw,6.4rem)] leading-[0.96] tracking-[0.06em] text-primary"
             style={{ fontFamily: "var(--font-sigma)", fontWeight: 400 }}
           >
-            {brandWordmark}
-          </div>
-
-          <h1
-            className="mt-4 text-2xl tracking-[0.12em] text-primary md:mt-5 md:text-4xl"
-            style={{ fontFamily: "'Noto Serif SC', serif", fontWeight: 400 }}
-          >
-            {yearHeading}
+            {customMasthead ? (
+              customMasthead
+            ) : (
+              <>
+                <span>{activeBrand}</span>
+                <span className="ml-[0.26em] text-primary/90">{yearSuffix}</span>
+              </>
+            )}
           </h1>
 
-          <div className="mt-7 w-full">
-            <YearFocusDial
+          <div className="mt-7 flex flex-col items-center justify-between gap-3 md:mt-10 md:flex-row md:items-end">
+            <div className="flex items-center gap-3">
+              {authed && (
+                <button
+                  type="button"
+                  onClick={() => setCuratorOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-white/80 px-3 py-1 text-[11px] text-on-surface-variant backdrop-blur-sm transition-colors hover:border-primary/40 hover:text-primary cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[14px]">tune</span>
+                  <span>自定义</span>
+                </button>
+              )}
+            </div>
+
+            <YearFocusScale
               years={data.available_years}
               selected={data.selected_year}
               onSelect={selectYear}
@@ -504,7 +508,9 @@ export default function YearReviewView() {
         </header>
       </StageFade>
 
-      {/* 01 · 年度封面与核心数字（对标适马首栏主视觉画幅） */}
+      <div className="space-y-12 md:space-y-16">
+
+      {/* 01 · 年度封面与核心数字 */}
       <EditorialSection
         title="年度封面"
         index="01"
@@ -513,14 +519,14 @@ export default function YearReviewView() {
         <div className="space-y-8">
           {heroFrame && (
             <Link href={`/photo/${heroFrame.id}`} className="group block">
-              <div className="overflow-hidden border border-primary/12 bg-[#f8f7f3]">
+              <div className={HERO_PLATE_CLASS}>
                 <img
                   src={heroFrame.image_url || heroFrame.thumb_url}
                   alt={heroFrame.title}
                   className="aspect-[16/10] w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.02]"
                 />
               </div>
-              <div className="mt-3.5 flex flex-wrap items-baseline justify-between gap-2">
+              <div className="mt-4 flex flex-wrap items-baseline justify-between gap-2">
                 <div>
                   <div
                     className="text-lg tracking-[0.03em] text-primary transition-colors group-hover:text-tertiary md:text-xl"
@@ -581,7 +587,6 @@ export default function YearReviewView() {
         }
       >
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
-          {/* 月度节拍 */}
           <div className="flex flex-col justify-between lg:col-span-7">
             <div className="flex items-baseline justify-between border-b border-primary/10 pb-2">
               <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-outline">
@@ -605,7 +610,7 @@ export default function YearReviewView() {
                     </span>
                     <div className="flex w-full flex-1 items-end">
                       <div
-                        className={`w-full transition-all duration-500 ${
+                        className={`w-full rounded-t-[3px] transition-all duration-500 ${
                           isPeak
                             ? "bg-tertiary"
                             : m.count > 0
@@ -625,7 +630,6 @@ export default function YearReviewView() {
             </div>
           </div>
 
-          {/* 拍摄时段 + 24H 刻度 */}
           <div className="flex flex-col justify-between gap-5 lg:col-span-5 lg:border-l lg:border-primary/12 lg:pl-8">
             <div className="flex items-baseline justify-between border-b border-primary/10 pb-2">
               <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-outline">
@@ -648,9 +652,9 @@ export default function YearReviewView() {
                         {band.count} · {pct}%
                       </span>
                     </div>
-                    <div className="h-[3px] w-full bg-primary/[0.08]">
+                    <div className="h-[3px] w-full overflow-hidden rounded-full bg-primary/[0.08]">
                       <div
-                        className="h-full transition-all duration-500"
+                        className="h-full rounded-full transition-all duration-500"
                         style={{
                           width: `${band.count > 0 ? Math.max(3, pct) : 0}%`,
                           backgroundColor: BAND_COLORS[band.id] || "#141414",
@@ -667,7 +671,7 @@ export default function YearReviewView() {
                 {data.hourly.map((cnt, h) => (
                   <div
                     key={h}
-                    className="bg-primary/65"
+                    className="rounded-t-[1.5px] bg-primary/65"
                     style={{
                       height: `${cnt > 0 ? Math.max(14, Math.round((cnt / maxHour) * 100)) : 8}%`,
                       opacity: cnt > 0 ? 0.85 : 0.16,
@@ -688,7 +692,7 @@ export default function YearReviewView() {
         </div>
       </EditorialSection>
 
-      {/* 03 · 光学签名与常驻城市（适马参数规格表式排布） */}
+      {/* 03 · 光学签名与常驻城市 */}
       <EditorialSection title="光学与城市" index="03" meta="OPTICS & PLACES">
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
           <div className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3 lg:col-span-7">
@@ -746,9 +750,9 @@ export default function YearReviewView() {
                           {c.count} 张
                         </span>
                       </div>
-                      <div className="h-[2.5px] w-full bg-primary/[0.08]">
+                      <div className="h-[2.5px] w-full overflow-hidden rounded-full bg-primary/[0.08]">
                         <div
-                          className="h-full bg-primary/75 transition-colors group-hover:bg-tertiary"
+                          className="h-full rounded-full bg-primary/75 transition-colors group-hover:bg-tertiary"
                           style={{ width: `${pct}%` }}
                         />
                       </div>
@@ -761,13 +765,13 @@ export default function YearReviewView() {
         </div>
       </EditorialSection>
 
-      {/* 04 · 地理四极（对标适马「定焦镜头」2×2 摄影矩阵 + 下方三行衬线题注） */}
+      {/* 04 · 地理四极 */}
       {extremeEntries.length > 0 && (
         <EditorialSection title="地理四极" index="04" meta="EXTREMES">
           <div className="grid grid-cols-1 gap-x-7 gap-y-9 sm:grid-cols-2">
             {extremeEntries.map(({ key, en, label, fmt, photo }) => (
               <Link key={key} href={`/photo/${photo.id}`} className="group block">
-                <div className="overflow-hidden border border-primary/12 bg-[#f8f7f3]">
+                <div className={GRID_PLATE_CLASS}>
                   <img
                     src={photo.thumb_url}
                     alt={photo.title}
@@ -775,7 +779,7 @@ export default function YearReviewView() {
                     className="aspect-[4/3] w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
                   />
                 </div>
-                <div className="mt-3 space-y-0.5">
+                <div className="mt-3.5 space-y-0.5">
                   <div className="flex items-baseline justify-between gap-2 font-mono text-[11px] tracking-[0.12em] text-tertiary">
                     <span>
                       {en} · {label}
@@ -798,19 +802,19 @@ export default function YearReviewView() {
         </EditorialSection>
       )}
 
-      {/* 05 · 年度精选（对标适马 2 列画幅 + 闭幕全宽压轴作品） */}
-      {remainingHighlights.length > 0 && (
+      {/* 05 · 年度精选 */}
+      {highlightsList.length > 0 && (
         <EditorialSection
           title="年度精选"
           index="05"
-          meta={`${data.highlights.length} SELECTED`}
+          meta={`${highlightsList.length} SELECTED`}
         >
           <div className="space-y-10">
             {galleryPairs.length > 0 && (
               <div className="grid grid-cols-1 gap-x-7 gap-y-9 sm:grid-cols-2">
                 {galleryPairs.map((p) => (
                   <Link key={p.id} href={`/photo/${p.id}`} className="group block">
-                    <div className="overflow-hidden border border-primary/12 bg-[#f8f7f3]">
+                    <div className={GRID_PLATE_CLASS}>
                       <img
                         src={p.thumb_url}
                         alt={p.title}
@@ -818,7 +822,7 @@ export default function YearReviewView() {
                         className="aspect-[4/3] w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
                       />
                     </div>
-                    <div className="mt-3 space-y-0.5">
+                    <div className="mt-3.5 space-y-0.5">
                       {p.location_name && (
                         <div className="font-mono text-[10.5px] tracking-[0.06em] text-outline">
                           {p.location_name}
@@ -842,7 +846,7 @@ export default function YearReviewView() {
             {closingFrame && (
               <div className="border-t border-primary/14 pt-8">
                 <Link href={`/photo/${closingFrame.id}`} className="group block">
-                  <div className="overflow-hidden border border-primary/12 bg-[#f8f7f3]">
+                  <div className={HERO_PLATE_CLASS}>
                     <img
                       src={closingFrame.image_url || closingFrame.thumb_url}
                       alt={closingFrame.title}
@@ -850,7 +854,7 @@ export default function YearReviewView() {
                       className="aspect-[16/9] w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.02]"
                     />
                   </div>
-                  <div className="mt-3.5 flex flex-wrap items-baseline justify-between gap-2">
+                  <div className="mt-4 flex flex-wrap items-baseline justify-between gap-2">
                     <div>
                       <div
                         className="text-[17px] text-primary transition-colors group-hover:text-tertiary"
@@ -882,6 +886,25 @@ export default function YearReviewView() {
             </div>
           </div>
         </EditorialSection>
+      )}
+      </div>
+
+      {authed && curatorOpen && (
+        <YearReviewCuratorModal
+          key={`${yearKey}-${curation.brand}-${curation.title}-${curation.cover_photo_id ?? "auto"}-${curation.highlight_ids.join(",")}`}
+          isOpen={curatorOpen}
+          yearKey={yearKey}
+          defaultBrand={fallbackBrand}
+          defaultTitle={defaultMasthead}
+          curation={curation}
+          currentCover={heroFrame}
+          currentHighlights={highlightsList}
+          onClose={() => setCuratorOpen(false)}
+          onSaved={() => {
+            setLoading(true);
+            loadYear(yearParam);
+          }}
+        />
       )}
     </article>
   );

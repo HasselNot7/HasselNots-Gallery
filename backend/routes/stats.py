@@ -1,13 +1,17 @@
 import datetime
+import json
 import math
 import re
 import threading
-from fastapi import APIRouter, Depends, Query, Response
+from typing import Optional
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from pydantic import BaseModel
 from sqlalchemy import func
 from sqlalchemy.orm import Session
+from auth import require_admin
 from database import get_db
 import brand_norm as bn
-from models import Gear, Photo
+from models import Gear, Photo, Setting
 from routes.photos import photo_media_urls
 
 router = APIRouter(prefix="/api/stats", tags=["stats"])
@@ -352,6 +356,121 @@ def _brief_photo(p: Photo) -> dict:
     }
 
 
+YEAR_REVIEW_SETTING_KEY = "year_review_config"
+
+
+def _load_year_review_config(db: Session) -> dict:
+    row = db.query(Setting).filter(Setting.key == YEAR_REVIEW_SETTING_KEY).first()
+    if not row or not row.value:
+        return {"brand": "", "years": {}}
+    try:
+        parsed = json.loads(row.value)
+        if not isinstance(parsed, dict):
+            return {"brand": "", "years": {}}
+        brand = parsed.get("brand") if isinstance(parsed.get("brand"), str) else ""
+        years = parsed.get("years") if isinstance(parsed.get("years"), dict) else {}
+        return {"brand": brand, "years": years}
+    except Exception:
+        return {"brand": "", "years": {}}
+
+
+def _save_year_review_config(db: Session, cfg: dict) -> None:
+    raw = json.dumps(cfg, ensure_ascii=False)
+    row = db.query(Setting).filter(Setting.key == YEAR_REVIEW_SETTING_KEY).first()
+    if row:
+        row.value = raw
+    else:
+        db.add(Setting(key=YEAR_REVIEW_SETTING_KEY, value=raw))
+    db.commit()
+
+
+def _normalize_year_entry(entry: object) -> dict:
+    if not isinstance(entry, dict):
+        return {"title": "", "cover_photo_id": None, "highlight_ids": []}
+    title = entry.get("title").strip() if isinstance(entry.get("title"), str) else ""
+    cover_raw = entry.get("cover_photo_id")
+    cover_id = int(cover_raw) if isinstance(cover_raw, int) and cover_raw > 0 else None
+    hl_raw = entry.get("highlight_ids")
+    hl_ids: list[int] = []
+    if isinstance(hl_raw, list):
+        seen: set[int] = set()
+        for item in hl_raw:
+            if isinstance(item, int) and item > 0 and item not in seen:
+                seen.add(item)
+                hl_ids.append(item)
+    return {"title": title, "cover_photo_id": cover_id, "highlight_ids": hl_ids}
+
+
+class YearReviewConfigUpdate(BaseModel):
+    year_key: str
+    brand: Optional[str] = None
+    title: Optional[str] = None
+    cover_photo_id: Optional[int] = None
+    clear_cover: bool = False
+    highlight_ids: Optional[list[int]] = None
+
+
+@router.put("/year-review/config")
+def update_year_review_config(
+    payload: YearReviewConfigUpdate,
+    db: Session = Depends(get_db),
+    _admin=Depends(require_admin),
+):
+    year_key = (payload.year_key or "").strip()
+    if year_key != "all" and not (year_key.isdigit() and len(year_key) == 4):
+        raise HTTPException(status_code=400, detail="Invalid year_key")
+
+    cfg = _load_year_review_config(db)
+    if payload.brand is not None:
+        cfg["brand"] = payload.brand.strip()[:48]
+
+    years = dict(cfg.get("years") or {})
+    entry = _normalize_year_entry(years.get(year_key))
+
+    if payload.title is not None:
+        entry["title"] = payload.title.strip()[:80]
+    if payload.clear_cover:
+        entry["cover_photo_id"] = None
+    elif payload.cover_photo_id is not None:
+        entry["cover_photo_id"] = payload.cover_photo_id if payload.cover_photo_id > 0 else None
+    if payload.highlight_ids is not None:
+        seen: set[int] = set()
+        cleaned: list[int] = []
+        for pid in payload.highlight_ids:
+            if isinstance(pid, int) and pid > 0 and pid not in seen:
+                seen.add(pid)
+                cleaned.append(pid)
+        entry["highlight_ids"] = cleaned[:24]
+
+    if entry["title"] or entry["cover_photo_id"] is not None or entry["highlight_ids"]:
+        years[year_key] = entry
+    else:
+        years.pop(year_key, None)
+
+    cfg["years"] = years
+    _save_year_review_config(db, cfg)
+    return {
+        "brand": cfg["brand"],
+        "year_key": year_key,
+        **entry,
+    }
+
+
+@router.get("/year-review/candidates")
+def year_review_candidates(
+    year: str = Query("all"),
+    db: Session = Depends(get_db),
+    _admin=Depends(require_admin),
+):
+    """供年鉴策展弹窗选取年度封面与年度精选的轻量照片列表。"""
+    q = db.query(Photo).filter(Photo.is_published == True).order_by(Photo.shoot_time.desc(), Photo.id.desc())
+    rows = q.all()
+    if year != "all" and year.isdigit():
+        target_year = int(year)
+        rows = [p for p in rows if p.shoot_time and p.shoot_time.year == target_year]
+    return [_brief_photo(p) for p in rows]
+
+
 @router.get("/year-review")
 def year_review(
     response: Response,
@@ -359,7 +478,7 @@ def year_review(
     db: Session = Depends(get_db),
 ):
     """年度摄影年鉴：按年份（或全部）汇总拍摄节奏、时段光影、地理极点、光学偏好与年度代表作。"""
-    response.headers["Cache-Control"] = "public, max-age=30, stale-while-revalidate=120"
+    response.headers["Cache-Control"] = "no-cache"
 
     all_photos = (
         db.query(Photo)
@@ -367,6 +486,7 @@ def year_review(
         .order_by(Photo.shoot_time.asc(), Photo.id.asc())
         .all()
     )
+    photo_by_id = {p.id: p for p in all_photos}
 
     years_set = sorted({p.shoot_time.year for p in all_photos if p.shoot_time}, reverse=True)
     selected_year: int | None
@@ -376,6 +496,10 @@ def year_review(
         selected_year = int(year)
     else:
         selected_year = years_set[0] if years_set else None
+
+    year_key = str(selected_year) if selected_year is not None else "all"
+    cfg = _load_year_review_config(db)
+    year_cfg = _normalize_year_entry((cfg.get("years") or {}).get(year_key))
 
     photos = [
         p for p in all_photos
@@ -462,24 +586,44 @@ def year_review(
         m_idx = max(range(12), key=lambda i: monthly[i])
         busiest_month = {"month": m_idx + 1, "count": monthly[m_idx]}
 
-    # 年度代表作：兼顾浏览量与不同地点多样性，取最多 8 张
+    # 年度封面：优先使用后台自定义封面，未设置时自动取浏览量最高的作品
     ranked = sorted(photos, key=lambda p: (-(p.views or 0), -(p.id or 0)))
+    custom_cover_id = year_cfg["cover_photo_id"]
+    cover_photo: Photo | None = (
+        photo_by_id.get(custom_cover_id) if custom_cover_id is not None else None
+    )
+    if cover_photo is None and ranked:
+        cover_photo = ranked[0]
+
+    # 年度精选：优先使用自定义顺序列表，未设置时兼顾浏览量与地点多样性自动选最多 7 张（排除封面）
+    custom_hl_ids = year_cfg["highlight_ids"]
     highlights: list[Photo] = []
-    used_locs: dict[str, int] = {}
-    for p in ranked:
-        if len(highlights) >= 8:
-            break
-        loc_key = (p.location_name or "").strip() or f"_id_{p.id}"
-        if used_locs.get(loc_key, 0) < 2:
-            highlights.append(p)
-            used_locs[loc_key] = used_locs.get(loc_key, 0) + 1
-    if len(highlights) < 8:
-        chosen = {p.id for p in highlights}
-        for p in ranked:
-            if len(highlights) >= 8:
-                break
-            if p.id not in chosen:
+    if custom_hl_ids:
+        for pid in custom_hl_ids:
+            p = photo_by_id.get(pid)
+            if p is not None:
                 highlights.append(p)
+    else:
+        used_locs: dict[str, int] = {}
+        cover_id = cover_photo.id if cover_photo else None
+        for p in ranked:
+            if len(highlights) >= 7:
+                break
+            if p.id == cover_id:
+                continue
+            loc_key = (p.location_name or "").strip() or f"_id_{p.id}"
+            if used_locs.get(loc_key, 0) < 2:
+                highlights.append(p)
+                used_locs[loc_key] = used_locs.get(loc_key, 0) + 1
+        if len(highlights) < 7:
+            chosen = {p.id for p in highlights}
+            if cover_id is not None:
+                chosen.add(cover_id)
+            for p in ranked:
+                if len(highlights) >= 7:
+                    break
+                if p.id not in chosen:
+                    highlights.append(p)
 
     return {
         "available_years": years_set,
@@ -507,5 +651,12 @@ def year_review(
             for name, cnt in sorted(city_counts.items(), key=lambda kv: -kv[1])[:6]
         ],
         "extremes": extremes,
+        "cover": _brief_photo(cover_photo) if cover_photo else None,
         "highlights": [_brief_photo(p) for p in highlights],
+        "curation": {
+            "brand": cfg.get("brand", ""),
+            "title": year_cfg["title"],
+            "cover_photo_id": year_cfg["cover_photo_id"],
+            "highlight_ids": year_cfg["highlight_ids"],
+        },
     }
