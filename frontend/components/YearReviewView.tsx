@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { motion } from "motion/react";
 import { Card, Skeleton } from "@heroui/react";
 import { StageFade } from "@/components/MotionPrimitives";
 
@@ -68,6 +69,280 @@ const EXTREME_META = [
   { key: "east", label: "最东", icon: "east", fmt: (p: ReviewPhoto) => p.longitude != null ? `${Math.abs(p.longitude).toFixed(2)}°${p.longitude >= 0 ? "E" : "W"}` : "" },
   { key: "west", label: "最西", icon: "west", fmt: (p: ReviewPhoto) => p.longitude != null ? `${Math.abs(p.longitude).toFixed(2)}°${p.longitude >= 0 ? "E" : "W"}` : "" },
 ] as const;
+
+const DIAL_STEP = 68;
+
+/**
+ * 电影镜头对焦刻度环年份选择器：
+ * - 正中橙红竖向基准指示线固定不动（无圆点，与图库页镜头对焦环一脉相承）；
+ * - 点击、拖拽或滚轮滚动时，整个刻度带与机械滚花纹同步旋转，将目标年份（或 ∞ 全部）旋至基准线正下方。
+ */
+function YearFocusDial({
+  years,
+  selected,
+  onSelect,
+}: {
+  years: number[];
+  selected: number | "all";
+  onSelect: (next: string) => void;
+}) {
+  const items = useMemo(
+    () => [
+      ...years.map((y) => ({ key: String(y), label: String(y), isAll: false })),
+      { key: "all", label: "全部", isAll: true },
+    ],
+    [years],
+  );
+
+  const activeKey = selected === "all" ? "all" : String(selected);
+  const activeIndex = useMemo(() => {
+    const idx = items.findIndex((it) => it.key === activeKey);
+    return idx >= 0 ? idx : 0;
+  }, [items, activeKey]);
+
+  const [dragging, setDragging] = useState(false);
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const dragRef = useRef<{
+    pointerId: number | null;
+    startX: number;
+    startIdx: number;
+    captured: boolean;
+  }>({ pointerId: null, startX: 0, startIdx: 0, captured: false });
+  const wheelLockRef = useRef(0);
+
+  const displayIndex = dragIndex ?? activeIndex;
+  const trackX = -(displayIndex * DIAL_STEP);
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (items.length <= 1) return;
+    dragRef.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startIdx: activeIndex,
+      captured: false,
+    };
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const st = dragRef.current;
+    if (st.pointerId !== e.pointerId) return;
+    const deltaX = e.clientX - st.startX;
+    if (!st.captured) {
+      if (Math.abs(deltaX) < 5) return;
+      st.captured = true;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      setDragging(true);
+    }
+    const nextIdx = Math.max(0, Math.min(items.length - 1, st.startIdx - deltaX / DIAL_STEP));
+    setDragIndex(nextIdx);
+  };
+
+  const finishDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+    const st = dragRef.current;
+    if (st.pointerId !== e.pointerId) return;
+    const wasCaptured = st.captured;
+    st.pointerId = null;
+    st.captured = false;
+    if (wasCaptured) {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+      const targetIdx = Math.max(
+        0,
+        Math.min(items.length - 1, Math.round(dragIndex ?? activeIndex)),
+      );
+      setDragging(false);
+      setDragIndex(null);
+      if (targetIdx !== activeIndex) {
+        onSelect(items[targetIdx].key);
+      }
+    }
+  };
+
+  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    if (items.length <= 1) return;
+    const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    if (Math.abs(delta) < 12) return;
+    const now = Date.now();
+    if (now - wheelLockRef.current < 160) return;
+    wheelLockRef.current = now;
+    const nextIdx = Math.max(
+      0,
+      Math.min(items.length - 1, activeIndex + (delta > 0 ? 1 : -1)),
+    );
+    if (nextIdx !== activeIndex) {
+      onSelect(items[nextIdx].key);
+    }
+  };
+
+  if (items.length === 0) return null;
+
+  return (
+    <div
+      className="w-full select-none overflow-hidden rounded-2xl border border-primary/14 bg-[#f8f7f3]/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_2px_10px_rgba(20,20,20,0.04)] md:w-[348px]"
+      aria-label="镜头对焦刻度环年份选择"
+    >
+      {/* 顶部视窗微刻标尺头 */}
+      <div className="flex items-center justify-between border-b border-primary/[0.06] px-3.5 py-1">
+        <span
+          className="text-[9px] uppercase tracking-[0.2em] text-outline/80"
+          style={{ fontFamily: "var(--font-sigma)", fontWeight: 500 }}
+        >
+          FOCUS · YEAR
+        </span>
+        <span className="font-mono text-[10px] tabular-nums text-outline/80">
+          {String(activeIndex + 1).padStart(2, "0")}/{String(items.length).padStart(2, "0")}
+        </span>
+      </div>
+
+      {/* 横向旋转圆柱对焦刻度视窗 */}
+      <div
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={finishDrag}
+        onPointerCancel={finishDrag}
+        onWheel={handleWheel}
+        className={`relative h-[54px] w-full overflow-hidden touch-none ${
+          dragging ? "cursor-grabbing" : "cursor-grab"
+        }`}
+      >
+        {/* 固定不动的中央焦平面微光槽 */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 left-1/2 z-10 w-[62px] -translate-x-1/2 border-x border-primary/[0.08] bg-primary/[0.03]"
+        />
+
+        {/* 固定不动的中央 2.5px 橙红竖向基准指示线（无圆点） */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute left-1/2 top-0 z-30 -translate-x-1/2"
+        >
+          <span className="block h-[15px] w-[2.5px] rounded-b-full bg-tertiary shadow-[0_0_8px_rgba(200,75,49,0.38)]" />
+        </div>
+
+        {/* 左右圆柱边缘渐隐遮罩 */}
+        <div
+          className="relative h-full w-full"
+          style={{
+            maskImage:
+              "linear-gradient(to right, transparent 0%, rgba(0,0,0,0.45) 13%, black 26%, black 74%, rgba(0,0,0,0.45) 87%, transparent 100%)",
+            WebkitMaskImage:
+              "linear-gradient(to right, transparent 0%, rgba(0,0,0,0.45) 13%, black 26%, black 74%, rgba(0,0,0,0.45) 87%, transparent 100%)",
+          }}
+        >
+          <motion.div
+            animate={{ x: trackX }}
+            transition={
+              dragging
+                ? { duration: 0 }
+                : { type: "spring", stiffness: 280, damping: 32, mass: 0.75 }
+            }
+            className="absolute inset-y-0 left-1/2 will-change-transform"
+          >
+            {/* 底部同步旋转的细密机械滚花防滑纹 */}
+            <div
+              aria-hidden="true"
+              style={{
+                left: -320,
+                width: items.length * DIAL_STEP + 640,
+                backgroundImage:
+                  "repeating-linear-gradient(to right, rgba(20,20,20,0.22) 0px, rgba(20,20,20,0.22) 1px, transparent 1px, transparent 5px)",
+              }}
+              className="pointer-events-none absolute bottom-0 h-[5px] opacity-55"
+            />
+
+            {/* 相邻年份间的 3 道精密游标副刻线 */}
+            {items.slice(0, -1).map((item, idx) => (
+              <div
+                key={`sub-${item.key}`}
+                aria-hidden="true"
+                style={{ left: idx * DIAL_STEP, width: DIAL_STEP }}
+                className="pointer-events-none absolute top-0 flex justify-evenly"
+              >
+                {[0, 1, 2].map((t) => (
+                  <span key={t} className="block h-[6px] w-px bg-primary/22" />
+                ))}
+              </div>
+            ))}
+
+            {items.map((item, idx) => {
+              const dist = idx - displayIndex;
+              const absDist = Math.abs(dist);
+              const isInFocus = absDist < 0.45;
+              const cylOpacity = isInFocus
+                ? 1
+                : Math.max(0.22, Math.cos(Math.min(absDist / 3.4, 1) * (Math.PI / 2)) * 0.88);
+              const cylScale = isInFocus ? 1 : Math.max(0.84, 1 - absDist * 0.045);
+
+              return (
+                <div
+                  key={item.key}
+                  style={{
+                    left: idx * DIAL_STEP,
+                    width: DIAL_STEP,
+                    opacity: cylOpacity,
+                  }}
+                  className="absolute inset-y-0 -translate-x-1/2"
+                >
+                  <button
+                    type="button"
+                    onClick={() => onSelect(item.key)}
+                    aria-pressed={idx === activeIndex}
+                    style={{ transform: `scale(${cylScale})`, transformOrigin: "center top" }}
+                    className="flex h-full w-full flex-col items-center pt-0 pb-1.5 cursor-pointer"
+                  >
+                    {/* 顶部主刻线：进入中央橙红基准线下方时由红线接管 */}
+                    <span aria-hidden="true" className="flex h-[15px] items-start justify-center">
+                      <span
+                        className={`block transition-all duration-200 ${
+                          isInFocus
+                            ? "h-3 w-[1.5px] bg-transparent"
+                            : "h-2.5 w-[1.25px] bg-primary/50"
+                        }`}
+                      />
+                    </span>
+
+                    <span
+                      className="mt-1 flex items-baseline gap-0.5 leading-none tabular-nums"
+                      style={{ fontFamily: "var(--font-display)" }}
+                    >
+                      {item.isAll ? (
+                        <>
+                          <span className={isInFocus ? "text-[14px] font-medium text-tertiary" : "text-[12px] text-outline"}>
+                            ∞
+                          </span>
+                          <span
+                            className={
+                              isInFocus
+                                ? "text-[12px] font-medium text-primary"
+                                : "text-[11px] text-primary/70"
+                            }
+                          >
+                            {item.label}
+                          </span>
+                        </>
+                      ) : (
+                        <span
+                          className={
+                            isInFocus
+                              ? "text-[14px] font-medium tracking-[0.04em] text-primary"
+                              : "text-[12px] tracking-[0.04em] text-primary/72"
+                          }
+                        >
+                          {item.label}
+                        </span>
+                      )}
+                    </span>
+                  </button>
+                </div>
+              );
+            })}
+          </motion.div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function YearReviewView() {
   const [yearParam, setYearParam] = useState<string>("latest");
@@ -137,36 +412,11 @@ export default function YearReviewView() {
             </h1>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            {data.available_years.map((y) => {
-              const active = data.selected_year === y;
-              return (
-                <button
-                  key={y}
-                  type="button"
-                  onClick={() => selectYear(String(y))}
-                  className={`rounded-full border px-3 py-1 font-mono text-xs tabular-nums transition-colors cursor-pointer ${
-                    active
-                      ? "border-primary bg-primary text-white"
-                      : "border-border-subtle bg-surface text-on-surface-variant hover:border-primary/40 hover:text-primary"
-                  }`}
-                >
-                  {y}
-                </button>
-              );
-            })}
-            <button
-              type="button"
-              onClick={() => selectYear("all")}
-              className={`rounded-full border px-3 py-1 text-xs transition-colors cursor-pointer ${
-                data.selected_year === "all"
-                  ? "border-primary bg-primary text-white"
-                  : "border-border-subtle bg-surface text-on-surface-variant hover:border-primary/40 hover:text-primary"
-              }`}
-            >
-              全部
-            </button>
-          </div>
+          <YearFocusDial
+            years={data.available_years}
+            selected={data.selected_year}
+            onSelect={selectYear}
+          />
         </header>
       </StageFade>
 
