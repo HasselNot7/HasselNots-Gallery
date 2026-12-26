@@ -654,9 +654,13 @@ export function Sparkline({ series }: { series: number[] }) {
   const points = coords.map((c) => `${c.x.toFixed(2)},${c.y.toFixed(2)}`).join(" ");
   const lastPt = coords[coords.length - 1];
   const last = series[series.length - 1] ?? 0;
+  const total = series.reduce((sum, v) => sum + v, 0);
 
   return (
-    <div className="flex items-center gap-3">
+    <div
+      className="flex items-center gap-3"
+      title={`近 12 个月共出片 ${total} 张，最近一月 ${last} 张`}
+    >
       <div className="relative h-7 flex-1">
         <svg viewBox="0 0 100 30" preserveAspectRatio="none" className="h-full w-full" aria-hidden="true">
           <defs>
@@ -686,7 +690,7 @@ export function Sparkline({ series }: { series: number[] }) {
         )}
       </div>
       <span className="text-metadata-sm shrink-0 tabular-nums text-outline" style={{ fontFamily: MONO }}>
-        12M · {last}
+        近一年 {total} 张
       </span>
     </div>
   );
