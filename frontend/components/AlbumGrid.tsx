@@ -70,7 +70,7 @@ export default function AlbumGrid({ photos }: { photos: Photo[] }) {
                     <img
                       src={resolvePhotoUrl(photo, true)}
                       alt={photo.title}
-                      className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                      className="absolute inset-0 w-full h-full object-cover text-transparent transition-transform duration-700 ease-out group-hover:scale-[1.03]"
                       loading="lazy"
                     />
                   </div>

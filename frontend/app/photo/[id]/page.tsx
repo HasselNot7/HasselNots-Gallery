@@ -238,12 +238,11 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
   const renderGearPlate = (variant: "compact" | "wide") => {
     if (!hasDedicatedLens) return null;
     const cellHeight = variant === "wide" ? "h-[79px]" : "h-[62px]";
-    const svgSize = variant === "wide" ? "h-[66px] w-auto max-w-[196px]" : "h-full w-auto max-w-[200px]";
     return (
       <Link
         href={`/gallery?lens=${encodeURIComponent(photo.lens_model)}`}
         title={`查看 ${photo.lens_model} 拍摄的作品`}
-        className={`group flex items-center justify-center overflow-hidden rounded-xl border border-border-subtle/80 bg-surface/85 px-4 py-1 text-primary/68 transition-all duration-300 hover:border-primary/40 hover:text-primary ${cellHeight}`}
+        className={`group flex w-full items-center justify-center overflow-hidden rounded-xl border border-border-subtle/80 bg-surface/85 px-4 py-1 text-primary/68 transition-all duration-300 hover:border-primary/40 hover:text-primary ${cellHeight}`}
       >
         <LensBlueprint
           brand={photo.lens_make || ""}
@@ -251,7 +250,7 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
           focal={photo.focal_length || ""}
           aperture={photo.aperture || ""}
           orientation="horizontal"
-          className={`${svgSize} transition-transform duration-500 ease-out group-hover:scale-[1.03]`}
+          className="h-full w-full max-w-[200px] transition-transform duration-500 ease-out group-hover:scale-[1.03]"
         />
       </Link>
     );

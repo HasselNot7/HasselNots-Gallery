@@ -107,7 +107,7 @@ export default async function BlogPage() {
                             src={getPhotoImageUrl(a.cover_photo_id, true)}
                             alt={a.title}
                             loading="lazy"
-                            className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                            className="h-full w-full object-cover text-transparent transition-transform duration-700 ease-out group-hover:scale-[1.04]"
                           />
                         </CurtainReveal>
                       </Link>

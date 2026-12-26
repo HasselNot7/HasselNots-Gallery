@@ -436,3 +436,15 @@ export async function fetchSettings(): Promise<SiteSettings> {
     return { ...DEFAULT_SETTINGS };
   }
 }
+
+export async function fetchYearReview(year = "latest"): Promise<unknown | null> {
+  try {
+    const res = await fetch(`${API_BASE}/api/stats/year-review?year=${encodeURIComponent(year)}`, {
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+    return res.json();
+  } catch {
+    return null;
+  }
+}

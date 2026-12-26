@@ -56,7 +56,7 @@ export default async function AlbumsPage() {
                           src={album.cover_thumb_url || getPhotoImageUrl(album.cover_photo_id, true)}
                           alt={album.title}
                           loading="lazy"
-                          className="h-full w-full object-cover transition-transform duration-1000 ease-out group-hover:scale-[1.03]"
+                          className="h-full w-full object-cover text-transparent transition-transform duration-1000 ease-out group-hover:scale-[1.03]"
                         />
                       ) : (
                         <div className="flex h-full w-full items-center justify-center">

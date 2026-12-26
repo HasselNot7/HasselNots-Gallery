@@ -809,7 +809,7 @@ export default function GallerySection({
             </Link>
           )}
         </div>
-        <div className="ml-auto flex items-center gap-3">
+        <div className="flex w-full items-center justify-between gap-3 sm:ml-auto sm:w-auto sm:justify-end">
           {/* 移动端专属：单列大图 / 双列瀑布流一键切换 */}
           <div
             role="group"
@@ -897,7 +897,7 @@ export default function GallerySection({
                               <img
                                 src={resolvePhotoUrl(photo, true)}
                                 alt={photo.title}
-                                className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                                className="absolute inset-0 w-full h-full object-cover text-transparent transition-transform duration-700 ease-out group-hover:scale-[1.03]"
                                 loading="lazy"
                               />
                               <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 flex flex-col justify-end p-4">

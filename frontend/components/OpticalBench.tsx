@@ -57,7 +57,7 @@ export default function OpticalBench({
                 role="tab"
                 aria-selected={active}
                 onClick={() => handleSelectPreset(item.id)}
-                className={`relative shrink-0 rounded-full px-2.5 py-1 text-[10.5px] font-mono tracking-[0.04em] transition-colors cursor-pointer ${
+                className={`relative shrink-0 rounded-full px-2 py-1 text-[10px] font-mono tracking-[0.02em] transition-colors cursor-pointer sm:px-2.5 sm:text-[10.5px] sm:tracking-[0.04em] ${
                   active ? "text-white" : "text-on-surface-variant hover:text-primary"
                 }`}
               >

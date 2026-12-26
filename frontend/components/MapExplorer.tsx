@@ -808,23 +808,7 @@ export default function MapExplorer({
                     <h2 className="text-label-caps text-outline">地点</h2>
                     <span className="text-metadata-sm text-outline font-mono">{locations.length}</span>
                   </div>
-                  {locations.length >= 2 && (
-                <button
-                  type="button"
-                  onClick={() => setJourneyOpen((v) => !v)}
-                  aria-pressed={journeyOpen}
-                  aria-label={journeyOpen ? "退出轨迹回放" : "时间轨迹回放"}
-                  className={`inline-flex h-10 items-center gap-1.5 rounded-full border px-3 text-xs backdrop-blur-md shadow-lg transition-colors cursor-pointer md:h-9 ${
-                    journeyOpen
-                      ? "border-tertiary bg-tertiary text-white"
-                      : "border-primary/15 bg-surface/92 text-primary hover:bg-surface"
-                  }`}
-                >
-                  <span aria-hidden className="material-symbols-outlined text-[16px]">route</span>
-                  <span>轨迹</span>
-                </button>
-              )}
-              {immersive && (
+                  {immersive && (
                     <button
                       type="button"
                       onClick={() => setImmersiveSidebar(false)}

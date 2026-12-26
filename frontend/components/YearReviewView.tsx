@@ -27,7 +27,7 @@ interface ReviewPhoto {
   thumb_url: string;
 }
 
-interface YearReviewData {
+export interface YearReviewData {
   available_years: number[];
   selected_year: number | "all";
   summary: {
@@ -366,7 +366,11 @@ function YearFocusScale({
   );
 }
 
-export default function YearReviewView() {
+export default function YearReviewView({
+  initialData = null,
+}: {
+  initialData?: YearReviewData | null;
+}) {
   const { site_title, site_name } = useSiteConfig();
   const authed = useSyncExternalStore(
     subscribeAuth,
@@ -374,9 +378,10 @@ export default function YearReviewView() {
     getAuthServerSnapshot,
   );
   const [yearParam, setYearParam] = useState<string>("latest");
-  const [data, setData] = useState<YearReviewData | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [data, setData] = useState<YearReviewData | null>(initialData);
+  const [loading, setLoading] = useState(!initialData);
   const [curatorOpen, setCuratorOpen] = useState(false);
+  const skippedInitialRef = useRef(Boolean(initialData));
 
   const loadYear = useCallback((target: string) => {
     fetch(`/api/stats/year-review?year=${encodeURIComponent(target)}`, {
@@ -393,6 +398,10 @@ export default function YearReviewView() {
   }, []);
 
   useEffect(() => {
+    if (skippedInitialRef.current && yearParam === "latest") {
+      skippedInitialRef.current = false;
+      return;
+    }
     let cancelled = false;
     fetch(`/api/stats/year-review?year=${encodeURIComponent(yearParam)}`, {
       cache: "no-store",

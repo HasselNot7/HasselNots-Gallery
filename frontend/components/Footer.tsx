@@ -10,6 +10,7 @@ const NAV_LINKS = [
   { href: "/blog", label: "笔记" },
   { href: "/map", label: "足迹" },
   { href: "/equipment", label: "器材" },
+  { href: "/year", label: "年鉴" },
 ];
 
 const SERIF = { fontFamily: "'Noto Serif SC', serif", fontWeight: 500 };

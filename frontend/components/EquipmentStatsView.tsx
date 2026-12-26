@@ -165,10 +165,7 @@ export default function EquipmentStatsView({
                   showOffAxis={opticalBenchMultifield}
                 />
               </div>
-              <div
-                className="lg:col-span-7 flex overflow-x-auto snap-x snap-mandatory gap-4 pb-1 sm:grid sm:grid-cols-3 sm:gap-5 sm:overflow-visible sm:pb-0 items-center lg:border-l lg:border-border-subtle/70 lg:pl-6"
-                style={{ scrollbarWidth: "none" }}
-              >
+              <div className="lg:col-span-7 grid grid-cols-3 items-center gap-2 sm:gap-5 lg:border-l lg:border-border-subtle/70 lg:pl-6">
                 {blueprintSpecs.map((spec, idx) => {
                   const svg = (
                     <LensBlueprint
@@ -178,7 +175,7 @@ export default function EquipmentStatsView({
                       aperture={spec.aperture}
                       showDimensions
                       variant={(idx % 3) as 0 | 1 | 2}
-                      className="mx-auto h-[200px] w-full max-w-[230px] text-primary/48 transition-colors duration-300 group-hover:text-primary/90 sm:h-[240px]"
+                      className="mx-auto h-[132px] w-full max-w-[230px] text-primary/48 transition-colors duration-300 group-hover:text-primary/90 sm:h-[210px] md:h-[240px]"
                     />
                   );
                   return spec.href ? (
@@ -186,12 +183,12 @@ export default function EquipmentStatsView({
                       key={`${spec.model || spec.focal}-${idx}`}
                       href={spec.href}
                       title={`查看 ${spec.brand} ${spec.model || spec.focal} 作品`}
-                      className="group block min-w-[180px] shrink-0 snap-center rounded-xl py-1 transition-transform duration-300 hover:-translate-y-0.5 sm:min-w-0"
+                      className="group block min-w-0 rounded-xl py-1 transition-transform duration-300 hover:-translate-y-0.5"
                     >
                       {svg}
                     </Link>
                   ) : (
-                    <div key={`${spec.model || spec.focal}-${idx}`} className="min-w-[180px] shrink-0 snap-center py-1 sm:min-w-0">
+                    <div key={`${spec.model || spec.focal}-${idx}`} className="min-w-0 py-1">
                       {svg}
                     </div>
                   );

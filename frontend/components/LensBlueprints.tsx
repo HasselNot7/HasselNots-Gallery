@@ -3353,11 +3353,9 @@ export function LensBlueprint({
   const f = focal.toLowerCase();
   const full = `${b} ${m} ${f}`;
 
-  // 4 款原生横向绘制的镜头：DZOFILM 电影头 / Sony PZ 16-50 / Sigma 70-200 Sports / SG-image 饼干头
+  // 3 款原生横向绘制的镜头：Sony PZ 16-50 / Sigma 70-200 Sports / SG-image 饼干头
+  // 注：DZOFILM CineLensBlueprint 为竖构图（viewBox 244×286），horizontal 模式下需与其余竖构图镜头一同旋转 90°
   const isNativeHorizontal =
-    (!full.includes("nisi") &&
-      !full.includes("athena") &&
-      (full.includes("dzofilm") || full.includes("anamorphic") || full.includes("cine") || /\bt\d/.test(m))) ||
     ((b.includes("sony") || /\be\s+pz\b/.test(m)) &&
       (m.includes("pz 16-50") || m.includes("16-50") || full.includes("power zoom") || m.includes("e pz"))) ||
     m.includes("70-200") ||
@@ -3377,7 +3375,7 @@ export function LensBlueprint({
           showDimensions={showDimensions}
           variant={variant}
           orientation="auto"
-          className="h-[196px] w-[62px] shrink-0 rotate-90"
+          className="h-[176px] w-[58px] shrink-0 rotate-90"
         />
       </div>
     );
