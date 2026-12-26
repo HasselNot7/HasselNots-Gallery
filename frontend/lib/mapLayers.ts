@@ -663,8 +663,38 @@ const LAYER_STYLE = `
   .scheme-key-note[data-hide="true"] { display: none; }
   @media (max-width: 767px) {
     .map-scheme { margin: 0 10px 10px 0 !important; }
-    .map-scheme .current-scheme-btn { width: 52px; height: 52px; border-radius: 12px; }
-    .scheme-key-note { top: auto; bottom: 58px; }
+    .map-scheme .current-scheme-btn { width: 46px; height: 46px; padding: 2.5px; border-radius: 11px; }
+    .map-scheme .current-scheme-btn .current-scheme-thumb { border-radius: 8px; }
+    .map-scheme .current-scheme-btn .current-scheme-label { font-size: 8.5px; padding: 8px 2px 2px; }
+    .map-scheme .current-scheme-btn .current-scheme-ico { width: 13px; height: 13px; top: 2px; right: 2px; }
+    .scheme-key-note { top: auto; bottom: 52px; }
+    .scheme-select-shadow .scheme-btn-list {
+      width: min(360px, calc(100vw - 20px));
+      padding: 8px 9px;
+      gap: 7px;
+      border-radius: 14px;
+    }
+    .scheme-group { gap: 4px; }
+    .scheme-group-title { font-size: 9.5px; }
+    .scheme-group-grid {
+      display: flex;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      gap: 5px;
+      padding: 1px 1px 2px;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    .scheme-group-grid::-webkit-scrollbar { display: none; }
+    .scheme-select-shadow .scheme-btn-list .scheme-btn {
+      flex: 0 0 58px;
+      gap: 3px;
+      padding: 2px 2px 3px;
+      border-radius: 9px;
+    }
+    .scheme-btn-thumb { border-radius: 6px; }
+    .scheme-btn-check { width: 12px; height: 12px; top: 2px; right: 2px; }
+    .scheme-btn-name { font-size: 9.5px; }
   }
 `;
 
@@ -912,6 +942,9 @@ export function attachLayerSwitcher(
       const left = Math.max(10, Math.min(r.right - listW, window.innerWidth - listW - 10));
       list.style.left = `${left - sr.left}px`;
       list.style.top = `${top - sr.top}px`;
+      list
+        .querySelector<HTMLElement>('.scheme-btn[data-current="true"]')
+        ?.scrollIntoView({ inline: "nearest", block: "nearest" });
     });
   });
   shadow.addEventListener("pointerdown", (e) => e.stopPropagation());
