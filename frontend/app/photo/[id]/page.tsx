@@ -43,13 +43,13 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 }
 
 /** 行首图标。连字名必须 aria-hidden，否则读屏会念出 "photo_camera" 这种字形名；
-    与值同基线时 12px 图标的墨迹中心比数字高约 1.25px（4x 截图量得），下移补回 */
-function SpecIcon({ name }: { name: string }) {
+    items-baseline 场景下 12px 图标墨迹中心略高，下移 1.25px 补回；items-center 场景居中则不偏移 */
+function SpecIcon({ name, centered = false }: { name: string; centered?: boolean }) {
   return (
     <span
       aria-hidden="true"
-      className="material-symbols-outlined shrink-0 text-outline"
-      style={{ fontSize: 12, transform: "translateY(1.25px)" }}
+      className="material-symbols-outlined shrink-0 text-outline leading-none"
+      style={centered ? { fontSize: 13 } : { fontSize: 12, transform: "translateY(1.25px)" }}
     >
       {name}
     </span>
@@ -448,21 +448,21 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
             </h2>
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-metadata-sm tabular-nums text-on-surface-variant">
-            <span className="inline-flex items-center gap-1.5">
-              <SpecIcon name="aspect_ratio" />
-              {photo.image_width} × {photo.image_height} px · {megapixels} MP
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-metadata-sm leading-none tabular-nums text-on-surface-variant">
+            <span className="inline-flex items-center gap-1.5 leading-none">
+              <SpecIcon name="aspect_ratio" centered />
+              <span>{photo.image_width} × {photo.image_height} px · {megapixels} MP</span>
             </span>
             {photo.altitude != null && (
-              <span className="inline-flex items-center gap-1.5">
-                <SpecIcon name="altitude" />
-                {Number(photo.altitude).toFixed(1)} m
+              <span className="inline-flex items-center gap-1.5 leading-none">
+                <SpecIcon name="altitude" centered />
+                <span>{Number(photo.altitude).toFixed(1)} m</span>
               </span>
             )}
             {coordText && (
-              <span className="inline-flex items-center gap-1.5">
-                <SpecIcon name="my_location" />
-                {coordText}
+              <span className="inline-flex items-center gap-1.5 leading-none">
+                <SpecIcon name="my_location" centered />
+                <span>{coordText}</span>
               </span>
             )}
           </div>
