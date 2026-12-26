@@ -117,7 +117,7 @@ export default function PhotoTitleEditable({
             placeholder="输入照片标题…"
             aria-label="修改照片标题"
             className="min-w-0 flex-1 rounded-xl border border-primary/35 bg-surface-container-low/90 px-3 py-1.5 text-[20px] leading-[1.3] text-primary outline-none transition-colors focus:border-primary/70 focus:bg-white md:text-[23px]"
-            style={{ fontFamily: "var(--font-display)", fontWeight: 400 }}
+            style={{ fontFamily: "var(--font-display)", fontWeight: 600 }}
           />
           <button
             type="button"
@@ -157,7 +157,7 @@ export default function PhotoTitleEditable({
         onDoubleClick={authed ? openEdit : undefined}
         title={authed ? "双击或点击右侧图标修改标题" : undefined}
         className={`min-w-0 break-words ${authed ? "cursor-text" : ""} ${className || ""}`}
-        style={{ fontFamily: "var(--font-display)", fontWeight: 400 }}
+        style={{ fontFamily: "var(--font-display)", fontWeight: 600 }}
       >
         {title || "Untitled"}
       </h1>

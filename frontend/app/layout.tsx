@@ -9,6 +9,7 @@ import { SiteConfigProvider } from "@/lib/site-config";
 
 const sigmaSerif = localFont({
   src: "./fonts/SigmaSerif-Text.ttf",
+  weight: "100 900",
   variable: "--font-sigma",
   display: "swap",
 });
@@ -47,7 +48,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <link rel="dns-prefetch" href="https://cdn.hasselnot.site" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+        <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
       </head>
       <body className="min-h-full flex flex-col relative">
         <PageBackground ripple={ripple} enabled={isOn(settings?.show_water_ripple)} />
