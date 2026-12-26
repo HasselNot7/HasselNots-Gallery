@@ -20,11 +20,15 @@ export default async function GalleryPage({
   // 取不到设置时保持 null，hudDecorationsEnabled 会把它退化为「显示装饰」
   let settings: SiteSettings | null = null;
   try {
-    const data = await fetchPhotos(true, 0, 24, filters);
+    const [data, yearsData, settingsData] = await Promise.all([
+      fetchPhotos(true, 0, 24, filters),
+      fetchYears(filters),
+      fetchSettings(),
+    ]);
     items = data.items;
     total = data.total;
-    allYears = await fetchYears(filters);
-    settings = await fetchSettings();
+    allYears = yearsData;
+    settings = settingsData;
   } catch {
     // Backend not available, show empty state
   }
@@ -78,7 +82,7 @@ export default async function GalleryPage({
             {/* Bottom-right: coordinate readout */}
             <div className="absolute bottom-4 right-6 z-20 pointer-events-none hidden lg:block text-right text-[9px] text-primary/50 font-mono leading-4">
               <div>NODE: {total}</div>
-              <div>BATCH: 12</div>
+              <div>BATCH: 24</div>
               <div>STREAM: OK</div>
             </div>
           </>

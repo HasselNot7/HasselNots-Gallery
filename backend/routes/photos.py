@@ -1,4 +1,5 @@
 import os
+import re
 import uuid
 import base64
 import datetime
@@ -395,6 +396,7 @@ def _parse_date(value) -> datetime.datetime | None:
 
 @router.get("")
 def list_photos(
+    response: Response,
     published_only: bool = Query(True),
     skip: int = Query(0, ge=0),
     limit: int = Query(12, ge=1, le=100),
@@ -402,21 +404,39 @@ def list_photos(
     camera: str | None = Query(None),
     lens: str | None = Query(None),
     location: str | None = Query(None),
+    until_month: str | None = Query(None),
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
+    is_admin = bool(current_user is not None and current_user.is_admin)
     query = db.query(Photo)
-    if published_only and (current_user is None or not current_user.is_admin):
+    if published_only and not is_admin:
         query = query.filter(Photo.is_published == True)
-    elif not published_only and (current_user is None or not current_user.is_admin):
+    elif not published_only and not is_admin:
         raise HTTPException(status_code=403, detail="Admin access required")
     query = _apply_photo_filters(query, album_id=album_id, camera=camera, lens=lens, location=location)
 
+    # 公开匿名浏览可安全短缓存；管理员态禁止缓存以便上传/修改立即可见
+    if published_only and not is_admin:
+        response.headers["Cache-Control"] = "public, max-age=15, stale-while-revalidate=60"
+    else:
+        response.headers["Cache-Control"] = "private, no-store"
+
     total = query.count()
+    effective_limit = limit
+    if until_month and re.fullmatch(r"\d{4}-\d{2}", until_month.strip()):
+        try:
+            y_str, m_str = until_month.strip().split("-")
+            start_dt = datetime.datetime(int(y_str), int(m_str), 1, 0, 0, 0)
+            count_through = query.filter(Photo.shoot_time >= start_dt).count()
+            effective_limit = min(500, max(limit, count_through - skip + 6))
+        except ValueError:
+            pass
+
     photos = (
         query.order_by(Photo.shoot_time.desc().nullslast(), Photo.created_at.desc(), Photo.id.desc())
         .offset(skip)
-        .limit(limit)
+        .limit(effective_limit)
         .all()
     )
     return {"items": [photo_to_out(p) for p in photos], "total": total}
@@ -435,11 +455,13 @@ def list_geotagged(db: Session = Depends(get_db)):
 
 @router.get("/years")
 def list_years(
+    response: Response,
     camera: str | None = Query(None),
     lens: str | None = Query(None),
     location: str | None = Query(None),
     db: Session = Depends(get_db),
 ):
+    response.headers["Cache-Control"] = "public, max-age=30, stale-while-revalidate=120"
     base = _apply_photo_filters(
         db.query(Photo).filter(Photo.shoot_time.isnot(None), Photo.is_published == True),
         camera=camera,

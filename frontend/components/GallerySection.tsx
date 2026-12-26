@@ -621,6 +621,66 @@ function formatTime(dateStr: string | null) {
   });
 }
 
+const GALLERY_CACHE_TTL_MS = 10 * 60 * 1000;
+
+interface SavedGalleryState {
+  ts: number;
+  firstId: number | null;
+  scrollY: number;
+  photos: Photo[];
+  total: number;
+  activeYear: string;
+  mobileCols: 1 | 2;
+}
+
+/** 图库卡片缩略图：首屏高优先级直出 + 轻呼吸暖纸占位 + 解码完成柔和淡入 */
+function GalleryThumb({
+  src,
+  alt,
+  eager,
+  highPriority,
+}: {
+  src: string;
+  alt: string;
+  eager: boolean;
+  highPriority: boolean;
+}) {
+  const imgRef = useRef<HTMLImageElement>(null);
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    const el = imgRef.current;
+    if (el && el.complete && el.naturalWidth > 0) {
+      const raf = requestAnimationFrame(() => setLoaded(true));
+      return () => cancelAnimationFrame(raf);
+    }
+  }, [src]);
+
+  return (
+    <>
+      {!loaded && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 animate-pulse bg-[#f2f1ec]"
+        />
+      )}
+      <img
+        ref={imgRef}
+        src={src}
+        alt={alt}
+        loading={eager ? "eager" : "lazy"}
+        decoding="async"
+        fetchPriority={highPriority ? "high" : undefined}
+        onLoad={() => setLoaded(true)}
+        onError={() => setLoaded(true)}
+        className={`absolute inset-0 h-full w-full object-cover text-transparent transition-all duration-500 ease-out group-hover:scale-[1.03] ${
+          loaded ? "opacity-100" : "opacity-0"
+        }`}
+      />
+    </>
+  );
+}
+
 export default function GallerySection({
   initialPhotos,
   initialTotal,
@@ -635,6 +695,7 @@ export default function GallerySection({
   const filterCamera = filters?.camera;
   const filterLens = filters?.lens;
   const filterLocation = filters?.location;
+  const storageKey = `gallery_state_v1:${filterCamera ?? ""}|${filterLens ?? ""}|${filterLocation ?? ""}`;
   const activeFilters = [
     filterCamera ? { key: "camera", label: "机身", value: filterCamera } : null,
     filterLens ? { key: "lens", label: "镜头", value: filterLens } : null,
@@ -664,6 +725,9 @@ export default function GallerySection({
   const colCount = isNarrow ? mobileCols : desktopCols;
   const gridRef = useRef<HTMLDivElement>(null);
   const photosRef = useRef(photos);
+  const totalRef = useRef(total);
+  const activeYearRef = useRef(activeYear);
+  const mobileColsRef = useRef(mobileCols);
 
   const years = allYears;
 
@@ -671,66 +735,169 @@ export default function GallerySection({
   const hasMoreRef = useRef(hasMore);
   const sentinelRef = useRef<HTMLDivElement>(null);
 
-  // 无限滚动的 IntersectionObserver 回调要读最新值，因此在提交后同步，而不是 render 期写 ref
+  // 无限滚动与状态缓存回调要读最新值，因此在提交后同步
   useEffect(() => {
     photosRef.current = photos;
+    totalRef.current = total;
+    activeYearRef.current = activeYear;
+    mobileColsRef.current = mobileCols;
     hasMoreRef.current = hasMore;
   });
 
+  const persistState = useCallback(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const curPhotos = photosRef.current;
+      const payload: SavedGalleryState = {
+        ts: Date.now(),
+        firstId: curPhotos[0]?.id ?? null,
+        scrollY: window.scrollY,
+        photos: curPhotos.slice(0, 300),
+        total: totalRef.current,
+        activeYear: activeYearRef.current,
+        mobileCols: mobileColsRef.current,
+      };
+      window.sessionStorage.setItem(storageKey, JSON.stringify(payload));
+    } catch {
+      // sessionStorage 满或禁用时静默跳过
+    }
+  }, [storageKey]);
+
+  // 从照片详情页返回图库时，恢复之前已加载的批次与滚动位置
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    let raw: string | null = null;
+    try {
+      raw = window.sessionStorage.getItem(storageKey);
+    } catch {
+      return;
+    }
+    if (!raw) return;
+    try {
+      const saved = JSON.parse(raw) as SavedGalleryState;
+      const fresh = Date.now() - saved.ts < GALLERY_CACHE_TTL_MS;
+      const sameHead = (initialPhotos[0]?.id ?? null) === saved.firstId;
+      if (!fresh || !sameHead || !Array.isArray(saved.photos)) return;
+
+      const raf = requestAnimationFrame(() => {
+        if (saved.photos.length > initialPhotos.length) {
+          setPhotos(saved.photos);
+          photosRef.current = saved.photos;
+          setTotal(saved.total);
+        }
+        if (saved.activeYear) setActiveYear(saved.activeYear);
+        if (saved.mobileCols === 1 || saved.mobileCols === 2) setMobileCols(saved.mobileCols);
+        if (saved.scrollY > 80) {
+          requestAnimationFrame(() => {
+            window.scrollTo({ top: saved.scrollY, behavior: "instant" as ScrollBehavior });
+          });
+        }
+      });
+      return () => cancelAnimationFrame(raf);
+    } catch {
+      // ignore corrupted storage
+    }
+  }, [storageKey, initialPhotos]);
+
+  useEffect(() => {
+    let saveTimer: ReturnType<typeof setTimeout> | null = null;
+    const onScrollSave = () => {
+      if (saveTimer) clearTimeout(saveTimer);
+      saveTimer = setTimeout(persistState, 220);
+    };
+    window.addEventListener("scroll", onScrollSave, { passive: true });
+    window.addEventListener("pagehide", persistState);
+    return () => {
+      if (saveTimer) clearTimeout(saveTimer);
+      window.removeEventListener("scroll", onScrollSave);
+      window.removeEventListener("pagehide", persistState);
+      persistState();
+    };
+  }, [persistState]);
+
   const loadingRef = useRef(false);
 
-  const loadMore = useCallback(async (): Promise<boolean> => {
-    if (loadingRef.current) return false;
-    loadingRef.current = true;
-    setLoadingMore(true);
-    try {
-      const params = new URLSearchParams({
-        published_only: "true",
-        skip: String(photosRef.current.length),
-        limit: String(PAGE_SIZE),
-      });
-      if (filterCamera) params.set("camera", filterCamera);
-      if (filterLens) params.set("lens", filterLens);
-      if (filterLocation) params.set("location", filterLocation);
-      const res = await fetch(`/api/photos?${params.toString()}`);
-      const data = await res.json();
-      setPhotos((prev) => {
-        const seen = new Set(prev.map((p) => p.id));
-        const merged = [...prev, ...data.items.filter((p: Photo) => !seen.has(p.id))];
-        photosRef.current = merged;
-        return merged;
-      });
-      setTotal(data.total);
-      return data.items.length > 0;
-    } catch {
-      return false;
-    } finally {
-      loadingRef.current = false;
-      setLoadingMore(false);
-    }
-  }, [filterCamera, filterLens, filterLocation]);
+  const loadMore = useCallback(
+    async (untilMonth?: string): Promise<boolean> => {
+      if (loadingRef.current) return false;
+      loadingRef.current = true;
+      setLoadingMore(true);
+      try {
+        const params = new URLSearchParams({
+          published_only: "true",
+          skip: String(photosRef.current.length),
+          limit: String(PAGE_SIZE),
+        });
+        if (filterCamera) params.set("camera", filterCamera);
+        if (filterLens) params.set("lens", filterLens);
+        if (filterLocation) params.set("location", filterLocation);
+        if (untilMonth) params.set("until_month", untilMonth);
+        const res = await fetch(`/api/photos?${params.toString()}`);
+        const data = await res.json();
+        setPhotos((prev) => {
+          const seen = new Set(prev.map((p) => p.id));
+          const merged = [...prev, ...data.items.filter((p: Photo) => !seen.has(p.id))];
+          photosRef.current = merged;
+          return merged;
+        });
+        setTotal(data.total);
+        return data.items.length > 0;
+      } catch {
+        return false;
+      } finally {
+        loadingRef.current = false;
+        setLoadingMore(false);
+      }
+    },
+    [filterCamera, filterLens, filterLocation],
+  );
 
   const jumpTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // 程序化跳转期间抑制滚动联动，避免激活态沿滚动路径乱跳；滚动静默后恢复
   const spyHoldTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const spyHoldRef = useRef(false);
-  const jumpToYear = useCallback((year: string) => {
-    setActiveYear(year);
-    spyHoldRef.current = true;
-    if (jumpTimerRef.current) clearTimeout(jumpTimerRef.current);
-    jumpTimerRef.current = setTimeout(async () => {
-      const target = () =>
-        gridRef.current?.querySelector(`[data-year="${year}"]`) as HTMLElement | null;
-      let el = target();
-      while (!el && hasMore) {
-        const ok = await loadMore();
-        if (!ok) break;
-        el = target();
-      }
+  const jumpToYear = useCallback(
+    (year: string) => {
+      setActiveYear(year);
       spyHoldRef.current = true;
-      el?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 120);
-  }, [hasMore, loadMore]);
+      if (jumpTimerRef.current) clearTimeout(jumpTimerRef.current);
+      jumpTimerRef.current = setTimeout(async () => {
+        const target = () =>
+          gridRef.current?.querySelector(`[data-year="${year}"]`) as HTMLElement | null;
+        let el = target();
+        if (!el && hasMoreRef.current) {
+          // 一次请求直达目标月份，避免旧版串行多页循环拉取
+          await loadMore(year);
+          await new Promise<void>((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+          );
+          el = target();
+        }
+        spyHoldRef.current = true;
+        el?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 100);
+    },
+    [loadMore],
+  );
+
+  // 最短列优先（Greedy Shortest-Column）平衡瀑布流：按真实宽高比分配列，既让底端齐平又让触底续载零跳动
+  const columns = useMemo(() => {
+    const cols: { photo: Photo; idx: number }[][] = Array.from({ length: colCount }, () => []);
+    const heights = new Array<number>(colCount).fill(0);
+    photos.forEach((p, idx) => {
+      let minCol = 0;
+      for (let c = 1; c < colCount; c++) {
+        if (heights[c] < heights[minCol]) minCol = c;
+      }
+      cols[minCol].push({ photo: p, idx });
+      const ratio =
+        p.image_width && p.image_height
+          ? p.image_height / p.image_width
+          : 0.75;
+      heights[minCol] += Math.min(2.2, Math.max(0.35, ratio)) + 0.08;
+    });
+    return cols;
+  }, [photos, colCount]);
 
   useEffect(() => {
     return () => {
@@ -859,66 +1026,64 @@ export default function GallerySection({
             </div>
           ) : (
             <>
-              {/* flex 多列瀑布流（不用 CSS columns，避免阴影被碎片裁剪） */}
+              {/* flex 多列最短列优先平衡瀑布流（不用 CSS columns，避免阴影被碎片裁剪） */}
               <div
                 ref={gridRef}
                 className={`grid ${
                   mobileCols === 1 ? "grid-cols-1 gap-4" : "grid-cols-2 gap-3"
                 } sm:grid-cols-2 sm:gap-6 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5`}
               >
-                {(() => {
-                  const columns: Photo[][] = Array.from({ length: colCount }, () => []);
-                  photos.forEach((p, i) => columns[i % colCount].push(p));
-                  return columns.map((col, c) => (
-                    <Reveal
-                      key={c}
-                      delay={(c % 3) * 80}
-                      amount={0}
-                      className={`flex flex-col ${mobileCols === 1 ? "gap-4" : "gap-3"} sm:gap-6 min-w-0`}
-                    >
-                      {col.map((photo) => {
-                        const idx = photos.indexOf(photo);
-                        const year = yearOf(photo);
-                        return (
-                          <button
-                            key={photo.id}
-                            data-year={year}
-                            onClick={() => setLightboxIndex(idx)}
-                            className="group relative overflow-hidden rounded-xl border border-border-subtle bg-surface block w-full shadow-[0_4px_12px_rgba(0,0,0,0.16),0_10px_24px_rgba(0,0,0,0.14)] sm:shadow-[0_6px_14px_rgba(0,0,0,0.30),0_22px_52px_rgba(0,0,0,0.38)] transition-all duration-500 ease-out hover:-translate-y-2 hover:border-primary/30 hover:shadow-[0_14px_32px_rgba(0,0,0,0.44),0_44px_88px_rgba(0,0,0,0.50)] scroll-mt-40 text-left cursor-pointer"
+                {columns.map((col, c) => (
+                  <Reveal
+                    key={c}
+                    delay={(c % 3) * 80}
+                    amount={0}
+                    className={`flex flex-col ${mobileCols === 1 ? "gap-4" : "gap-3"} sm:gap-6 min-w-0`}
+                  >
+                    {col.map(({ photo, idx }) => {
+                      const year = yearOf(photo);
+                      return (
+                        <button
+                          key={photo.id}
+                          data-year={year}
+                          onClick={() => {
+                            persistState();
+                            setLightboxIndex(idx);
+                          }}
+                          className="group relative overflow-hidden rounded-xl border border-border-subtle bg-surface block w-full shadow-[0_4px_12px_rgba(0,0,0,0.16),0_10px_24px_rgba(0,0,0,0.14)] sm:shadow-[0_6px_14px_rgba(0,0,0,0.30),0_22px_52px_rgba(0,0,0,0.38)] transition-all duration-500 ease-out hover:-translate-y-2 hover:border-primary/30 hover:shadow-[0_14px_32px_rgba(0,0,0,0.44),0_44px_88px_rgba(0,0,0,0.50)] scroll-mt-40 text-left cursor-pointer"
+                        >
+                          <div
+                            className="relative w-full overflow-hidden rounded-xl bg-surface-container-low"
+                            style={{
+                              aspectRatio: photo.image_width && photo.image_height
+                                ? `${photo.image_width} / ${photo.image_height}`
+                                : "4 / 3",
+                            }}
                           >
-                            <div
-                              className="relative w-full overflow-hidden rounded-xl bg-surface-container-low"
-                              style={{
-                                aspectRatio: photo.image_width && photo.image_height
-                                  ? `${photo.image_width} / ${photo.image_height}`
-                                  : "4 / 3",
-                              }}
-                            >
-                              <img
-                                src={resolvePhotoUrl(photo, true)}
-                                alt={photo.title}
-                                className="absolute inset-0 w-full h-full object-cover text-transparent transition-transform duration-700 ease-out group-hover:scale-[1.03]"
-                                loading="lazy"
-                              />
-                              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 flex flex-col justify-end p-4">
-                                <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-white/75 translate-y-1.5 group-hover:translate-y-0 transition-transform duration-500 ease-out">
-                                  {formatDate(photo.shoot_time)}
-                                  {photo.shoot_time && ` · ${formatTime(photo.shoot_time)}`}
+                            <GalleryThumb
+                              src={resolvePhotoUrl(photo, true)}
+                              alt={photo.title}
+                              eager={idx < 8}
+                              highPriority={idx < 4}
+                            />
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 flex flex-col justify-end p-4">
+                              <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-white/75 translate-y-1.5 group-hover:translate-y-0 transition-transform duration-500 ease-out">
+                                {formatDate(photo.shoot_time)}
+                                {photo.shoot_time && ` · ${formatTime(photo.shoot_time)}`}
+                              </span>
+                              <div className="mt-1.5 flex items-center justify-between gap-2 translate-y-1.5 group-hover:translate-y-0 transition-transform duration-500 ease-out delay-[30ms]">
+                                <span className="truncate text-[15px] font-medium text-white leading-tight" style={{ fontFamily: "var(--font-display)" }}>
+                                  {photo.title || "Untitled"}
                                 </span>
-                                <div className="mt-1.5 flex items-center justify-between gap-2 translate-y-1.5 group-hover:translate-y-0 transition-transform duration-500 ease-out delay-[30ms]">
-                                  <span className="truncate text-[15px] font-medium text-white leading-tight" style={{ fontFamily: "var(--font-display)" }}>
-                                    {photo.title || "Untitled"}
-                                  </span>
-                                  <span className="material-symbols-outlined shrink-0 text-white/90 text-[16px]">open_in_full</span>
-                                </div>
+                                <span className="material-symbols-outlined shrink-0 text-white/90 text-[16px]">open_in_full</span>
                               </div>
                             </div>
-                          </button>
-                        );
-                      })}
-                    </Reveal>
-                  ));
-                })()}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </Reveal>
+                ))}
               </div>
 
               <div ref={sentinelRef} className="flex items-center justify-center gap-2 mt-12 py-2">
@@ -939,6 +1104,9 @@ export default function GallerySection({
         <Lightbox
           photos={photos}
           index={lightboxIndex}
+          hasMore={hasMore}
+          totalCount={total}
+          onNeedMore={() => void loadMore()}
           onClose={() => setLightboxIndex(null)}
           onNavigate={setLightboxIndex}
         />

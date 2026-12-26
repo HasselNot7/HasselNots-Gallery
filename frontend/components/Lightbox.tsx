@@ -33,11 +33,17 @@ export default function Lightbox({
   index,
   onClose,
   onNavigate,
+  hasMore = false,
+  totalCount,
+  onNeedMore,
 }: {
   photos: LightboxPhoto[];
   index: number;
   onClose: () => void;
   onNavigate: (nextIndex: number) => void;
+  hasMore?: boolean;
+  totalCount?: number;
+  onNeedMore?: () => void;
 }) {
   const photo = photos[index];
   const { show_frame_button } = useSiteConfig();
@@ -109,8 +115,40 @@ export default function Lightbox({
 
   const next = useCallback(() => {
     setDirection(1);
-    onNavigate((index + 1) % photos.length);
-  }, [index, photos.length, onNavigate]);
+    if (index + 1 >= photos.length) {
+      if (hasMore) {
+        onNeedMore?.();
+        return;
+      }
+      onNavigate(0);
+      return;
+    }
+    onNavigate(index + 1);
+  }, [index, photos.length, hasMore, onNeedMore, onNavigate]);
+
+  // 接近已加载末尾时自动静默续载下一批，实现整库连续翻看
+  useEffect(() => {
+    if (!photo || !hasMore || !onNeedMore) return;
+    if (index >= photos.length - 3) {
+      onNeedMore();
+    }
+  }, [photo, index, photos.length, hasMore, onNeedMore]);
+
+  // 后台静默预加载前后相邻 1 张高清原图，翻页即刻清晰呈现
+  useEffect(() => {
+    if (!photo || photos.length <= 1) return;
+    const timer = window.setTimeout(() => {
+      const neighbors: LightboxPhoto[] = [];
+      if (index + 1 < photos.length) neighbors.push(photos[index + 1]);
+      if (index - 1 >= 0) neighbors.push(photos[index - 1]);
+      for (const n of neighbors) {
+        const img = new window.Image();
+        img.decoding = "async";
+        img.src = resolvePhotoUrl(n, false);
+      }
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [photo, index, photos]);
 
   // 底部缩略胶片条自动居中当前帧
   useEffect(() => {
@@ -276,7 +314,7 @@ export default function Lightbox({
                 className="shrink-0 text-metadata-sm tabular-nums text-primary/60"
                 style={{ fontFamily: "'JetBrains Mono', 'Noto Serif SC', monospace" }}
               >
-                {index + 1} / {photos.length}
+                {index + 1} / {totalCount ?? photos.length}
               </span>
               <span
                 className="truncate text-body-md text-primary"
