@@ -79,6 +79,7 @@ function buildHybridStyle(): Promise<StyleSpec> {
             next.layout["text-field"] = [
               "coalesce",
               ["get", "name:zh"],
+              ["get", "name:nonlatin"],
               ["get", "name"],
               ["get", "name:latin"],
             ];
@@ -181,6 +182,11 @@ export function createOsmHybridOverlayLayer(L: any) {
       Promise.all([import("maplibre-gl"), buildHybridStyle()])
         .then(([maplibregl, style]) => {
           if (this._removed || !this._map) return;
+          // MapLibre v6 默认按 import.meta.url 拼相对路径找 worker，Turbopack 打包后会 404；
+          // 显式指向由 public/ 提供的同源 worker 文件即可稳定解码矢量瓦片。
+          if (typeof maplibregl.setWorkerUrl === "function") {
+            maplibregl.setWorkerUrl(`${window.location.origin}/maplibre-gl-worker.mjs`);
+          }
           const c = this._map.getCenter();
           const glMap = new maplibregl.Map({
             container,
@@ -193,17 +199,27 @@ export function createOsmHybridOverlayLayer(L: any) {
             center: [c.lng, c.lat],
             zoom: Math.max(0, this._map.getZoom() - 1),
           });
-          // 隐藏 maplibre canvas 的焦点轮廓与鼠标事件
+          // 未引入 maplibre-gl.css，显式定位 canvas 并禁掉交互与焦点框
           const canvas = glMap.getCanvas();
           if (canvas) {
+            canvas.style.position = "absolute";
+            canvas.style.left = "0";
+            canvas.style.top = "0";
             canvas.style.pointerEvents = "none";
             canvas.style.outline = "none";
+          }
+          const canvasContainer = glMap.getCanvasContainer?.();
+          if (canvasContainer) {
+            canvasContainer.style.position = "relative";
+            canvasContainer.style.width = "100%";
+            canvasContainer.style.height = "100%";
+            canvasContainer.style.pointerEvents = "none";
           }
           this._glMap = glMap;
           onResize();
         })
-        .catch(() => {
-          // 网络异常时静默保留底层 Esri 卫星图，不影响整张地图使用
+        .catch((err) => {
+          console.warn("[OSM Hybrid] overlay failed:", err);
         });
     },
 
