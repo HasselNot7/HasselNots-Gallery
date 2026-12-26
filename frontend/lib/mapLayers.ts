@@ -284,7 +284,7 @@ const LAYER_STYLE = `
   }
   .scheme-select-shadow[data-hide="true"] { display: none; }
   .scheme-select-shadow .scheme-btn-list {
-    position: fixed;
+    position: absolute;
     z-index: 10001;
     display: flex;
     gap: 6px;
@@ -455,6 +455,7 @@ export function attachLayerSwitcher(
   wrap.className = "map-scheme";
 
   const currentBtn = document.createElement("button");
+  currentBtn.type = "button";
   currentBtn.className = "current-scheme-btn";
   currentBtn.style.setProperty("--thumb", `url("${schemeThumb(activeDefs[active].thumb)}")`);
   currentBtn.textContent = activeDefs[active].name;
@@ -478,13 +479,15 @@ export function attachLayerSwitcher(
   list.className = "scheme-btn-list";
   activeDefs.forEach((def, i) => {
     const btn = document.createElement("button");
+    btn.type = "button";
     btn.className = "scheme-btn";
     btn.dataset.scheme = String(i);
     btn.dataset.current = String(i === active);
     btn.dataset.nokey = String(!!def.needsKey && !apiKey);
     btn.style.setProperty("--thumb", `url("${schemeThumb(def.thumb)}")`);
     btn.textContent = def.name;
-    btn.addEventListener("click", () => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
       if (i !== active) {
         groups[active].forEach((l: any) => map.removeLayer(l));
         groups[i].forEach((l: any) => l.addTo(map));
@@ -508,10 +511,12 @@ export function attachLayerSwitcher(
   });
   shadow.appendChild(list);
 
-  currentBtn.addEventListener("click", () => {
+  currentBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
     shadow.dataset.hide = "false";
     // 在按钮附近展开：默认按钮下方靠右对齐，空间不足时移到上方
     requestAnimationFrame(() => {
+      const sr = shadow.getBoundingClientRect();
       const r = currentBtn.getBoundingClientRect();
       const listH = list.offsetHeight;
       const listW = list.offsetWidth;
@@ -520,18 +525,36 @@ export function attachLayerSwitcher(
         top = Math.max(8, r.top - listH - 8);
       }
       const left = Math.max(8, Math.min(r.right - listW, window.innerWidth - listW - 8));
-      list.style.left = `${left}px`;
-      list.style.top = `${top}px`;
+      list.style.left = `${left - sr.left}px`;
+      list.style.top = `${top - sr.top}px`;
     });
   });
+  shadow.addEventListener("pointerdown", (e) => e.stopPropagation());
+  shadow.addEventListener("mousedown", (e) => e.stopPropagation());
   shadow.addEventListener("click", (e) => {
+    e.stopPropagation();
     if (e.target === shadow) shadow.dataset.hide = "true";
   });
 
   wrap.appendChild(currentBtn);
   wrap.appendChild(keyNote);
   container.appendChild(wrap);
-  document.body.appendChild(shadow);
+  if (L.DomEvent) {
+    L.DomEvent.disableClickPropagation(container);
+    L.DomEvent.disableScrollPropagation(container);
+  }
+  // 若地图嵌套在 React Aria Modal（如后台「地图选点」弹窗）里，挂到 document.body 会被
+  // Modal 的 inert / 外部点击拦截直接吞掉点击事件；挂到最近的 dialog 容器内即可正常切换。
+  const mapEl = typeof map.getContainer === "function" ? (map.getContainer() as HTMLElement) : null;
+  const portalHost = mapEl?.closest('[role="dialog"]') || document.body;
+  portalHost.appendChild(shadow);
+
+  if (typeof map.on === "function") {
+    map.on("unload", () => {
+      shadow.remove();
+      styleEl.remove();
+    });
+  }
 
   const isMobile =
     window.matchMedia("(max-width: 767px)").matches ||

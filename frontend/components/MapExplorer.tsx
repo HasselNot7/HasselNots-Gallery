@@ -97,6 +97,26 @@ export default function MapExplorer({
   };
   const [focus, setFocus] = useState<FocusRequest | null>(null);
   const [lightbox, setLightbox] = useState<{ photos: LightboxPhoto[]; index: number } | null>(null);
+  const [immersive, setImmersive] = useState(false);
+  const [immersiveSidebar, setImmersiveSidebar] = useState(false);
+
+  // 沉浸模式锁住外层滚动条，并支持按 Esc 退出（灯箱或地图弹窗打开时优先让给它们）
+  useEffect(() => {
+    if (!immersive) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Escape" || lightbox) return;
+      if (document.querySelector(".leaflet-popup")) return;
+      setImmersive(false);
+      setImmersiveSidebar(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [immersive, lightbox]);
   const rows = useRef<Record<string, HTMLButtonElement | null>>({});
   // 桌面端列表的内滚容器（移动端它是 display:contents，量不出滚动，见下面的 effect）
   const listScroller = useRef<HTMLDivElement>(null);
@@ -642,19 +662,71 @@ export default function MapExplorer({
         <VisitorWorldMap mode="full" defaultTheme={visitorDefaultTheme} />
       ) : (
         <>
-      <div className="relative border-y border-primary/15 lg:flex lg:flex-1 lg:min-h-0 lg:flex-col">
-        <div className="flex flex-col lg:flex-1 lg:min-h-0 lg:flex-row">
+      <div
+        className={
+          immersive
+            ? "fixed inset-0 z-[1200] flex flex-col bg-surface"
+            : "relative border-y border-primary/15 lg:flex lg:flex-1 lg:min-h-0 lg:flex-col"
+        }
+      >
+        <div
+          className={
+            immersive
+              ? "relative flex flex-1 min-h-0 flex-row"
+              : "flex flex-col lg:flex-1 lg:min-h-0 lg:flex-row"
+          }
+        >
           {/* 窄屏：地图按视口比例给高度，并留 320px 下限防止矮屏手机被压成一条；
-              列表跟着铺在文档流里，整页只有页面自身一个滚动容器。
-              用 svh 而不是 vh：iOS Safari 地址栏收放时 vh 按大视口算，滚动瞬间地图会跳一次高度。
-              62svh 是按「地图底边之上还要留一整条地点」倒推的：412x915 上地图 567px，
-              下面剩 224px 刚好露出北京那一组缩略图，既以图为主又不至于看不出还能往下滚。
-              lg 起恢复「锁视口 + 列表内滚」：下面那套 lg:* 原样接管，一个像素都不受移动端影响。 */}
-          <div className="relative h-[62svh] min-h-[320px] lg:h-full lg:min-h-0 lg:flex-1">
+              沉浸模式下铺满 100vw × 100dvh，上下导航与状态栏全部收起，地图不卸载、状态无损保留。 */}
+          <div
+            className={
+              immersive
+                ? "relative h-full min-h-0 flex-1"
+                : "relative h-[62svh] min-h-[320px] lg:h-full lg:min-h-0 lg:flex-1"
+            }
+          >
             {mapDecorations}
 
+            {/* 左下角沉浸模式悬浮控制（避开左上缩放、顶部搜索、右上/右下底图切换器） */}
+            <div className="absolute bottom-4 left-3 z-[650] flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setImmersive((v) => {
+                    if (v) setImmersiveSidebar(false);
+                    return !v;
+                  });
+                }}
+                aria-pressed={immersive}
+                aria-label={immersive ? "退出沉浸模式" : "沉浸模式"}
+                title={immersive ? "退出沉浸模式 (Esc)" : "沉浸模式"}
+                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-primary/15 bg-surface/92 px-3 text-xs text-primary backdrop-blur-md shadow-lg transition-colors hover:bg-surface cursor-pointer md:h-9"
+              >
+                <span aria-hidden className="material-symbols-outlined text-[17px]">
+                  {immersive ? "close_fullscreen" : "open_in_full"}
+                </span>
+                <span>{immersive ? "退出沉浸" : "沉浸"}</span>
+              </button>
+              {immersive && (
+                <button
+                  type="button"
+                  onClick={() => setImmersiveSidebar((v) => !v)}
+                  aria-pressed={immersiveSidebar}
+                  aria-label={immersiveSidebar ? "收起地点列表" : "展开地点列表"}
+                  className={`hidden h-9 items-center gap-1.5 rounded-full border px-3 text-xs backdrop-blur-md shadow-lg transition-colors cursor-pointer lg:inline-flex ${
+                    immersiveSidebar
+                      ? "border-primary bg-primary text-white"
+                      : "border-primary/15 bg-surface/92 text-primary hover:bg-surface"
+                  }`}
+                >
+                  <span aria-hidden className="material-symbols-outlined text-[16px]">view_sidebar</span>
+                  <span>列表</span>
+                </button>
+              )}
+            </div>
+
             {/*
-              地名搜索（在 MapClient 内）走 Open-Meteo / Photon 全球检索，不受年份筛选影响：
+              地名搜索（在 MapClient 内）走后端多源检索，不受年份筛选影响：
               它是「定位」用途而非「浏览」用途，点选结果后正常 flyTo，
               即使该处标记已被筛掉也不做任何特殊处理。
             */}
@@ -669,7 +741,15 @@ export default function MapExplorer({
             />
           </div>
 
-          <aside className="relative w-full glass-panel lg:h-full lg:min-h-0 lg:w-80">
+          <aside
+            className={
+              immersive
+                ? immersiveSidebar
+                  ? "relative hidden h-full min-h-0 w-80 border-l border-primary/12 glass-panel lg:block"
+                  : "hidden"
+                : "relative w-full glass-panel lg:h-full lg:min-h-0 lg:w-80"
+            }
+          >
             {asideDecor}
             {/*
               移动端把 ScrollShadow 变成 display:contents：盒子不再被生成，于是它的

@@ -568,10 +568,20 @@ export default function MapClient({
       render();
       markersReady = true;
 
+      let resizeObserver: ResizeObserver | null = null;
+      if (typeof ResizeObserver !== "undefined") {
+        resizeObserver = new ResizeObserver(() => {
+          map?.invalidateSize({ pan: false });
+        });
+        resizeObserver.observe(mapEl);
+      }
+
       // Ensure correct sizing after mount (mobile layouts, late CSS, etc.)
       setTimeout(() => {
-        if (map) map.invalidateSize();
+        if (map) map.invalidateSize({ pan: false });
       }, 300);
+
+      (mapEl as HTMLElement & { __ro?: ResizeObserver | null }).__ro = resizeObserver;
     });
 
     return () => {
@@ -579,6 +589,8 @@ export default function MapClient({
       // 容器 div 是 React 的，map.remove() 不会带走挂在它上面的监听器；
       // 年份筛选会让这个 effect 整个重跑一遍，不摘就是一次筛选叠一个 handler
       container?.removeEventListener("keydown", closeOnEsc);
+      const ro = (container as (HTMLElement & { __ro?: ResizeObserver | null }) | null)?.__ro;
+      ro?.disconnect();
       if (map) map.remove();
       else if (mapRef.current) mapRef.current.remove();
       if (mapRef.current) mapRef.current = null;

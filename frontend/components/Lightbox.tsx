@@ -112,7 +112,7 @@ export default function Lightbox({
       variant="transparent"
       isOpen={state.isOpen}
       onOpenChange={state.setOpen}
-      className="bg-white/40 backdrop-blur-2xl"
+      className="z-[1500] bg-white/40 backdrop-blur-2xl"
     >
       <Modal.Container size="full">
         {/* .modal__dialog 自带 bg-overlay（不透明）与 p-6，会把背后模糊层完全盖住；
