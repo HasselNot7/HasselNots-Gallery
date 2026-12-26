@@ -6,10 +6,12 @@ import { Modal, useOverlayState } from "@heroui/react";
 export default function PhotoLightbox({
   src,
   alt,
+  triggerClassName = "",
   children,
 }: {
   src: string;
   alt: string;
+  triggerClassName?: string;
   children?: React.ReactNode;
 }) {
   const state = useOverlayState();
@@ -20,7 +22,7 @@ export default function PhotoLightbox({
         type="button"
         onClick={state.open}
         aria-label={alt}
-        className="mx-auto block w-fit max-w-full cursor-zoom-in text-left appearance-none border-0 bg-transparent p-0"
+        className={`mx-auto block max-w-full cursor-zoom-in text-left appearance-none border-0 bg-transparent p-0 ${triggerClassName || "w-fit"}`}
       >
         {children}
       </button>

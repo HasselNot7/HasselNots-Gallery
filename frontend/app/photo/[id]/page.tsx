@@ -258,16 +258,28 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
 
   const photoUrl = resolvePhotoUrl(photo, false);
   const photoThumbUrl = resolvePhotoUrl(photo, true);
+  const landscapeStyle =
+    layoutMode === "landscape" && hasDims
+      ? {
+          width: `min(100%, calc(78vh * ${aspect.toFixed(4)}))`,
+          aspectRatio: `${photo.image_width} / ${photo.image_height}`,
+        }
+      : undefined;
   const photoFrame = (
-    <PhotoLightbox src={photoUrl} alt={photo.title || "Untitled"}>
+    <PhotoLightbox
+      src={photoUrl}
+      alt={photo.title || "Untitled"}
+      triggerClassName={layoutMode === "landscape" ? "w-full" : "w-fit"}
+    >
       <ProgressivePhoto
         thumbSrc={photoThumbUrl}
         fullSrc={photoUrl}
         alt={photo.title}
-        className={`mx-auto block w-auto max-w-full rounded-2xl border border-border-subtle/80 shadow-[0_10px_28px_rgba(15,15,15,0.14),0_26px_64px_rgba(15,15,15,0.15)] ${
+        style={landscapeStyle}
+        className={`mx-auto block max-w-full rounded-2xl border border-border-subtle/80 shadow-[0_10px_28px_rgba(15,15,15,0.14),0_26px_64px_rgba(15,15,15,0.15)] ${
           layoutMode === "landscape"
-            ? "max-h-[78vh]"
-            : "max-h-[min(84vh,740px)]"
+            ? "h-auto max-h-[78vh] object-cover"
+            : "w-auto max-h-[min(84vh,740px)]"
         }`}
       />
     </PhotoLightbox>
@@ -507,7 +519,7 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
 
         {layoutMode === "landscape" ? (
           <div>
-            <StageFade className="flex justify-center">{photoFrame}</StageFade>
+            <StageFade className="w-full">{photoFrame}</StageFade>
             <StageFade delay={0.07} scaleFrom={1} y={14}>{wideInfoBand}</StageFade>
           </div>
         ) : (

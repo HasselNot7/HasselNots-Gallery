@@ -481,7 +481,7 @@ export default function YearReviewView({
       <StageFade scaleFrom={1} y={12}>
         <header className="pt-2 pb-3 md:pt-4 md:pb-4">
           <h1
-            className="select-none text-center text-[clamp(2.6rem,8.8vw,6.4rem)] leading-[0.96] tracking-[0.06em] text-primary"
+            className="select-none text-center text-[clamp(2.15rem,8.6vw,6.4rem)] leading-[0.96] tracking-[0.06em] text-primary"
             style={{ fontFamily: "var(--font-sigma)", fontWeight: 400 }}
           >
             {customMasthead ? (
