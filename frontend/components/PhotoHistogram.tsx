@@ -120,7 +120,13 @@ function areaPath(values: number[], width: number, height: number): string {
   return d;
 }
 
-export default function PhotoHistogram({ photoId }: { photoId: number }) {
+export default function PhotoHistogram({
+  photoId,
+  layout = "stacked",
+}: {
+  photoId: number;
+  layout?: "stacked" | "horizontal";
+}) {
   const [data, setData] = useState<HistogramData | null>(null);
   const [mode, setMode] = useState<"rgb" | "luma">("rgb");
   const [copiedHex, setCopiedHex] = useState<string | null>(null);
@@ -197,10 +203,10 @@ export default function PhotoHistogram({ photoId }: { photoId: number }) {
   if (!data) {
     return (
       <div className="flex flex-col gap-2">
-        <div className="h-[62px] w-full animate-pulse rounded-lg bg-primary/[0.04]" />
+        <div className="h-[54px] w-full animate-pulse rounded-lg bg-primary/[0.04]" />
         <div className="grid grid-cols-5 gap-1.5">
           {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="h-5 animate-pulse rounded-md bg-primary/[0.04]" />
+            <div key={i} className="h-4 animate-pulse rounded-md bg-primary/[0.04]" />
           ))}
         </div>
       </div>
@@ -208,7 +214,7 @@ export default function PhotoHistogram({ photoId }: { photoId: number }) {
   }
 
   return (
-    <div className="flex flex-col gap-2.5">
+    <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
         <span
           className="text-[10px] uppercase tracking-[0.16em] text-outline"
@@ -239,61 +245,71 @@ export default function PhotoHistogram({ photoId }: { photoId: number }) {
         </div>
       </div>
 
-      {/* 光学曝光直方图 */}
-      <div className="overflow-hidden rounded-lg border border-border-subtle/80 bg-surface px-1.5 pt-1.5 pb-0">
-        <svg
-          viewBox="0 0 256 64"
-          className="block h-[58px] w-full"
-          preserveAspectRatio="none"
-          aria-label={mode === "rgb" ? "RGB 直方图" : "亮度直方图"}
-        >
-          {/* 25% / 50% / 75% 曝光分度细线 */}
-          <line x1="64" y1="0" x2="64" y2="64" stroke="rgba(20,20,20,0.07)" strokeWidth="1" strokeDasharray="2 2" />
-          <line x1="128" y1="0" x2="128" y2="64" stroke="rgba(20,20,20,0.09)" strokeWidth="1" strokeDasharray="2 2" />
-          <line x1="192" y1="0" x2="192" y2="64" stroke="rgba(20,20,20,0.07)" strokeWidth="1" strokeDasharray="2 2" />
+      <div
+        className={
+          layout === "horizontal"
+            ? "grid grid-cols-1 gap-2.5 md:grid-cols-[minmax(0,1fr)_320px] md:items-stretch"
+            : "flex flex-col gap-2"
+        }
+      >
+        {/* 光学曝光直方图 */}
+        <div className="overflow-hidden rounded-lg border border-border-subtle/80 bg-surface px-1.5 pt-1 pb-0">
+          <svg
+            viewBox="0 0 256 64"
+            className={`block w-full ${layout === "horizontal" ? "h-[52px]" : "h-[50px]"}`}
+            preserveAspectRatio="none"
+            aria-label={mode === "rgb" ? "RGB 直方图" : "亮度直方图"}
+          >
+            {/* 25% / 50% / 75% 曝光分度细线 */}
+            <line x1="64" y1="0" x2="64" y2="64" stroke="rgba(20,20,20,0.07)" strokeWidth="1" strokeDasharray="2 2" />
+            <line x1="128" y1="0" x2="128" y2="64" stroke="rgba(20,20,20,0.09)" strokeWidth="1" strokeDasharray="2 2" />
+            <line x1="192" y1="0" x2="192" y2="64" stroke="rgba(20,20,20,0.07)" strokeWidth="1" strokeDasharray="2 2" />
 
-          {mode === "rgb" ? (
-            <g style={{ mixBlendMode: "multiply" }}>
-              <path d={areaPath(data.r, 256, 64)} fill="rgba(217, 83, 79, 0.34)" stroke="rgba(217, 83, 79, 0.72)" strokeWidth="0.9" />
-              <path d={areaPath(data.g, 256, 64)} fill="rgba(66, 165, 108, 0.34)" stroke="rgba(66, 165, 108, 0.72)" strokeWidth="0.9" />
-              <path d={areaPath(data.b, 256, 64)} fill="rgba(72, 132, 206, 0.34)" stroke="rgba(72, 132, 206, 0.72)" strokeWidth="0.9" />
-            </g>
-          ) : (
-            <path
-              d={areaPath(data.l, 256, 64)}
-              fill="rgba(20, 20, 20, 0.16)"
-              stroke="rgba(20, 20, 20, 0.78)"
-              strokeWidth="1.1"
-            />
-          )}
-        </svg>
-      </div>
-
-      {/* 5 主色调色盘（点击复制 HEX） */}
-      {data.palette.length > 0 && (
-        <div className="grid grid-cols-5 gap-1.5">
-          {data.palette.map((hex) => {
-            const copied = copiedHex === hex;
-            return (
-              <button
-                key={hex}
-                type="button"
-                onClick={() => copyHex(hex)}
-                title={`复制色值 ${hex}`}
-                className="group flex flex-col items-center gap-1 rounded-lg border border-border-subtle/70 bg-surface p-1 transition-all hover:-translate-y-0.5 hover:border-primary/40 cursor-pointer"
-              >
-                <span
-                  className="block h-5 w-full rounded-[5px] shadow-[inset_0_0_0_1px_rgba(20,20,20,0.08)]"
-                  style={{ backgroundColor: hex }}
-                />
-                <span className="w-full truncate text-center font-mono text-[9px] tabular-nums text-outline group-hover:text-primary">
-                  {copied ? "已复制" : hex}
-                </span>
-              </button>
-            );
-          })}
+            {mode === "rgb" ? (
+              <g style={{ mixBlendMode: "multiply" }}>
+                <path d={areaPath(data.r, 256, 64)} fill="rgba(217, 83, 79, 0.34)" stroke="rgba(217, 83, 79, 0.72)" strokeWidth="0.9" />
+                <path d={areaPath(data.g, 256, 64)} fill="rgba(66, 165, 108, 0.34)" stroke="rgba(66, 165, 108, 0.72)" strokeWidth="0.9" />
+                <path d={areaPath(data.b, 256, 64)} fill="rgba(72, 132, 206, 0.34)" stroke="rgba(72, 132, 206, 0.72)" strokeWidth="0.9" />
+              </g>
+            ) : (
+              <path
+                d={areaPath(data.l, 256, 64)}
+                fill="rgba(20, 20, 20, 0.16)"
+                stroke="rgba(20, 20, 20, 0.78)"
+                strokeWidth="1.1"
+              />
+            )}
+          </svg>
         </div>
-      )}
+
+        {/* 5 主色调色盘（点击复制 HEX） */}
+        {data.palette.length > 0 && (
+          <div className="grid grid-cols-5 gap-1.5">
+            {data.palette.map((hex) => {
+              const copied = copiedHex === hex;
+              return (
+                <button
+                  key={hex}
+                  type="button"
+                  onClick={() => copyHex(hex)}
+                  title={`复制色值 ${hex}`}
+                  className="group flex flex-col items-center justify-center gap-1 rounded-lg border border-border-subtle/70 bg-surface p-1 transition-all hover:-translate-y-0.5 hover:border-primary/40 cursor-pointer"
+                >
+                  <span
+                    className={`block w-full rounded-[4px] shadow-[inset_0_0_0_1px_rgba(20,20,20,0.08)] ${
+                      layout === "horizontal" ? "h-6" : "h-4"
+                    }`}
+                    style={{ backgroundColor: hex }}
+                  />
+                  <span className="w-full truncate text-center font-mono text-[9px] tabular-nums text-outline group-hover:text-primary">
+                    {copied ? "已复制" : hex}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

@@ -90,7 +90,7 @@ function ExifTile({
       <Link
         href={href}
         title={`筛选 ${text} 拍摄的作品`}
-        className="group flex items-baseline justify-between gap-3 rounded-xl border border-border-subtle bg-surface px-3.5 py-2.5 transition-colors hover:border-primary/40 hover:bg-primary/[0.03]"
+        className="group flex items-baseline justify-between gap-3 rounded-xl border border-border-subtle bg-surface px-3.5 py-2 transition-colors hover:border-primary/40 hover:bg-primary/[0.03]"
       >
         <div className="flex min-w-0 flex-1 items-baseline justify-between gap-3">{content}</div>
         <span
@@ -106,7 +106,7 @@ function ExifTile({
   return (
     <div
       className={`flex items-baseline justify-between gap-2 rounded-xl border border-border-subtle bg-surface ${
-        compact ? "px-3 py-2" : "px-3.5 py-2.5"
+        compact ? "px-3 py-1.5" : "px-3.5 py-2"
       }`}
     >
       {content}
@@ -151,14 +151,13 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
     notFound();
   }
 
-  // 根据画幅比例切换三种排版：
-  // - wide (≥1.68，如 16:9 / 2.25:1 宽银幕 / 全景)：全宽影院图版 + 下方横向参数带
-  // - portrait (<1.15，如 2:3 / 4:5 / 1:1 竖幅与方幅)：紧凑居中双栏（收窄容器消除图卡间空白沟）
-  // - landscape (1.15~1.68，如 3:2 / 4:3)：标准双栏，图高与右侧卡高近似 1:1 居中对齐
+  // 根据画幅比例切换两种排版：
+  // - landscape (≥1.15，含 4:3 / 3:2 / 16:9 / 宽银幕)：全幅大图居中置顶 + 下方横向参数带，避免横图被右侧高信息卡压矮
+  // - portrait (<1.15，含 2:3 / 3:4 / 4:5 / 1:1)：双栏等高排布，右侧信息卡与竖拍照片顶底齐平
   const hasDims = photo.image_width > 0 && photo.image_height > 0;
   const aspect = hasDims ? photo.image_width / photo.image_height : 1.5;
-  const layoutMode: "wide" | "portrait" | "landscape" =
-    aspect >= 1.68 ? "wide" : aspect < 1.15 ? "portrait" : "landscape";
+  const isUltraWide = aspect >= 1.68;
+  const layoutMode: "landscape" | "portrait" = aspect >= 1.15 ? "landscape" : "portrait";
 
   // label 只喂给「复制 EXIF」，瓷砖上靠图标认
   const tile = (icon: string, label: string, raw: string | null | undefined, prefix?: string, href?: string) =>
@@ -238,12 +237,12 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
   /** 独立无遮挡的实拍镜头 CAD 工程蓝图展示栏（横置排布，收紧卡片高度同时放大蓝图细节） */
   const renderGearPlate = (variant: "compact" | "wide") => {
     if (!hasDedicatedLens) return null;
-    const cellHeight = variant === "wide" ? "h-[82px]" : "h-[74px]";
+    const cellHeight = variant === "wide" ? "h-[76px] lg:h-full lg:min-h-[82px]" : "h-[62px]";
     return (
       <Link
         href={`/gallery?lens=${encodeURIComponent(photo.lens_model)}`}
         title={`查看 ${photo.lens_model} 拍摄的作品`}
-        className={`group flex items-center justify-center rounded-xl border border-border-subtle/80 bg-surface/85 px-4 py-1.5 text-primary/68 transition-all duration-300 hover:border-primary/40 hover:text-primary ${cellHeight}`}
+        className={`group flex items-center justify-center rounded-xl border border-border-subtle/80 bg-surface/85 px-4 py-1 text-primary/68 transition-all duration-300 hover:border-primary/40 hover:text-primary ${cellHeight}`}
       >
         <LensBlueprint
           brand={photo.lens_make || ""}
@@ -266,11 +265,9 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
         fullSrc={photoUrl}
         alt={photo.title}
         className={`mx-auto block w-auto max-w-full rounded-2xl border border-border-subtle/80 shadow-[0_10px_28px_rgba(15,15,15,0.14),0_26px_64px_rgba(15,15,15,0.15)] ${
-          layoutMode === "wide"
+          layoutMode === "landscape"
             ? "max-h-[78vh]"
-            : layoutMode === "portrait"
-              ? "max-h-[82vh]"
-              : "max-h-[76vh]"
+            : "max-h-[min(84vh,740px)]"
         }`}
       />
     </PhotoLightbox>
@@ -313,8 +310,12 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
   );
 
   const sideInfoCard = (
-    <Card className="gap-5 rounded-2xl border border-border-subtle bg-surface p-5 shadow-none md:p-6">
-      <div className="flex flex-col gap-2.5">
+    <Card
+      className={`gap-4 rounded-2xl border border-border-subtle bg-surface p-4 shadow-none md:p-5 ${
+        layoutMode === "portrait" ? "lg:flex-1" : ""
+      }`}
+    >
+      <div className="flex flex-col gap-2">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
             <PhotoTitleEditable
@@ -332,8 +333,12 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
         <p className="text-body-md break-words text-on-surface-variant">{photo.description}</p>
       )}
 
-      <section className="flex flex-col gap-3 rounded-xl border border-border-subtle bg-[#f8f7f3]/80 p-3.5">
-        <header className="flex items-center justify-between gap-2 border-b border-border-subtle/80 pb-2.5">
+      <section
+        className={`flex flex-col gap-2.5 rounded-xl border border-border-subtle bg-[#f8f7f3]/80 p-3 ${
+          layoutMode === "portrait" ? "lg:flex-1 lg:justify-between" : ""
+        }`}
+      >
+        <header className="flex items-center justify-between gap-2 border-b border-border-subtle/80 pb-2">
           <div className="flex min-w-0 items-center gap-2">
             <span className="material-symbols-outlined text-on-surface-variant" style={{ fontSize: 15 }}>
               tune
@@ -347,42 +352,47 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
           </div>
         </header>
 
-        {deviceFields.length > 0 && (
+        {(deviceFields.length > 0 || exposureFields.length > 0) && (
           <div className="relative z-10 flex flex-col gap-2">
-            {deviceFields.map((f) => (
-              <ExifTile key={f.label} icon={f.icon} label={f.label} prefix={f.prefix} value={f.value} href={f.href} />
-            ))}
+            {deviceFields.length > 0 && (
+              <div className="flex flex-col gap-1.5">
+                {deviceFields.map((f) => (
+                  <ExifTile key={f.label} icon={f.icon} label={f.label} prefix={f.prefix} value={f.value} href={f.href} />
+                ))}
+              </div>
+            )}
+
+            {exposureFields.length > 0 && (
+              <div className="grid grid-cols-2 gap-1.5">
+                {exposureFields.map((f) => (
+                  <ExifTile
+                    key={f.label}
+                    icon={f.icon}
+                    label={f.label}
+                    prefix={f.prefix}
+                    value={f.value}
+                    compact
+                  />
+                ))}
+              </div>
+            )}
           </div>
         )}
 
-        {exposureFields.length > 0 && (
-          <div className="relative z-10 grid grid-cols-2 gap-2">
-            {exposureFields.map((f) => (
-              <ExifTile
-                key={f.label}
-                icon={f.icon}
-                label={f.label}
-                prefix={f.prefix}
-                value={f.value}
-                compact
-              />
-            ))}
-          </div>
-        )}
-
-        <Separator />
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-1 border-t border-border-subtle/80 pt-2.5">
           <SpecRow icon="aspect_ratio" label="Dimensions" v={`${photo.image_width} × ${photo.image_height} px · ${megapixels} MP`} />
           {photo.altitude != null && <SpecRow icon="altitude" label="Altitude" v={`${Number(photo.altitude).toFixed(1)} m`} />}
           {coordText && <SpecRow icon="my_location" label="Coordinates" v={coordText} />}
         </div>
-        <Separator />
-        <PhotoHistogram photoId={photo.id} />
+
+        <div className="border-t border-border-subtle/80 pt-2.5">
+          <PhotoHistogram photoId={photo.id} />
+        </div>
+
         {hasGearPlate && (
-          <>
-            <Separator />
+          <div className="border-t border-border-subtle/80 pt-2.5">
             {renderGearPlate("compact")}
-          </>
+          </div>
         )}
       </section>
     </Card>
@@ -442,10 +452,10 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
           </div>
         </header>
 
-        <div className={hasGearPlate ? "grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_184px] lg:items-center" : "flex flex-col gap-3"}>
-          <div className="flex flex-col gap-2.5">
+        <div className={hasGearPlate ? "grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_220px] lg:items-stretch" : "flex flex-col gap-3"}>
+          <div className="flex flex-col gap-2">
             {deviceFields.length > 0 && (
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {deviceFields.map((f) => (
                   <ExifTile key={f.label} icon={f.icon} label={f.label} prefix={f.prefix} value={f.value} href={f.href} />
                 ))}
@@ -453,7 +463,7 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
             )}
 
             {exposureFields.length > 0 && (
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {exposureFields.map((f) => (
                   <ExifTile
                     key={f.label}
@@ -470,12 +480,17 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
           {renderGearPlate("wide")}
         </div>
         <Separator />
-        <PhotoHistogram photoId={photo.id} />
+        <PhotoHistogram photoId={photo.id} layout="horizontal" />
       </section>
     </Card>
   );
 
-  const containerWidth = layoutMode === "portrait" ? "max-w-5xl" : "max-w-7xl";
+  const containerWidth =
+    layoutMode === "portrait"
+      ? "max-w-[1140px]"
+      : isUltraWide
+        ? "max-w-7xl"
+        : "max-w-6xl";
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -490,22 +505,22 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
           返回图库
         </Link>
 
-        {layoutMode === "wide" ? (
+        {layoutMode === "landscape" ? (
           <div>
             <StageFade className="flex justify-center">{photoFrame}</StageFade>
             <StageFade delay={0.07} scaleFrom={1} y={14}>{wideInfoBand}</StageFade>
           </div>
-        ) : layoutMode === "portrait" ? (
-          <div className="flex flex-col items-center justify-center gap-7 lg:flex-row lg:items-center lg:gap-10">
-            <StageFade className="min-w-0 shrink">{photoFrame}</StageFade>
-            <StageFade delay={0.07} scaleFrom={1} y={14} className="w-full shrink-0 lg:w-[388px] xl:w-[404px]">
+        ) : (
+          <div className="flex flex-col items-center justify-center gap-7 lg:flex-row lg:items-stretch lg:justify-center lg:gap-8">
+            <StageFade className="flex min-w-0 shrink items-center justify-center">{photoFrame}</StageFade>
+            <StageFade
+              delay={0.07}
+              scaleFrom={1}
+              y={14}
+              className="flex w-full shrink-0 flex-col lg:w-[388px] xl:w-[404px]"
+            >
               {sideInfoCard}
             </StageFade>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 items-center gap-7 lg:grid-cols-[minmax(0,1fr)_380px] xl:grid-cols-[minmax(0,1fr)_400px] lg:gap-8">
-            <StageFade className="min-w-0">{photoFrame}</StageFade>
-            <StageFade delay={0.07} scaleFrom={1} y={14} className="min-w-0">{sideInfoCard}</StageFade>
           </div>
         )}
 
