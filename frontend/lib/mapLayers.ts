@@ -3,6 +3,10 @@ import type { Datum } from "./coords";
 
 export interface TileLayerDef {
   name: string;
+  /** 面板中展示的简洁中文名（缺省回退 name） */
+  label?: string;
+  /** 分组归类：卫星影像 / 矢量地图 */
+  category?: "satellite" | "vector";
   /** 未填 {s} / {q} / {z} / {x} / {y} 之前的原始模板，不含任何密钥 */
   url: string;
   options: Record<string, unknown>;
@@ -13,8 +17,15 @@ export interface TileLayerDef {
   hostFromConfig?: boolean;
   /** 瓦片用的坐标基准，缺省 wgs84。高德系是 gcj02，落点不重投影会在境内偏出几百米 */
   datum?: Datum;
-  /** 缩略图配色：迷你地图 SVG 预览 */
-  thumb?: { bg: string; road: string; park?: string; water?: string; accent?: string };
+  /** 缩略图配色与绘制风格：精致微缩地图 SVG 预览 */
+  thumb?: {
+    kind?: "vector" | "satellite" | "hybrid" | "dark";
+    bg: string;
+    road: string;
+    park?: string;
+    water?: string;
+    accent?: string;
+  };
 }
 
 const GAODE_SUB = ["webrd01", "webrd02", "webrd03", "webrd04"];
@@ -55,6 +66,8 @@ const gaodeLabels = (sub: string[]) =>
 export const TILE_LAYERS: TileLayerDef[] = [
   {
     name: "Bing",
+    label: "必应",
+    category: "vector",
     url: "https://dynamic.t0.tiles.ditu.live.com/comp/ch/{q}?it=G,VE,BX,L,LA&mkt=zh-cn,syr&n=z&ur=CN",
     // ditu.live.com 是 Bing 中国矢量图，境内按 GCJ-02 出图：实测标记会偏出去，与两张高德同类
     datum: "gcj02",
@@ -62,19 +75,23 @@ export const TILE_LAYERS: TileLayerDef[] = [
       attribution: "&copy; 必应地图",
       maxZoom: 19,
     },
-    thumb: { bg: "#E3EBF6", road: "#FFFFFF", park: "#AFCFEA", water: "#7FAEDC", accent: "#4F7FB4" },
+    thumb: { kind: "vector", bg: "#EEF2F7", road: "#FFFFFF", park: "#CFE6CC", water: "#A9CCE8", accent: "#F2C572" },
   },
   {
     name: "Bing Satellite",
+    label: "必应卫星",
+    category: "satellite",
     url: "https://ecn.t0.tiles.virtualearth.net/tiles/a{q}.jpeg?g=1",
     options: {
       attribution: "&copy; 必应地图",
       maxZoom: 19,
     },
-    thumb: { bg: "#3A4A3A", road: "#5A6E5A", park: "#4A5E42", water: "#2E4A5E", accent: "#6E8A6A" },
+    thumb: { kind: "satellite", bg: "#2B3D30", road: "#495E4C", park: "#3E583D", water: "#193040", accent: "#6B8463" },
   },
   {
     name: "Streets",
+    label: "街道",
+    category: "vector",
     // 默认档 = osm_tile_source "de"；实际主机在 attachLayerSwitcher 里按配置换
     hostFromConfig: true,
     url: `https://${OSM_SOURCES[OSM_DEFAULT_SOURCE]}/{z}/{x}/{y}.png`,
@@ -83,10 +100,12 @@ export const TILE_LAYERS: TileLayerDef[] = [
       // 实测 .de 在密集区给到 z20（z21 起 404），但 z20 覆盖不全，留 19 不会出灰块
       maxZoom: 19,
     },
-    thumb: { bg: "#F6EEDD", road: "#FFFDF6", park: "#D3DCAE", water: "#B8D4DE", accent: "#C29A55" },
+    thumb: { kind: "vector", bg: "#F4EFE4", road: "#FFFFFF", park: "#CBE0B8", water: "#ACD0DE", accent: "#E3B265" },
   },
   {
     name: "Light",
+    label: "素白",
+    category: "vector",
     url: "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
     needsKey: true,
     options: {
@@ -95,19 +114,23 @@ export const TILE_LAYERS: TileLayerDef[] = [
       // 交给 Leaflet 轮询子域，不再把 {s} 手工换成字面量 "abc"（那只是蹭通配 DNS 能解析）
       subdomains: CARTO_SUB,
     },
-    thumb: { bg: "#F7F7F7", road: "#FFFFFF", park: "#E9E9E9", water: "#DDE3E8", accent: "#BFBFBF" },
+    thumb: { kind: "vector", bg: "#F4F4F2", road: "#FFFFFF", park: "#E5E6E1", water: "#D6DEE4", accent: "#C6C8C4" },
   },
   {
     name: "Satellite",
+    label: "Esri 卫星",
+    category: "satellite",
     url: esriSat,
     options: {
       attribution: "Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics",
       maxZoom: 19,
     },
-    thumb: { bg: "#2B3A2E", road: "#44584A", park: "#37492F", water: "#1F3542", accent: "#5A7A60" },
+    thumb: { kind: "satellite", bg: "#233329", road: "#3B4E40", park: "#344D36", water: "#162A38", accent: "#5E765A" },
   },
   {
     name: "Hybrid",
+    label: "高德混合",
+    category: "satellite",
     url: gaodeSat(GAODE_SAT_SUB),
     datum: "gcj02",
     options: {
@@ -118,20 +141,24 @@ export const TILE_LAYERS: TileLayerDef[] = [
     // 同源高德透明路网标注层（style=8，同样是 GCJ-02），彻底消除此前叠 Esri WGS-84 参考层导致的
     // 500 米偏移与 z>=14 国内空白问题。
     overlayUrls: [gaodeLabels(GAODE_SAT_SUB)],
-    thumb: { bg: "#33453A", road: "#F4C24D", park: "#3D5235", water: "#1F3542", accent: "#39A86B" },
+    thumb: { kind: "hybrid", bg: "#293B2F", road: "#F2C14E", park: "#3C553B", water: "#1A3342", accent: "#42B874" },
   },
   {
     name: "Gaode",
+    label: "高德",
+    category: "vector",
     url: `https://${GAODE_SUB[Math.floor(Math.random() * GAODE_SUB.length)]}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}`,
     datum: "gcj02",
     options: {
       attribution: "&copy; 高德地图",
       maxZoom: 19,
     },
-    thumb: { bg: "#FAF1E7", road: "#FFFFFF", park: "#E8D8C2", water: "#BFD9E8", accent: "#EE7A22" },
+    thumb: { kind: "vector", bg: "#F8F2E8", road: "#FFFFFF", park: "#CFE4C4", water: "#B4D6EA", accent: "#F29D4B" },
   },
   {
     name: "Dark",
+    label: "暗夜",
+    category: "vector",
     url: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
     needsKey: true,
     options: {
@@ -139,12 +166,14 @@ export const TILE_LAYERS: TileLayerDef[] = [
       maxZoom: 19,
       subdomains: CARTO_SUB,
     },
-    thumb: { bg: "#24262B", road: "#3A3D44", park: "#2C3430", water: "#1C2230", accent: "#565B66" },
+    thumb: { kind: "dark", bg: "#1E2025", road: "#393D47", park: "#232E29", water: "#131924", accent: "#6B7280" },
   },
   {
     // 追加在末尾而不是挨着 Light/Dark：访客侧 mapSkinName 存的是数组下标，
     // 插在中间会把已有记忆静默指到别的图层上；追加则老下标全部不变。
     name: "Voyager",
+    label: "旅行",
+    category: "vector",
     // Voyager 只挂在 rastertiles/ 下，根路径 /voyager/ 实测 404（Light/Dark 两种都通）
     url: "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
     needsKey: true,
@@ -154,17 +183,19 @@ export const TILE_LAYERS: TileLayerDef[] = [
       maxZoom: 19,
       subdomains: CARTO_SUB,
     },
-    thumb: { bg: "#F3EEE3", road: "#FFFFFF", park: "#9FD89B", water: "#93CFE8", accent: "#E2703F" },
+    thumb: { kind: "vector", bg: "#F6F1E6", road: "#FFFFFF", park: "#BBE0B3", water: "#9CCEE6", accent: "#E78E64" },
   },
   {
     // 追加在末尾以保持老访客 localStorage 下标不漂移；全球覆盖（含海外高分影像与路网标注）
     name: "Bing Hybrid",
+    label: "必应混合",
+    category: "satellite",
     url: "https://ecn.t0.tiles.virtualearth.net/tiles/h{q}.jpeg?g=1&mkt=zh-CN",
     options: {
       attribution: "&copy; 必应地图",
       maxZoom: 19,
     },
-    thumb: { bg: "#2E3F33", road: "#E7ECE8", park: "#3F5744", water: "#243D4D", accent: "#6CA88C" },
+    thumb: { kind: "hybrid", bg: "#24352B", road: "#E7ECE8", park: "#39523F", water: "#183040", accent: "#5CB890" },
   },
 ];
 
@@ -185,13 +216,15 @@ export function getEffectiveTileLayers(config?: Partial<MapConfig> | null): Tile
   const customAttr = (config?.custom_tile_attribution || "").trim() || "&copy; Custom Tile Layer";
   const customLayer: TileLayerDef = {
     name: customName,
+    label: customName,
+    category: "vector",
     url: customUrl,
     datum: customDatum,
     options: {
       attribution: customAttr,
       maxZoom: 19,
     },
-    thumb: { bg: "#F4EFE6", road: "#FFFFFF", park: "#CBD9C7", water: "#A9C8D9", accent: "#D3542E" },
+    thumb: { kind: "vector", bg: "#F4EFE6", road: "#FFFFFF", park: "#CBD9C7", water: "#A9C8D9", accent: "#D3542E" },
   };
   return [...TILE_LAYERS, customLayer];
 }
@@ -264,18 +297,68 @@ export function buildPreviewOverlayUrls(def: TileLayerDef): string[][] {
   );
 }
 
-/** 生成迷你地图缩略图 SVG（模仿 anitabi 的方案缩略图风格）。后台「默认底图」选择器共用。 */
+/** 生成精致微缩地图缩略图 SVG（按卫星 / 混合 / 暗夜 / 矢量区分制图质感）。后台「默认底图」与前台共用。 */
 export function schemeThumb(t: TileLayerDef["thumb"]): string {
-  const { bg, road, park = bg, water = bg, accent = road } = t || { bg: "#ccc", road: "#fff" };
-  const svg = `
-<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'>
-  <rect width='48' height='48' fill='${bg}'/>
-  <path fill='${water}' d='M0,34h48v14H0V34z'/>
-  <path fill='${park}' d='M4,26c6-3,8-1,10,1c2,2,4,3,7,3c4,0,8-4,10-6c2-2,5-4,7-4c2,0,4,1,5,2v-1c0-11-9-20-20-20S3,14,3,25v1H4z'/>
-  <path fill='${road}' d='M0,16l10,4l4-1l8,5l6-1l20,7V8L22,0H0V16z'/>
-  <path fill='${accent}' d='M20,4c0,3-2,5-5,6c-2,1-4,0-4-2c0-2,2-4,4-5C17,2,20,2,20,4z'/>
-  <path fill='${accent}' d='M34,24c0,3-2,5-5,6c-2,1-4,0-4-2c0-2,2-4,4-5C31,22,34,22,34,24z'/>
+  const {
+    kind = "vector",
+    bg,
+    road,
+    park = bg,
+    water = bg,
+    accent = road,
+  } = t || { bg: "#ECEAE4", road: "#FFFFFF" };
+
+  let svg: string;
+  if (kind === "satellite" || kind === "hybrid") {
+    const hybridRoads =
+      kind === "hybrid"
+        ? `
+  <path d='M-4,44 C18,38 36,24 84,12' fill='none' stroke='rgba(0,0,0,0.45)' stroke-width='4.2' stroke-linecap='round'/>
+  <path d='M-4,44 C18,38 36,24 84,12' fill='none' stroke='${road}' stroke-width='2.4' stroke-linecap='round'/>
+  <path d='M24,-4 L42,64' fill='none' stroke='rgba(255,255,255,0.55)' stroke-width='1.3'/>
+  <path d='M10,20 L74,40' fill='none' stroke='rgba(255,255,255,0.38)' stroke-width='1'/>
+  <rect x='46' y='15' width='13' height='7' rx='2' fill='${accent}' stroke='rgba(255,255,255,0.85)' stroke-width='0.7'/>
+  <rect x='14' y='35' width='9' height='4' rx='1.5' fill='rgba(255,255,255,0.75)'/>`
+        : "";
+    svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 60'>
+  <defs>
+    <linearGradient id='g' x1='0' y1='0' x2='1' y2='1'>
+      <stop offset='0%' stop-color='${park}'/>
+      <stop offset='55%' stop-color='${bg}'/>
+      <stop offset='100%' stop-color='#1B2720'/>
+    </linearGradient>
+  </defs>
+  <rect width='80' height='60' fill='url(#g)'/>
+  <path d='M0,6 C18,12 28,2 44,10 C56,16 64,22 80,18 L80,0 L0,0 Z' fill='${park}' opacity='0.65'/>
+  <path d='M-2,48 C18,40 34,48 54,38 C66,32 74,36 82,30 L82,62 L-2,62 Z' fill='${water}'/>
+  <path d='M-2,48 C18,40 34,48 54,38 C66,32 74,36 82,30' fill='none' stroke='rgba(255,255,255,0.14)' stroke-width='1.2'/>
+  <circle cx='20' cy='24' r='11' fill='${park}' opacity='0.45'/>
+  <circle cx='58' cy='18' r='13' fill='${bg}' opacity='0.5'/>
+  <path d='M8,16 Q26,28 48,18 T76,26' fill='none' stroke='rgba(255,255,255,0.08)' stroke-width='1.4'/>
+  ${hybridRoads}
 </svg>`;
+  } else if (kind === "dark") {
+    svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 60'>
+  <rect width='80' height='60' fill='${bg}'/>
+  <path d='M0,45 C22,38 42,50 80,36 L80,60 L0,60 Z' fill='${water}'/>
+  <rect x='46' y='6' width='22' height='15' rx='4' fill='${park}'/>
+  <rect x='6' y='26' width='16' height='11' rx='3' fill='${park}' opacity='0.8'/>
+  <path d='M0,18 L80,14 M0,32 L80,29 M24,0 L20,60 M52,0 L56,60' stroke='${road}' stroke-width='1.3' opacity='0.85'/>
+  <path d='M-4,40 C24,30 48,22 84,10' fill='none' stroke='${accent}' stroke-width='2.6' stroke-linecap='round'/>
+  <circle cx='38' cy='25' r='2.2' fill='#E5E7EB'/>
+</svg>`;
+  } else {
+    svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 60'>
+  <rect width='80' height='60' fill='${bg}'/>
+  <path d='M0,44 C20,37 42,49 80,35 L80,60 L0,60 Z' fill='${water}'/>
+  <rect x='46' y='6' width='24' height='16' rx='4' fill='${park}'/>
+  <rect x='6' y='26' width='15' height='11' rx='3' fill='${park}' opacity='0.85'/>
+  <path d='M0,16 L80,13 M0,31 L80,28 M24,0 L21,60 M42,0 L44,60 M64,0 L66,60' stroke='${road}' stroke-width='2.4'/>
+  <path d='M-4,40 C22,31 48,23 84,10' fill='none' stroke='rgba(20,20,20,0.08)' stroke-width='4.4' stroke-linecap='round'/>
+  <path d='M-4,40 C22,31 48,23 84,10' fill='none' stroke='${accent}' stroke-width='2.6' stroke-linecap='round'/>
+  <circle cx='39' cy='24' r='2.4' fill='#FFFFFF' stroke='${accent}' stroke-width='1.4'/>
+</svg>`;
+  }
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
 
@@ -283,114 +366,233 @@ const LAYER_STYLE = `
   .map-scheme {
     position: relative;
     z-index: 1;
-    margin: 0 0 8px 8px !important;
+    margin: 0 0 10px 10px !important;
   }
   .map-scheme .current-scheme-btn {
+    position: relative;
+    display: block;
+    width: 56px;
+    height: 56px;
+    padding: 3px;
+    border: 1px solid rgba(20, 20, 20, 0.14);
+    border-radius: 13px;
+    background: rgba(248, 247, 243, 0.92);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 6px 20px -4px rgba(20, 20, 20, 0.22), 0 1px 3px rgba(20, 20, 20, 0.08);
+    cursor: pointer;
+    box-sizing: border-box;
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  }
+  .map-scheme .current-scheme-btn:hover {
+    transform: translateY(-1px) scale(1.02);
+    border-color: rgba(20, 20, 20, 0.28);
+    box-shadow: 0 10px 24px -4px rgba(20, 20, 20, 0.28);
+  }
+  .map-scheme .current-scheme-btn .current-scheme-thumb {
+    position: relative;
     display: flex;
     align-items: flex-end;
     justify-content: center;
-    width: 48px;
-    height: 48px;
-    padding: 0 2px 2px;
-    border: none;
-    border-radius: 6px;
+    width: 100%;
+    height: 100%;
+    border-radius: 9px;
     overflow: hidden;
-    background: #ffffff var(--thumb) center / cover no-repeat;
-    box-shadow: 0 1px 4px rgba(0,0,0,0.2);
-    cursor: pointer;
+    background: #e9e6de var(--thumb) center / cover no-repeat;
+  }
+  .map-scheme .current-scheme-btn .current-scheme-label {
+    width: 100%;
+    padding: 10px 3px 3px;
+    background: linear-gradient(to top, rgba(16, 16, 16, 0.80) 0%, rgba(16, 16, 16, 0.34) 60%, transparent 100%);
     color: #ffffff;
-    font-family: 'JetBrains Mono', 'Noto Serif SC', monospace;
-    font-size: 7px;
-    font-weight: 700;
-    text-transform: uppercase;
+    font-family: system-ui, -apple-system, 'PingFang SC', 'Noto Sans SC', sans-serif;
+    font-size: 9.5px;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    line-height: 1.15;
     text-align: center;
-    line-height: 1.1;
-    text-shadow: 0 1px 3px rgba(0,0,0,0.9), 0 0 2px rgba(0,0,0,0.6);
-    box-sizing: border-box;
-    position: relative;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .map-scheme .current-scheme-btn .current-scheme-ico {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 15px;
+    height: 15px;
+    border-radius: 5px;
+    background: rgba(20, 20, 20, 0.45);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
   }
   .scheme-select-shadow {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.45);
+    background: transparent;
     z-index: 10000;
   }
   .scheme-select-shadow[data-hide="true"] { display: none; }
   .scheme-select-shadow .scheme-btn-list {
     position: absolute;
     z-index: 10001;
+    width: min(328px, calc(100vw - 24px));
+    padding: 10px;
+    background: rgba(248, 247, 243, 0.94);
+    backdrop-filter: blur(18px) saturate(1.15);
+    -webkit-backdrop-filter: blur(18px) saturate(1.15);
+    border: 1px solid rgba(20, 20, 20, 0.11);
+    border-radius: 16px;
+    box-shadow:
+      0 20px 44px -10px rgba(20, 20, 20, 0.22),
+      0 2px 8px rgba(20, 20, 20, 0.06),
+      inset 0 1px 0 rgba(255, 255, 255, 0.75);
+    box-sizing: border-box;
     display: flex;
+    flex-direction: column;
+    gap: 10px;
+    animation: scheme-pop 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  @keyframes scheme-pop {
+    from { opacity: 0; transform: translateY(4px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .scheme-group {
+    display: flex;
+    flex-direction: column;
     gap: 6px;
-    padding: 8px;
-    background: #ffffff;
-    border-radius: 10px;
-    box-shadow: 0 4px 16px rgba(0,0,0,0.25);
-    max-width: calc(100vw - 16px);
-    overflow-x: auto;
+  }
+  .scheme-group-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 2px;
+    font-family: system-ui, -apple-system, 'PingFang SC', 'Noto Sans SC', sans-serif;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    color: rgba(20, 20, 20, 0.48);
+  }
+  .scheme-group-title::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: rgba(20, 20, 20, 0.07);
+  }
+  .scheme-group-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
   }
   .scheme-select-shadow .scheme-btn-list .scheme-btn {
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    width: 48px;
-    height: 48px;
-    padding: 0 2px 2px;
-    border: none;
-    border-radius: 6px;
-    overflow: hidden;
-    background: #ffffff var(--thumb) center / cover no-repeat;
-    cursor: pointer;
-    color: #ffffff;
-    font-family: 'JetBrains Mono', 'Noto Serif SC', monospace;
-    font-size: 7px;
-    font-weight: 700;
-    text-transform: uppercase;
-    text-align: center;
-    line-height: 1.1;
-    text-shadow: 0 1px 3px rgba(0,0,0,0.9), 0 0 2px rgba(0,0,0,0.6);
-    box-sizing: border-box;
-    flex-shrink: 0;
     position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 3px 5px;
+    border: 1px solid transparent;
+    border-radius: 11px;
+    background: transparent;
+    cursor: pointer;
+    box-sizing: border-box;
+    transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+  }
+  .scheme-select-shadow .scheme-btn-list .scheme-btn:hover {
+    background: rgba(20, 20, 20, 0.045);
+    transform: translateY(-1px);
   }
   .scheme-select-shadow .scheme-btn-list .scheme-btn[data-current="true"] {
-    box-shadow: 0 0 0 2px #141414;
+    background: rgba(255, 255, 255, 0.85);
+    border-color: rgba(20, 20, 20, 0.14);
+    box-shadow: 0 2px 8px rgba(20, 20, 20, 0.06);
   }
-  /* 需要 API Key 却还没配：方案缩略图角上挂一个 KEY 标，免得用户对着水印地图纳闷 */
-  .scheme-btn[data-nokey="true"]::after,
-  .current-scheme-btn[data-nokey="true"]::after {
+  .scheme-btn-thumb {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #e9e6de var(--thumb) center / cover no-repeat;
+    box-shadow: inset 0 0 0 1px rgba(20, 20, 20, 0.09);
+    transition: box-shadow 0.15s ease;
+  }
+  .scheme-btn[data-current="true"] .scheme-btn-thumb {
+    box-shadow: 0 0 0 1.8px #141414;
+  }
+  .scheme-btn-check {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 14px;
+    height: 14px;
+    border-radius: 999px;
+    background: #141414;
+    color: #ffffff;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  }
+  .scheme-btn[data-current="true"] .scheme-btn-check {
+    display: flex;
+  }
+  .scheme-btn-name {
+    width: 100%;
+    font-family: system-ui, -apple-system, 'PingFang SC', 'Noto Sans SC', sans-serif;
+    font-size: 10.5px;
+    font-weight: 400;
+    line-height: 1.2;
+    color: rgba(20, 20, 20, 0.72);
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .scheme-btn[data-current="true"] .scheme-btn-name {
+    color: #141414;
+    font-weight: 600;
+  }
+  /* 需要 API Key 却还没配：缩略图左上角挂一个轻巧 KEY 标 */
+  .scheme-btn[data-nokey="true"] .scheme-btn-thumb::after,
+  .current-scheme-btn[data-nokey="true"] .current-scheme-thumb::after {
     content: "KEY";
     position: absolute;
-    top: 1px;
-    right: 1px;
-    padding: 0 3px;
-    border-radius: 3px;
-    background: var(--color-tertiary);
-    color: var(--color-on-tertiary);
+    top: 3px;
+    left: 3px;
+    padding: 0 3.5px;
+    border-radius: 4px;
+    background: var(--color-tertiary, #d3542e);
+    color: var(--color-on-tertiary, #ffffff);
+    font-family: 'JetBrains Mono', monospace;
     font-size: 7px;
-    line-height: 11px;
-    letter-spacing: 0;
-    text-shadow: none;
+    font-weight: 600;
+    line-height: 12px;
+    letter-spacing: 0.02em;
   }
   .scheme-key-note {
     position: absolute;
-    top: 52px;
+    top: 62px;
     right: 0;
-    /* 必须是 width 而不是 max-width：包含块 .map-scheme 只有 48px 宽，
-       绝对定位的 shrink-to-fit 会把提示压成一条竖排窄条 */
-    width: 190px;
-    padding: 4px 7px;
-    border-radius: 6px;
-    background: var(--color-deep-charcoal);
-    color: var(--color-on-secondary);
-    font-size: 10px;
+    width: 196px;
+    padding: 6px 9px;
+    border-radius: 10px;
+    background: rgba(20, 20, 20, 0.88);
+    backdrop-filter: blur(8px);
+    color: #f8f7f3;
+    font-size: 10.5px;
     font-weight: 400;
     line-height: 1.45;
-    text-shadow: none;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
   }
   .scheme-key-note[data-hide="true"] { display: none; }
   @media (max-width: 767px) {
-    .map-scheme { margin: 0 8px 8px 0 !important; }
-    .scheme-key-note { top: auto; bottom: 52px; }
+    .map-scheme { margin: 0 10px 10px 0 !important; }
+    .map-scheme .current-scheme-btn { width: 52px; height: 52px; border-radius: 12px; }
+    .scheme-key-note { top: auto; bottom: 58px; }
   }
 `;
 
@@ -492,11 +694,28 @@ export function attachLayerSwitcher(
   const wrap = document.createElement("div");
   wrap.className = "map-scheme";
 
+  const labelOf = (def: TileLayerDef) => def.label || def.name;
+
   const currentBtn = document.createElement("button");
   currentBtn.type = "button";
   currentBtn.className = "current-scheme-btn";
-  currentBtn.style.setProperty("--thumb", `url("${schemeThumb(activeDefs[active].thumb)}")`);
-  currentBtn.textContent = activeDefs[active].name;
+  currentBtn.setAttribute("aria-label", "切换地图底图");
+
+  const currentThumb = document.createElement("span");
+  currentThumb.className = "current-scheme-thumb";
+  currentThumb.style.setProperty("--thumb", `url("${schemeThumb(activeDefs[active].thumb)}")`);
+
+  const currentIco = document.createElement("span");
+  currentIco.className = "current-scheme-ico";
+  currentIco.innerHTML = `<svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.2 14 5.5 8 8.8 2 5.5 8 2.2Z"/><path d="M2 8.8 8 12.1 14 8.8"/><path d="M2 11.7 8 15 14 11.7"/></svg>`;
+
+  const currentLabel = document.createElement("span");
+  currentLabel.className = "current-scheme-label";
+  currentLabel.textContent = labelOf(activeDefs[active]);
+
+  currentThumb.appendChild(currentIco);
+  currentThumb.appendChild(currentLabel);
+  currentBtn.appendChild(currentThumb);
 
   const keyNote = document.createElement("div");
   keyNote.className = "scheme-key-note";
@@ -515,42 +734,112 @@ export function attachLayerSwitcher(
   shadow.dataset.hide = "true";
   const list = document.createElement("div");
   list.className = "scheme-btn-list";
-  activeDefs.forEach((def, i) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "scheme-btn";
-    btn.dataset.scheme = String(i);
-    btn.dataset.current = String(i === active);
-    btn.dataset.nokey = String(!!def.needsKey && !apiKey);
-    btn.style.setProperty("--thumb", `url("${schemeThumb(def.thumb)}")`);
-    btn.textContent = def.name;
-    btn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      if (i !== active) {
-        groups[active].forEach((l: any) => map.removeLayer(l));
-        groups[i].forEach((l: any) => l.addTo(map));
-        active = i;
-        onDatumChange?.(datumOf(i));
-        currentBtn.style.setProperty("--thumb", `url("${schemeThumb(def.thumb)}")`);
-        currentBtn.textContent = def.name;
-        applyKeyHint(i);
-        list.querySelectorAll(".scheme-btn").forEach((b) => {
-          (b as HTMLElement).dataset.current = String((b as HTMLElement).dataset.scheme === String(i));
-        });
-        try {
-          localStorage.setItem(SKIN_KEY, String(i));
-        } catch {
-          // ignore
-        }
-      }
-      shadow.dataset.hide = "true";
+
+  // 按「卫星影像 / 矢量地图」分组展示，同时每个按钮仍绑定原始数组下标，保持 localStorage 兼容
+  const satIndices = activeDefs
+    .map((d, idx) => ({ d, idx }))
+    .filter(({ d }) => d.category === "satellite")
+    .sort((a, b) => {
+      const order = ["Hybrid", "Bing Hybrid", "Bing Satellite", "Satellite"];
+      const ia = order.indexOf(a.d.name);
+      const ib = order.indexOf(b.d.name);
+      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
     });
-    list.appendChild(btn);
-  });
+  const vecIndices = activeDefs
+    .map((d, idx) => ({ d, idx }))
+    .filter(({ d }) => d.category !== "satellite")
+    .sort((a, b) => {
+      const order = ["Gaode", "Bing", "Streets", "Light", "Voyager", "Dark"];
+      const ia = order.indexOf(a.d.name);
+      const ib = order.indexOf(b.d.name);
+      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+    });
+
+  const checkSvg = `<svg width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.3 5 8.8 9.5 3.5"/></svg>`;
+
+  const buildGroup = (title: string, entries: { d: TileLayerDef; idx: number }[]) => {
+    if (!entries.length) return;
+    const group = document.createElement("div");
+    group.className = "scheme-group";
+    const heading = document.createElement("div");
+    heading.className = "scheme-group-title";
+    heading.textContent = title;
+    const grid = document.createElement("div");
+    grid.className = "scheme-group-grid";
+
+    entries.forEach(({ d: def, idx: i }) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "scheme-btn";
+      btn.dataset.scheme = String(i);
+      btn.dataset.current = String(i === active);
+      btn.dataset.nokey = String(!!def.needsKey && !apiKey);
+      btn.title = def.name;
+
+      const thumb = document.createElement("span");
+      thumb.className = "scheme-btn-thumb";
+      thumb.style.setProperty("--thumb", `url("${schemeThumb(def.thumb)}")`);
+
+      const check = document.createElement("span");
+      check.className = "scheme-btn-check";
+      check.innerHTML = checkSvg;
+      thumb.appendChild(check);
+
+      const nameEl = document.createElement("span");
+      nameEl.className = "scheme-btn-name";
+      nameEl.textContent = labelOf(def);
+
+      btn.appendChild(thumb);
+      btn.appendChild(nameEl);
+
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (i !== active) {
+          groups[active].forEach((l: any) => map.removeLayer(l));
+          groups[i].forEach((l: any) => l.addTo(map));
+          active = i;
+          onDatumChange?.(datumOf(i));
+          currentThumb.style.setProperty("--thumb", `url("${schemeThumb(def.thumb)}")`);
+          currentLabel.textContent = labelOf(def);
+          applyKeyHint(i);
+          list.querySelectorAll(".scheme-btn").forEach((b) => {
+            (b as HTMLElement).dataset.current = String((b as HTMLElement).dataset.scheme === String(i));
+          });
+          try {
+            localStorage.setItem(SKIN_KEY, String(i));
+          } catch {
+            // ignore
+          }
+        }
+        shadow.dataset.hide = "true";
+      });
+      grid.appendChild(btn);
+    });
+
+    group.appendChild(heading);
+    group.appendChild(grid);
+    list.appendChild(group);
+  };
+
+  buildGroup("卫星影像", satIndices);
+  buildGroup("矢量地图", vecIndices);
   shadow.appendChild(list);
+
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key === "Escape" && shadow.dataset.hide === "false") {
+      e.stopPropagation();
+      shadow.dataset.hide = "true";
+    }
+  };
+  window.addEventListener("keydown", onKeyDown, true);
 
   currentBtn.addEventListener("click", (e) => {
     e.stopPropagation();
+    const isOpen = shadow.dataset.hide === "false";
+    if (isOpen) {
+      shadow.dataset.hide = "true";
+      return;
+    }
     shadow.dataset.hide = "false";
     // 在按钮附近展开：默认按钮下方靠右对齐，空间不足时移到上方
     requestAnimationFrame(() => {
@@ -559,10 +848,10 @@ export function attachLayerSwitcher(
       const listH = list.offsetHeight;
       const listW = list.offsetWidth;
       let top = r.bottom + 8;
-      if (top + listH > window.innerHeight - 8) {
-        top = Math.max(8, r.top - listH - 8);
+      if (top + listH > window.innerHeight - 10) {
+        top = Math.max(10, r.top - listH - 8);
       }
-      const left = Math.max(8, Math.min(r.right - listW, window.innerWidth - listW - 8));
+      const left = Math.max(10, Math.min(r.right - listW, window.innerWidth - listW - 10));
       list.style.left = `${left - sr.left}px`;
       list.style.top = `${top - sr.top}px`;
     });
@@ -589,6 +878,7 @@ export function attachLayerSwitcher(
 
   if (typeof map.on === "function") {
     map.on("unload", () => {
+      window.removeEventListener("keydown", onKeyDown, true);
       shadow.remove();
       styleEl.remove();
     });
