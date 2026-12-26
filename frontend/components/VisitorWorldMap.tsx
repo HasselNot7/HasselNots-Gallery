@@ -128,6 +128,9 @@ const VISITOR_MAP_STYLE = `
   .visitor-popup .leaflet-popup-content {
     margin: 0;
   }
+  .visitor-map-wrap .leaflet-container {
+    background: transparent;
+  }
   .visitor-popup .leaflet-popup-tip {
     box-shadow: none;
   }
@@ -546,18 +549,17 @@ export default function VisitorWorldMap({
         }
       >
         <div
-          className={
+          className={[
+            "visitor-map-wrap relative isolate transition-colors duration-300",
+            mapTheme === "dark" ? "bg-[#1a1d21]" : "bg-[#d4dadc]",
             isEmbedded
-              ? "relative isolate h-[320px] sm:h-[380px] overflow-hidden rounded-xl border border-border-subtle lg:col-span-8 lg:h-[440px]"
-              : "relative isolate h-[52svh] min-h-[300px] lg:h-full lg:min-h-0 lg:flex-1"
-          }
+              ? "h-[320px] sm:h-[380px] overflow-hidden rounded-xl border border-border-subtle lg:col-span-8 lg:h-[440px]"
+              : "h-[52svh] min-h-[300px] lg:h-full lg:min-h-0 lg:flex-1",
+          ].join(" ")}
         >
-          <div
-            ref={containerRef}
-            className={`h-full w-full transition-colors duration-300 ${
-              mapTheme === "dark" ? "bg-[#1a1d21]" : "bg-[#d4dadc]"
-            }`}
-          />
+          {/* className 必须保持静态常量：Leaflet 挂载后会往此节点注入 .leaflet-container 等类，
+              若把动态 bg-* 写在这里，切换主题时 React 重写 className 会把 Leaflet 的类整套清掉导致瓦片全部消失 */}
+          <div ref={containerRef} className="h-full w-full" />
 
           {/* 左上缩放按钮：与「拍摄足迹」保持完全一致的 HeroUI 圆形控件与上下限置灰 */}
           <div className="absolute left-3 top-3 z-[600] flex flex-col gap-1">
