@@ -157,7 +157,9 @@ export default function VisitorWorldMap({
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LeafletMap | null>(null);
   const LRef = useRef<typeof import("leaflet") | null>(null);
-  const tileLayerRef = useRef<TileLayer | null>(null);
+  const tileLayersRef = useRef<TileLayer[]>([]);
+  const tileWatchdogRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cartoFailedRef = useRef(false);
   const markersRef = useRef<Map<string, LeafletMarker>>(new Map());
   const cartoKeyRef = useRef<string>("");
   const defaultThemeRef = useRef<"light" | "dark">(defaultTheme);
@@ -185,38 +187,107 @@ export default function VisitorWorldMap({
     };
   }, [days]);
 
-  const applyTileLayer = useCallback((theme: "light" | "dark") => {
-    const map = mapRef.current;
-    const L = LRef.current;
-    if (!map || !L) return;
-
-    if (tileLayerRef.current) {
-      map.removeLayer(tileLayerRef.current);
-      tileLayerRef.current = null;
+  const clearTileLayers = useCallback(() => {
+    if (tileWatchdogRef.current) {
+      clearTimeout(tileWatchdogRef.current);
+      tileWatchdogRef.current = null;
     }
+    const map = mapRef.current;
+    if (map) {
+      tileLayersRef.current.forEach((layer) => map.removeLayer(layer));
+    }
+    tileLayersRef.current = [];
+  }, []);
 
-    const key = cartoKeyRef.current;
-    if (key) {
-      const style = theme === "dark" ? "dark_all" : "light_all";
-      tileLayerRef.current = L.tileLayer(
-        `https://{s}.basemaps.cartocdn.com/${style}/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(key)}`,
+  const mountEsriCanvas = useCallback(
+    (theme: "light" | "dark") => {
+      const map = mapRef.current;
+      const L = LRef.current;
+      if (!map || !L) return;
+      clearTileLayers();
+      const baseName = theme === "dark" ? "World_Dark_Gray_Base" : "World_Light_Gray_Base";
+      const refName = theme === "dark" ? "World_Dark_Gray_Reference" : "World_Light_Gray_Reference";
+      const base = L.tileLayer(
+        `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/${baseName}/MapServer/tile/{z}/{y}/{x}`,
         {
-          subdomains: "bc",
-          maxZoom: 18,
+          maxZoom: 16,
           minZoom: 2,
           noWrap: false,
-          attribution: "&copy; OpenStreetMap / CARTO",
+          attribution: "Tiles &copy; Esri",
         },
       ).addTo(map);
-    } else {
-      tileLayerRef.current = L.tileLayer("https://tile.openstreetmap.de/{z}/{x}/{y}.png", {
-        maxZoom: 18,
-        minZoom: 2,
-        noWrap: false,
-        attribution: "&copy; OpenStreetMap",
-      }).addTo(map);
-    }
-  }, []);
+      const ref = L.tileLayer(
+        `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/${refName}/MapServer/tile/{z}/{y}/{x}`,
+        {
+          maxZoom: 16,
+          minZoom: 2,
+          noWrap: false,
+          attribution: "",
+          zIndex: 50,
+        },
+      ).addTo(map);
+      tileLayersRef.current = [base, ref];
+    },
+    [clearTileLayers],
+  );
+
+  const applyTileLayer = useCallback(
+    (theme: "light" | "dark") => {
+      const map = mapRef.current;
+      const L = LRef.current;
+      if (!map || !L) return;
+
+      clearTileLayers();
+
+      const key = cartoKeyRef.current;
+      if (key && !cartoFailedRef.current) {
+        const style = theme === "dark" ? "dark_all" : "light_all";
+        let loaded = 0;
+        let errors = 0;
+        let fallenBack = false;
+        const fallback = () => {
+          if (fallenBack) return;
+          fallenBack = true;
+          cartoFailedRef.current = true;
+          mountEsriCanvas(theme);
+        };
+
+        const layer = L.tileLayer(
+          `https://{s}.basemaps.cartocdn.com/${style}/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(key)}`,
+          {
+            subdomains: "bc",
+            maxZoom: 18,
+            minZoom: 2,
+            noWrap: false,
+            attribution: "&copy; OpenStreetMap / CARTO",
+          },
+        );
+        layer.on("tileload", () => {
+          loaded += 1;
+          if (tileWatchdogRef.current) {
+            clearTimeout(tileWatchdogRef.current);
+            tileWatchdogRef.current = null;
+          }
+        });
+        layer.on("tileerror", () => {
+          errors += 1;
+          if (loaded === 0 && errors >= 2) {
+            fallback();
+          }
+        });
+        layer.addTo(map);
+        tileLayersRef.current = [layer];
+
+        // 若 CARTO 节点被网络阻断/超时（3.5 秒零瓦片成功），自动降级到免 Key 且国内直连的 Esri 极简灰/暗底图
+        tileWatchdogRef.current = setTimeout(() => {
+          if (loaded === 0) fallback();
+        }, 3500);
+      } else {
+        mountEsriCanvas(theme);
+      }
+    },
+    [clearTileLayers, mountEsriCanvas],
+  );
 
   // 初始化 Leaflet 世界地图
   useEffect(() => {
@@ -265,6 +336,7 @@ export default function VisitorWorldMap({
 
     return () => {
       alive = false;
+      clearTileLayers();
       markers.clear();
       if (mapRef.current) {
         mapRef.current.remove();
@@ -274,7 +346,7 @@ export default function VisitorWorldMap({
         styleEl.parentNode.removeChild(styleEl);
       }
     };
-  }, [applyTileLayer]);
+  }, [applyTileLayer, clearTileLayers]);
 
   // 切换浅色 / 深色世界底图
   useEffect(() => {
