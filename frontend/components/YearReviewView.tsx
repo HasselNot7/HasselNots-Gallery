@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
-import { Card, Skeleton } from "@heroui/react";
+import { Skeleton } from "@heroui/react";
 import { StageFade } from "@/components/MotionPrimitives";
+import { useSiteConfig } from "@/lib/site-config";
 
 interface ReviewPhoto {
   id: number;
@@ -56,26 +57,104 @@ interface YearReviewData {
 }
 
 const BAND_COLORS: Record<string, string> = {
-  dawn: "#d99262",
-  day: "#6b8ba4",
+  dawn: "#c88659",
+  day: "#556f84",
   golden: "#d3542e",
-  blue: "#3e5c82",
-  midnight: "#1f2430",
+  blue: "#395273",
+  midnight: "#1a1d24",
 };
 
 const EXTREME_META = [
-  { key: "north", label: "最北", icon: "north", fmt: (p: ReviewPhoto) => p.latitude != null ? `${Math.abs(p.latitude).toFixed(2)}°${p.latitude >= 0 ? "N" : "S"}` : "" },
-  { key: "south", label: "最南", icon: "south", fmt: (p: ReviewPhoto) => p.latitude != null ? `${Math.abs(p.latitude).toFixed(2)}°${p.latitude >= 0 ? "N" : "S"}` : "" },
-  { key: "east", label: "最东", icon: "east", fmt: (p: ReviewPhoto) => p.longitude != null ? `${Math.abs(p.longitude).toFixed(2)}°${p.longitude >= 0 ? "E" : "W"}` : "" },
-  { key: "west", label: "最西", icon: "west", fmt: (p: ReviewPhoto) => p.longitude != null ? `${Math.abs(p.longitude).toFixed(2)}°${p.longitude >= 0 ? "E" : "W"}` : "" },
+  {
+    key: "north",
+    en: "NORTH",
+    label: "最北端",
+    fmt: (p: ReviewPhoto) =>
+      p.latitude != null ? `${Math.abs(p.latitude).toFixed(2)}°${p.latitude >= 0 ? "N" : "S"}` : "",
+  },
+  {
+    key: "south",
+    en: "SOUTH",
+    label: "最南端",
+    fmt: (p: ReviewPhoto) =>
+      p.latitude != null ? `${Math.abs(p.latitude).toFixed(2)}°${p.latitude >= 0 ? "N" : "S"}` : "",
+  },
+  {
+    key: "east",
+    en: "EAST",
+    label: "最东端",
+    fmt: (p: ReviewPhoto) =>
+      p.longitude != null ? `${Math.abs(p.longitude).toFixed(2)}°${p.longitude >= 0 ? "E" : "W"}` : "",
+  },
+  {
+    key: "west",
+    en: "WEST",
+    label: "最西端",
+    fmt: (p: ReviewPhoto) =>
+      p.longitude != null ? `${Math.abs(p.longitude).toFixed(2)}°${p.longitude >= 0 ? "E" : "W"}` : "",
+  },
 ] as const;
 
 const DIAL_STEP = 68;
 
+function formatPhotoMeta(p: ReviewPhoto): string {
+  return [
+    p.shoot_time ? p.shoot_time.slice(0, 10).replace(/-/g, ".") : "",
+    p.camera_model,
+    p.focal_length,
+    p.aperture,
+  ]
+    .filter(Boolean)
+    .slice(0, 3)
+    .join(" · ");
+}
+
+/** 适马年鉴式「左栏标题 + 细竖线 + 右栏画幅」经典瑞士栅格章节容器 */
+function EditorialSection({
+  title,
+  index,
+  meta,
+  children,
+}: {
+  title: string;
+  index: string;
+  meta?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="border-t border-primary/20 pt-8 md:pt-11">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-[172px_minmax(0,1fr)] md:gap-0 lg:grid-cols-[208px_minmax(0,1fr)]">
+        <div className="flex items-baseline justify-between gap-3 md:flex-col md:justify-start md:pr-8">
+          <div>
+            <h2
+              className="text-[19px] leading-snug tracking-[0.04em] text-primary md:text-[21px]"
+              style={{ fontFamily: "'Noto Serif SC', serif", fontWeight: 500 }}
+            >
+              {title}
+            </h2>
+            <div className="mt-1.5 font-mono text-[10px] tracking-[0.22em] text-outline">
+              NO.{index}
+            </div>
+          </div>
+          {meta && (
+            <div className="font-mono text-[11px] tabular-nums text-outline md:mt-5">
+              {meta}
+            </div>
+          )}
+        </div>
+
+        <div className="md:border-l md:border-primary/18 md:pl-10 lg:pl-12">
+          {children}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 /**
  * 电影镜头对焦刻度环年份选择器：
- * - 正中橙红竖向基准指示线固定不动（无圆点，与图库页镜头对焦环一脉相承）；
- * - 点击、拖拽或滚轮滚动时，整个刻度带与机械滚花纹同步旋转，将目标年份（或 ∞ 全部）旋至基准线正下方。
+ * - 正中 2.5px 橙红竖向基准指示线固定不动（无圆点）；
+ * - 点击、拖拽或滚轮滚动时，整个刻度带与机械滚花纹同步旋转。
  */
 function YearFocusDial({
   years,
@@ -179,13 +258,12 @@ function YearFocusDial({
 
   return (
     <div
-      className="w-full select-none overflow-hidden rounded-2xl border border-primary/14 bg-[#f8f7f3]/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_2px_10px_rgba(20,20,20,0.04)] md:w-[348px]"
+      className="mx-auto w-full max-w-[380px] select-none overflow-hidden rounded-xl border border-primary/14 bg-[#f8f7f3]/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]"
       aria-label="镜头对焦刻度环年份选择"
     >
-      {/* 顶部视窗微刻标尺头 */}
       <div className="flex items-center justify-between border-b border-primary/[0.06] px-3.5 py-1">
         <span
-          className="text-[9px] uppercase tracking-[0.2em] text-outline/80"
+          className="text-[9px] uppercase tracking-[0.22em] text-outline/80"
           style={{ fontFamily: "var(--font-sigma)", fontWeight: 500 }}
         >
           FOCUS · YEAR
@@ -195,24 +273,20 @@ function YearFocusDial({
         </span>
       </div>
 
-      {/* 横向旋转圆柱对焦刻度视窗 */}
       <div
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={finishDrag}
         onPointerCancel={finishDrag}
         onWheel={handleWheel}
-        className={`relative h-[54px] w-full overflow-hidden touch-none ${
+        className={`relative h-[52px] w-full overflow-hidden touch-none ${
           dragging ? "cursor-grabbing" : "cursor-grab"
         }`}
       >
-        {/* 固定不动的中央焦平面微光槽 */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-y-0 left-1/2 z-10 w-[62px] -translate-x-1/2 border-x border-primary/[0.08] bg-primary/[0.03]"
         />
-
-        {/* 固定不动的中央 2.5px 橙红竖向基准指示线（无圆点） */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute left-1/2 top-0 z-30 -translate-x-1/2"
@@ -220,7 +294,6 @@ function YearFocusDial({
           <span className="block h-[15px] w-[2.5px] rounded-b-full bg-tertiary shadow-[0_0_8px_rgba(200,75,49,0.38)]" />
         </div>
 
-        {/* 左右圆柱边缘渐隐遮罩 */}
         <div
           className="relative h-full w-full"
           style={{
@@ -239,7 +312,6 @@ function YearFocusDial({
             }
             className="absolute inset-y-0 left-1/2 will-change-transform"
           >
-            {/* 底部同步旋转的细密机械滚花防滑纹 */}
             <div
               aria-hidden="true"
               style={{
@@ -251,7 +323,6 @@ function YearFocusDial({
               className="pointer-events-none absolute bottom-0 h-[5px] opacity-55"
             />
 
-            {/* 相邻年份间的 3 道精密游标副刻线 */}
             {items.slice(0, -1).map((item, idx) => (
               <div
                 key={`sub-${item.key}`}
@@ -277,11 +348,7 @@ function YearFocusDial({
               return (
                 <div
                   key={item.key}
-                  style={{
-                    left: idx * DIAL_STEP,
-                    width: DIAL_STEP,
-                    opacity: cylOpacity,
-                  }}
+                  style={{ left: idx * DIAL_STEP, width: DIAL_STEP, opacity: cylOpacity }}
                   className="absolute inset-y-0 -translate-x-1/2"
                 >
                   <button
@@ -291,7 +358,6 @@ function YearFocusDial({
                     style={{ transform: `scale(${cylScale})`, transformOrigin: "center top" }}
                     className="flex h-full w-full flex-col items-center pt-0 pb-1.5 cursor-pointer"
                   >
-                    {/* 顶部主刻线：进入中央橙红基准线下方时由红线接管 */}
                     <span aria-hidden="true" className="flex h-[15px] items-start justify-center">
                       <span
                         className={`block transition-all duration-200 ${
@@ -345,6 +411,7 @@ function YearFocusDial({
 }
 
 export default function YearReviewView() {
+  const { site_title, site_name } = useSiteConfig();
   const [yearParam, setYearParam] = useState<string>("latest");
   const [data, setData] = useState<YearReviewData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -373,20 +440,33 @@ export default function YearReviewView() {
 
   if (!data) {
     return (
-      <div className="space-y-6">
-        <Skeleton className="h-14 w-64 rounded-xl" />
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-28 rounded-2xl" />
-          ))}
-        </div>
-        <Skeleton className="h-64 rounded-2xl" />
+      <div className="space-y-10">
+        <Skeleton className="mx-auto h-24 w-72 rounded-xl" />
+        <Skeleton className="h-[360px] w-full rounded-none" />
+        <Skeleton className="h-56 w-full rounded-none" />
       </div>
     );
   }
 
-  const activeYearLabel =
-    data.selected_year === "all" ? "全部年份" : String(data.selected_year);
+  const brandWordmark = (
+    site_title?.split(/['’]/)[0]?.trim() ||
+    site_name ||
+    "GALLERY"
+  ).toUpperCase();
+  const yearHeading =
+    data.selected_year === "all" ? "全时期摄影年鉴" : `${data.selected_year}年度摄影年鉴`;
+
+  const heroFrame = data.highlights[0] ?? null;
+  const remainingHighlights = data.highlights.slice(1);
+  // 适马末章压轴宽幅画板：若精选作品有剩余且 >=3 张，将最后一张作为闭幕宽幅
+  const closingFrame =
+    remainingHighlights.length >= 3 && remainingHighlights.length % 2 === 1
+      ? remainingHighlights[remainingHighlights.length - 1]
+      : null;
+  const galleryPairs = closingFrame
+    ? remainingHighlights.slice(0, -1)
+    : remainingHighlights;
+
   const maxMonth = Math.max(1, ...data.monthly.map((m) => m.count));
   const totalDated = Math.max(1, data.time_of_day.reduce((s, b) => s + b.count, 0));
   const maxHour = Math.max(1, ...data.hourly);
@@ -396,330 +476,413 @@ export default function YearReviewView() {
   })).filter((e): e is (typeof EXTREME_META)[number] & { photo: ReviewPhoto } => Boolean(e.photo));
 
   return (
-    <div className={`space-y-10 transition-opacity duration-200 ${loading ? "opacity-65" : "opacity-100"}`}>
-      {/* 刊头与年份选择器 */}
-      <StageFade scaleFrom={1} y={10}>
-        <header className="flex flex-col gap-5 border-b border-border-subtle pb-7 md:flex-row md:items-end md:justify-between">
-          <div>
-            <div className="font-mono text-[11px] uppercase tracking-[0.22em] text-outline">
-              YEAR IN REVIEW · PHOTOGRAPHY ALMANAC
-            </div>
-            <h1
-              className="mt-2 text-3xl text-primary md:text-5xl"
-              style={{ fontFamily: "var(--font-display)", fontWeight: 400 }}
-            >
-              {activeYearLabel} · 摄影年鉴
-            </h1>
+    <article className={`space-y-12 pb-6 transition-opacity duration-200 md:space-y-16 ${loading ? "opacity-65" : "opacity-100"}`}>
+      {/* 适马海报式巨幅衬线刊头 */}
+      <StageFade scaleFrom={1} y={12}>
+        <header className="flex flex-col items-center pt-2 text-center md:pt-4">
+          <div
+            className="w-full select-none text-[clamp(2.8rem,9.5vw,6.8rem)] leading-[0.94] tracking-[0.06em] text-primary"
+            style={{ fontFamily: "var(--font-sigma)", fontWeight: 400 }}
+          >
+            {brandWordmark}
           </div>
 
-          <YearFocusDial
-            years={data.available_years}
-            selected={data.selected_year}
-            onSelect={selectYear}
-          />
+          <h1
+            className="mt-4 text-2xl tracking-[0.12em] text-primary md:mt-5 md:text-4xl"
+            style={{ fontFamily: "'Noto Serif SC', serif", fontWeight: 400 }}
+          >
+            {yearHeading}
+          </h1>
+
+          <div className="mt-7 w-full">
+            <YearFocusDial
+              years={data.available_years}
+              selected={data.selected_year}
+              onSelect={selectYear}
+            />
+          </div>
         </header>
       </StageFade>
 
-      {/* 核心四项数字 */}
-      <section className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
-        {[
-          {
-            code: "FRAMES",
-            label: "收录快门",
-            value: data.summary.total_photos.toLocaleString(),
-            unit: "张",
-          },
-          {
-            code: "DAYS",
-            label: "举机拍摄",
-            value: data.summary.active_days.toLocaleString(),
-            unit: "天",
-          },
-          {
-            code: "CITIES",
-            label: "抵达地点",
-            value: data.summary.cities_count.toLocaleString(),
-            unit: "处",
-          },
-          {
-            code: "DISTANCE",
-            label: "城际轨迹",
-            value: data.summary.total_distance_km.toLocaleString(),
-            unit: "km",
-          },
-        ].map((item) => (
-          <Card
-            key={item.code}
-            className="gap-1.5 rounded-2xl border border-border-subtle bg-surface p-4 md:p-5 shadow-none"
-          >
-            <span className="font-mono text-[10px] tracking-[0.2em] text-outline">{item.code}</span>
-            <div
-              className="mt-1 flex items-baseline gap-1.5 text-3xl tabular-nums text-primary md:text-4xl"
-              style={{ fontFamily: "var(--font-display)" }}
-            >
-              <span>{item.value}</span>
-              <span className="text-xs font-mono text-outline">{item.unit}</span>
-            </div>
-            <span className="text-xs text-on-surface-variant">{item.label}</span>
-          </Card>
-        ))}
-      </section>
-
-      {/* 01 · 月度节拍 + 光影时段 */}
-      <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <Card className="gap-4 rounded-2xl border border-border-subtle bg-surface p-5 shadow-none lg:col-span-7">
-          <div className="flex items-baseline justify-between gap-2">
-            <div className="flex items-baseline gap-2" style={{ fontFamily: "var(--font-display)" }}>
-              <span className="text-xs tracking-[0.2em] text-outline">01</span>
-              <h2 className="text-base text-primary">月度快门节拍</h2>
-            </div>
-            {data.summary.busiest_month && (
-              <span className="font-mono text-[11px] tabular-nums text-outline">
-                峰值 {data.summary.busiest_month.month} 月 · {data.summary.busiest_month.count} 张
-              </span>
-            )}
-          </div>
-
-          <div className="grid h-44 grid-cols-12 items-end gap-1.5 pt-4 sm:gap-2.5">
-            {data.monthly.map((m) => {
-              const pct = m.count > 0 ? Math.max(8, Math.round((m.count / maxMonth) * 100)) : 2;
-              const isPeak = data.summary.busiest_month?.month === m.month && m.count > 0;
-              return (
-                <div key={m.month} className="group flex h-full flex-col items-center justify-end gap-1.5">
-                  <span className="font-mono text-[10px] tabular-nums text-outline opacity-0 transition-opacity group-hover:opacity-100">
-                    {m.count}
-                  </span>
-                  <div className="flex w-full flex-1 items-end">
-                    <div
-                      className={`w-full rounded-t-md transition-all duration-500 ${
-                        isPeak
-                          ? "bg-tertiary"
-                          : m.count > 0
-                            ? "bg-primary/80 group-hover:bg-primary"
-                            : "bg-primary/10"
-                      }`}
-                      style={{ height: `${pct}%` }}
-                      title={`${m.month} 月 · ${m.count} 张`}
-                    />
-                  </div>
-                  <span className="font-mono text-[10px] tabular-nums text-outline">{m.month}</span>
-                </div>
-              );
-            })}
-          </div>
-        </Card>
-
-        <Card className="gap-4 rounded-2xl border border-border-subtle bg-surface p-5 shadow-none lg:col-span-5">
-          <div className="flex items-baseline justify-between gap-2">
-            <div className="flex items-baseline gap-2" style={{ fontFamily: "var(--font-display)" }}>
-              <span className="text-xs tracking-[0.2em] text-outline">02</span>
-              <h2 className="text-base text-primary">拍摄光影时段</h2>
-            </div>
-            <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-outline">24H LIGHT</span>
-          </div>
-
-          <div className="space-y-2.5">
-            {data.time_of_day.map((band) => {
-              const pct = Math.round((band.count / totalDated) * 100);
-              return (
-                <div key={band.id} className="space-y-1">
-                  <div className="flex items-baseline justify-between text-xs">
-                    <span className="text-primary">
-                      {band.label}
-                      <span className="ml-1.5 font-mono text-[10px] text-outline">{band.hours}</span>
-                    </span>
-                    <span className="font-mono text-[11px] tabular-nums text-on-surface-variant">
-                      {band.count} 张 · {pct}%
-                    </span>
-                  </div>
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-primary/[0.07]">
-                    <div
-                      className="h-full rounded-full transition-all duration-500"
-                      style={{
-                        width: `${band.count > 0 ? Math.max(4, pct) : 0}%`,
-                        backgroundColor: BAND_COLORS[band.id] || "#141414",
-                      }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* 24 小时细刻度柱 */}
-          <div className="mt-auto border-t border-border-subtle/70 pt-3">
-            <div className="grid h-8 grid-cols-24 items-end gap-[2px]">
-              {data.hourly.map((cnt, h) => (
-                <div
-                  key={h}
-                  className="rounded-t-[2px] bg-primary/55"
-                  style={{ height: `${cnt > 0 ? Math.max(14, Math.round((cnt / maxHour) * 100)) : 6}%`, opacity: cnt > 0 ? 0.85 : 0.16 }}
-                  title={`${String(h).padStart(2, "0")}:00 · ${cnt} 张`}
+      {/* 01 · 年度封面与核心数字（对标适马首栏主视觉画幅） */}
+      <EditorialSection
+        title="年度封面"
+        index="01"
+        meta={`${data.summary.total_photos} FRAMES`}
+      >
+        <div className="space-y-8">
+          {heroFrame && (
+            <Link href={`/photo/${heroFrame.id}`} className="group block">
+              <div className="overflow-hidden border border-primary/12 bg-[#f8f7f3]">
+                <img
+                  src={heroFrame.image_url || heroFrame.thumb_url}
+                  alt={heroFrame.title}
+                  className="aspect-[16/10] w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.02]"
                 />
-              ))}
-            </div>
-            <div className="mt-1 flex justify-between font-mono text-[9px] text-outline">
-              <span>00</span>
-              <span>06</span>
-              <span>12</span>
-              <span>18</span>
-              <span>23</span>
-            </div>
-          </div>
-        </Card>
-      </section>
-
-      {/* 03 · 光学签名 + 热门城市 */}
-      <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <Card className="gap-4 rounded-2xl border border-border-subtle bg-[#f8f7f3]/75 p-5 shadow-none lg:col-span-7">
-          <div className="flex items-baseline gap-2" style={{ fontFamily: "var(--font-display)" }}>
-            <span className="text-xs tracking-[0.2em] text-outline">03</span>
-            <h2 className="text-base text-primary">光学签名</h2>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-            {[
-              { label: "主力机身", value: data.signature.top_camera?.name || "—", sub: data.signature.top_camera ? `${data.signature.top_camera.count} 张` : "" },
-              { label: "主力镜头", value: data.signature.top_lens?.name || "—", sub: data.signature.top_lens ? `${data.signature.top_lens.count} 张` : "" },
-              { label: "最爱焦段", value: data.signature.top_focal?.name || "—", sub: data.signature.top_focal ? `${data.signature.top_focal.count} 张` : "" },
-              { label: "最爱光圈", value: data.signature.top_aperture?.name || "—", sub: data.signature.top_aperture ? `${data.signature.top_aperture.count} 张` : "" },
-              { label: "中位感光度", value: data.signature.median_iso ? `ISO ${data.signature.median_iso}` : "—", sub: "MEDIAN" },
-              { label: "总浏览量", value: data.summary.total_views.toLocaleString(), sub: "VIEWS" },
-            ].map((item) => (
-              <div
-                key={item.label}
-                className="flex flex-col justify-between gap-1 rounded-xl border border-border-subtle bg-surface p-3"
-              >
-                <span className="text-[11px] text-outline">{item.label}</span>
-                <span className="truncate text-sm font-medium text-primary" title={item.value}>
-                  {item.value}
+              </div>
+              <div className="mt-3.5 flex flex-wrap items-baseline justify-between gap-2">
+                <div>
+                  <div
+                    className="text-lg tracking-[0.03em] text-primary transition-colors group-hover:text-tertiary md:text-xl"
+                    style={{ fontFamily: "var(--font-display)" }}
+                  >
+                    {heroFrame.title || "Untitled"}
+                  </div>
+                  <div className="mt-1 text-xs text-outline">
+                    {[heroFrame.location_name, formatPhotoMeta(heroFrame)].filter(Boolean).join(" · ")}
+                  </div>
+                </div>
+                <span className="font-mono text-[11px] text-outline group-hover:text-primary">
+                  VIEW FRAME ↗
                 </span>
-                {item.sub && <span className="font-mono text-[10px] text-outline">{item.sub}</span>}
+              </div>
+            </Link>
+          )}
+
+          {/* 4 列极简建筑标尺数字条 */}
+          <div className="grid grid-cols-2 border-y border-primary/14 sm:grid-cols-4">
+            {[
+              { code: "FRAMES", label: "收录快门", value: data.summary.total_photos.toLocaleString(), unit: "张" },
+              { code: "DAYS", label: "举机拍摄", value: data.summary.active_days.toLocaleString(), unit: "天" },
+              { code: "CITIES", label: "抵达地点", value: data.summary.cities_count.toLocaleString(), unit: "处" },
+              { code: "DISTANCE", label: "城际轨迹", value: data.summary.total_distance_km.toLocaleString(), unit: "km" },
+            ].map((item, idx) => (
+              <div
+                key={item.code}
+                className={`py-4 ${
+                  idx % 2 === 1 ? "border-l border-primary/12 pl-4 sm:pl-5" : "pr-4"
+                } ${idx >= 2 ? "border-t border-primary/12 sm:border-t-0 sm:border-l sm:pl-5" : ""}`}
+              >
+                <div className="font-mono text-[9.5px] tracking-[0.2em] text-outline">
+                  {item.code}
+                </div>
+                <div
+                  className="mt-1.5 flex items-baseline gap-1 text-2xl tabular-nums text-primary md:text-3xl"
+                  style={{ fontFamily: "var(--font-display)" }}
+                >
+                  <span>{item.value}</span>
+                  <span className="font-mono text-[11px] text-outline">{item.unit}</span>
+                </div>
+                <div className="mt-0.5 text-[11px] text-on-surface-variant">{item.label}</div>
               </div>
             ))}
           </div>
-        </Card>
+        </div>
+      </EditorialSection>
 
-        <Card className="gap-4 rounded-2xl border border-border-subtle bg-surface p-5 shadow-none lg:col-span-5">
-          <div className="flex items-baseline justify-between gap-2">
-            <div className="flex items-baseline gap-2" style={{ fontFamily: "var(--font-display)" }}>
-              <span className="text-xs tracking-[0.2em] text-outline">04</span>
-              <h2 className="text-base text-primary">常驻城市</h2>
+      {/* 02 · 快门节拍与光影时段 */}
+      <EditorialSection
+        title="快门与光影"
+        index="02"
+        meta={
+          data.summary.busiest_month
+            ? `PEAK ${String(data.summary.busiest_month.month).padStart(2, "0")}M`
+            : undefined
+        }
+      >
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
+          {/* 月度节拍 */}
+          <div className="flex flex-col justify-between lg:col-span-7">
+            <div className="flex items-baseline justify-between border-b border-primary/10 pb-2">
+              <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-outline">
+                MONTHLY CADENCE
+              </span>
+              {data.summary.busiest_month && (
+                <span className="font-mono text-[11px] tabular-nums text-on-surface-variant">
+                  {data.summary.busiest_month.month} 月峰值 · {data.summary.busiest_month.count} 张
+                </span>
+              )}
             </div>
-            <Link href="/map" className="text-xs text-outline hover:text-primary transition-colors">
-              地图足迹 ↗
-            </Link>
-          </div>
 
-          {data.top_cities.length === 0 ? (
-            <div className="flex flex-1 items-center justify-center py-8 text-xs text-outline">暂无地理标注</div>
-          ) : (
-            <div className="space-y-2.5">
-              {data.top_cities.map((c) => {
-                const pct = Math.round((c.count / Math.max(1, data.top_cities[0].count)) * 100);
+            <div className="grid h-44 grid-cols-12 items-end gap-1.5 pt-6 sm:gap-2.5">
+              {data.monthly.map((m) => {
+                const pct = m.count > 0 ? Math.max(8, Math.round((m.count / maxMonth) * 100)) : 2;
+                const isPeak = data.summary.busiest_month?.month === m.month && m.count > 0;
                 return (
-                  <Link
-                    key={c.name}
-                    href={`/gallery?location=${encodeURIComponent(c.name)}`}
-                    className="group block space-y-1"
-                  >
-                    <div className="flex items-baseline justify-between gap-2 text-xs">
-                      <span className="truncate text-primary group-hover:text-tertiary transition-colors">{c.name}</span>
-                      <span className="shrink-0 font-mono text-[11px] tabular-nums text-outline">{c.count} 张</span>
+                  <div key={m.month} className="group flex h-full flex-col items-center justify-end gap-1.5">
+                    <span className="font-mono text-[10px] tabular-nums text-outline opacity-0 transition-opacity group-hover:opacity-100">
+                      {m.count}
+                    </span>
+                    <div className="flex w-full flex-1 items-end">
+                      <div
+                        className={`w-full transition-all duration-500 ${
+                          isPeak
+                            ? "bg-tertiary"
+                            : m.count > 0
+                              ? "bg-primary/82 group-hover:bg-primary"
+                              : "bg-primary/10"
+                        }`}
+                        style={{ height: `${pct}%` }}
+                        title={`${m.month} 月 · ${m.count} 张`}
+                      />
                     </div>
-                    <div className="h-1 w-full overflow-hidden rounded-full bg-primary/[0.07]">
-                      <div className="h-full rounded-full bg-primary/75 group-hover:bg-tertiary transition-colors" style={{ width: `${pct}%` }} />
-                    </div>
-                  </Link>
+                    <span className="font-mono text-[10px] tabular-nums text-outline">
+                      {String(m.month).padStart(2, "0")}
+                    </span>
+                  </div>
                 );
               })}
             </div>
-          )}
-        </Card>
-      </section>
-
-      {/* 05 · 地理四极 */}
-      {extremeEntries.length > 0 && (
-        <section className="space-y-4">
-          <div className="flex items-baseline gap-2" style={{ fontFamily: "var(--font-display)" }}>
-            <span className="text-xs tracking-[0.2em] text-outline">05</span>
-            <h2 className="text-lg text-primary">年度地理四极</h2>
           </div>
 
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-            {extremeEntries.map(({ key, label, icon, fmt, photo }) => (
-              <Link
-                key={key}
-                href={`/photo/${photo.id}`}
-                className="group overflow-hidden rounded-2xl border border-border-subtle bg-surface transition-all hover:border-primary/40 hover:shadow-md"
-              >
-                <div className="relative aspect-[4/3] w-full overflow-hidden bg-surface-container">
+          {/* 拍摄时段 + 24H 刻度 */}
+          <div className="flex flex-col justify-between gap-5 lg:col-span-5 lg:border-l lg:border-primary/12 lg:pl-8">
+            <div className="flex items-baseline justify-between border-b border-primary/10 pb-2">
+              <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-outline">
+                DAYLIGHT WINDOW
+              </span>
+              <span className="font-mono text-[10px] text-outline">24H</span>
+            </div>
+
+            <div className="space-y-3">
+              {data.time_of_day.map((band) => {
+                const pct = Math.round((band.count / totalDated) * 100);
+                return (
+                  <div key={band.id} className="space-y-1">
+                    <div className="flex items-baseline justify-between text-xs">
+                      <span className="text-primary">
+                        {band.label}
+                        <span className="ml-1.5 font-mono text-[10px] text-outline">{band.hours}</span>
+                      </span>
+                      <span className="font-mono text-[11px] tabular-nums text-on-surface-variant">
+                        {band.count} · {pct}%
+                      </span>
+                    </div>
+                    <div className="h-[3px] w-full bg-primary/[0.08]">
+                      <div
+                        className="h-full transition-all duration-500"
+                        style={{
+                          width: `${band.count > 0 ? Math.max(3, pct) : 0}%`,
+                          backgroundColor: BAND_COLORS[band.id] || "#141414",
+                        }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="border-t border-primary/10 pt-3">
+              <div className="grid h-7 grid-cols-24 items-end gap-[2px]">
+                {data.hourly.map((cnt, h) => (
+                  <div
+                    key={h}
+                    className="bg-primary/65"
+                    style={{
+                      height: `${cnt > 0 ? Math.max(14, Math.round((cnt / maxHour) * 100)) : 8}%`,
+                      opacity: cnt > 0 ? 0.85 : 0.16,
+                    }}
+                    title={`${String(h).padStart(2, "0")}:00 · ${cnt} 张`}
+                  />
+                ))}
+              </div>
+              <div className="mt-1 flex justify-between font-mono text-[9px] text-outline">
+                <span>00</span>
+                <span>06</span>
+                <span>12</span>
+                <span>18</span>
+                <span>23</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </EditorialSection>
+
+      {/* 03 · 光学签名与常驻城市（适马参数规格表式排布） */}
+      <EditorialSection title="光学与城市" index="03" meta="OPTICS & PLACES">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
+          <div className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3 lg:col-span-7">
+            {[
+              { code: "BODY", label: "主力机身", value: data.signature.top_camera?.name || "—", sub: data.signature.top_camera ? `${data.signature.top_camera.count} 张` : "" },
+              { code: "LENS", label: "主力镜头", value: data.signature.top_lens?.name || "—", sub: data.signature.top_lens ? `${data.signature.top_lens.count} 张` : "" },
+              { code: "FOCAL", label: "最爱焦段", value: data.signature.top_focal?.name || "—", sub: data.signature.top_focal ? `${data.signature.top_focal.count} 张` : "" },
+              { code: "APERTURE", label: "最爱光圈", value: data.signature.top_aperture?.name || "—", sub: data.signature.top_aperture ? `${data.signature.top_aperture.count} 张` : "" },
+              { code: "ISO", label: "中位感光度", value: data.signature.median_iso ? `ISO ${data.signature.median_iso}` : "—", sub: "MEDIAN" },
+              { code: "VIEWS", label: "年度浏览", value: data.summary.total_views.toLocaleString(), sub: "TOTAL" },
+            ].map((item) => (
+              <div key={item.code} className="border-t border-primary/14 pt-3">
+                <div className="font-mono text-[9.5px] tracking-[0.18em] text-outline">
+                  {item.code} · {item.label}
+                </div>
+                <div
+                  className="mt-1.5 truncate text-[15px] text-primary"
+                  style={{ fontFamily: "var(--font-display)" }}
+                  title={item.value}
+                >
+                  {item.value}
+                </div>
+                {item.sub && <div className="mt-0.5 font-mono text-[10.5px] text-outline">{item.sub}</div>}
+              </div>
+            ))}
+          </div>
+
+          <div className="lg:col-span-5 lg:border-l lg:border-primary/12 lg:pl-8">
+            <div className="flex items-baseline justify-between border-b border-primary/10 pb-2">
+              <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-outline">
+                FREQUENT CITIES
+              </span>
+              <Link href="/map" className="font-mono text-[10.5px] text-outline transition-colors hover:text-primary">
+                MAP ↗
+              </Link>
+            </div>
+
+            {data.top_cities.length === 0 ? (
+              <div className="py-6 text-xs text-outline">暂无地理标注</div>
+            ) : (
+              <div className="mt-3 space-y-3">
+                {data.top_cities.map((c) => {
+                  const pct = Math.round((c.count / Math.max(1, data.top_cities[0].count)) * 100);
+                  return (
+                    <Link
+                      key={c.name}
+                      href={`/gallery?location=${encodeURIComponent(c.name)}`}
+                      className="group block space-y-1"
+                    >
+                      <div className="flex items-baseline justify-between gap-2 text-xs">
+                        <span className="truncate text-primary transition-colors group-hover:text-tertiary">
+                          {c.name}
+                        </span>
+                        <span className="shrink-0 font-mono text-[11px] tabular-nums text-outline">
+                          {c.count} 张
+                        </span>
+                      </div>
+                      <div className="h-[2.5px] w-full bg-primary/[0.08]">
+                        <div
+                          className="h-full bg-primary/75 transition-colors group-hover:bg-tertiary"
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      </EditorialSection>
+
+      {/* 04 · 地理四极（对标适马「定焦镜头」2×2 摄影矩阵 + 下方三行衬线题注） */}
+      {extremeEntries.length > 0 && (
+        <EditorialSection title="地理四极" index="04" meta="EXTREMES">
+          <div className="grid grid-cols-1 gap-x-7 gap-y-9 sm:grid-cols-2">
+            {extremeEntries.map(({ key, en, label, fmt, photo }) => (
+              <Link key={key} href={`/photo/${photo.id}`} className="group block">
+                <div className="overflow-hidden border border-primary/12 bg-[#f8f7f3]">
                   <img
                     src={photo.thumb_url}
                     alt={photo.title}
-                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                     loading="lazy"
+                    className="aspect-[4/3] w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
                   />
-                  <span className="absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-primary/82 px-2.5 py-0.5 text-[11px] text-white backdrop-blur-sm">
-                    <span aria-hidden className="material-symbols-outlined text-[13px]">{icon}</span>
-                    {label}
-                  </span>
-                  <span className="absolute bottom-2 right-2 rounded bg-black/60 px-1.5 py-0.5 font-mono text-[10px] text-white backdrop-blur-sm">
-                    {fmt(photo)}
-                  </span>
                 </div>
-                <div className="p-3">
-                  <div className="truncate text-xs font-medium text-primary">
+                <div className="mt-3 space-y-0.5">
+                  <div className="flex items-baseline justify-between gap-2 font-mono text-[11px] tracking-[0.12em] text-tertiary">
+                    <span>
+                      {en} · {label}
+                    </span>
+                    <span className="tabular-nums text-outline">{fmt(photo)}</span>
+                  </div>
+                  <div
+                    className="truncate text-[16px] text-primary transition-colors group-hover:text-tertiary"
+                    style={{ fontFamily: "var(--font-display)" }}
+                  >
                     {photo.location_name || photo.title}
                   </div>
-                  <div className="mt-0.5 truncate font-mono text-[10.5px] text-outline">
-                    {photo.shoot_time ? photo.shoot_time.slice(0, 10) : ""}
-                    {photo.camera_model ? ` · ${photo.camera_model}` : ""}
+                  <div className="truncate text-[11.5px] text-outline">
+                    {formatPhotoMeta(photo)}
                   </div>
                 </div>
               </Link>
             ))}
           </div>
-        </section>
+        </EditorialSection>
       )}
 
-      {/* 06 · 年度代表作 */}
-      {data.highlights.length > 0 && (
-        <section className="space-y-4">
-          <div className="flex items-baseline justify-between gap-2">
-            <div className="flex items-baseline gap-2" style={{ fontFamily: "var(--font-display)" }}>
-              <span className="text-xs tracking-[0.2em] text-outline">06</span>
-              <h2 className="text-lg text-primary">年度精选作品</h2>
-            </div>
-            <Link href="/gallery" className="text-xs text-outline hover:text-primary transition-colors">
-              全部图库 ↗
-            </Link>
-          </div>
+      {/* 05 · 年度精选（对标适马 2 列画幅 + 闭幕全宽压轴作品） */}
+      {remainingHighlights.length > 0 && (
+        <EditorialSection
+          title="年度精选"
+          index="05"
+          meta={`${data.highlights.length} SELECTED`}
+        >
+          <div className="space-y-10">
+            {galleryPairs.length > 0 && (
+              <div className="grid grid-cols-1 gap-x-7 gap-y-9 sm:grid-cols-2">
+                {galleryPairs.map((p) => (
+                  <Link key={p.id} href={`/photo/${p.id}`} className="group block">
+                    <div className="overflow-hidden border border-primary/12 bg-[#f8f7f3]">
+                      <img
+                        src={p.thumb_url}
+                        alt={p.title}
+                        loading="lazy"
+                        className="aspect-[4/3] w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                      />
+                    </div>
+                    <div className="mt-3 space-y-0.5">
+                      {p.location_name && (
+                        <div className="font-mono text-[10.5px] tracking-[0.06em] text-outline">
+                          {p.location_name}
+                        </div>
+                      )}
+                      <div
+                        className="truncate text-[16px] text-primary transition-colors group-hover:text-tertiary"
+                        style={{ fontFamily: "var(--font-display)" }}
+                      >
+                        {p.title || "Untitled"}
+                      </div>
+                      <div className="truncate text-[11.5px] text-outline">
+                        {formatPhotoMeta(p)}
+                      </div>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-            {data.highlights.map((p) => (
+            {closingFrame && (
+              <div className="border-t border-primary/14 pt-8">
+                <Link href={`/photo/${closingFrame.id}`} className="group block">
+                  <div className="overflow-hidden border border-primary/12 bg-[#f8f7f3]">
+                    <img
+                      src={closingFrame.image_url || closingFrame.thumb_url}
+                      alt={closingFrame.title}
+                      loading="lazy"
+                      className="aspect-[16/9] w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.02]"
+                    />
+                  </div>
+                  <div className="mt-3.5 flex flex-wrap items-baseline justify-between gap-2">
+                    <div>
+                      <div
+                        className="text-[17px] text-primary transition-colors group-hover:text-tertiary"
+                        style={{ fontFamily: "var(--font-display)" }}
+                      >
+                        {closingFrame.title || "Untitled"}
+                      </div>
+                      <div className="mt-0.5 text-xs text-outline">
+                        {[closingFrame.location_name, formatPhotoMeta(closingFrame)]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </div>
+                    </div>
+                    <span className="font-mono text-[11px] text-outline group-hover:text-primary">
+                      VIEW FRAME ↗
+                    </span>
+                  </div>
+                </Link>
+              </div>
+            )}
+
+            <div className="flex justify-end border-t border-primary/10 pt-5">
               <Link
-                key={p.id}
-                href={`/photo/${p.id}`}
-                className="group relative aspect-[4/3] overflow-hidden rounded-xl border border-border-subtle bg-surface-container"
+                href="/gallery"
+                className="font-mono text-[11px] tracking-[0.14em] text-outline transition-colors hover:text-primary"
               >
-                <img
-                  src={p.thumb_url}
-                  alt={p.title}
-                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                  loading="lazy"
-                />
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent px-3 pb-2.5 pt-8 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
-                  <div className="truncate text-xs text-white">{p.title}</div>
-                  <div className="mt-0.5 truncate font-mono text-[10px] text-white/75">
-                    {[p.location_name, p.focal_length, p.aperture].filter(Boolean).join(" · ")}
-                  </div>
-                </div>
+                ALL FRAMES ↗
               </Link>
-            ))}
+            </div>
           </div>
-        </section>
+        </EditorialSection>
       )}
-    </div>
+    </article>
   );
 }

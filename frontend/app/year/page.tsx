@@ -12,7 +12,7 @@ export default function YearReviewPage() {
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar />
-      <main className="flex-1 mx-auto w-full max-w-7xl px-5 py-10 md:px-14 md:py-14">
+      <main className="flex-1 mx-auto w-full max-w-6xl px-5 py-10 md:px-14 md:py-16">
         <YearReviewView />
       </main>
       <Footer />
