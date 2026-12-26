@@ -22,7 +22,7 @@ export default function PhotoLightbox({
         type="button"
         onClick={state.open}
         aria-label={alt}
-        className={`mx-auto block max-w-full cursor-zoom-in text-left appearance-none border-0 bg-transparent p-0 ${triggerClassName || "w-fit"}`}
+        className={`block max-w-full cursor-zoom-in text-left appearance-none border-0 bg-transparent p-0 ${triggerClassName || "mx-auto w-fit"}`}
       >
         {children}
       </button>

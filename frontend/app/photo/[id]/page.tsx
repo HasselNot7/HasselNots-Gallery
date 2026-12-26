@@ -269,17 +269,17 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
     <PhotoLightbox
       src={photoUrl}
       alt={photo.title || "Untitled"}
-      triggerClassName={layoutMode === "landscape" ? "w-full" : "w-fit"}
+      triggerClassName={layoutMode === "landscape" ? "mx-auto w-full" : "mx-auto w-fit lg:mx-0"}
     >
       <ProgressivePhoto
         thumbSrc={photoThumbUrl}
         fullSrc={photoUrl}
         alt={photo.title}
         style={landscapeStyle}
-        className={`mx-auto block max-w-full rounded-2xl border border-border-subtle/80 shadow-[0_10px_28px_rgba(15,15,15,0.14),0_26px_64px_rgba(15,15,15,0.15)] ${
+        className={`block max-w-full rounded-2xl border border-border-subtle/80 shadow-[0_10px_28px_rgba(15,15,15,0.14),0_26px_64px_rgba(15,15,15,0.15)] ${
           layoutMode === "landscape"
-            ? "h-auto max-h-[78vh] object-cover"
-            : "w-auto max-h-[min(84vh,740px)]"
+            ? "mx-auto h-auto max-h-[78vh] object-cover"
+            : "mx-auto w-auto max-h-[min(85vh,795px)] lg:mx-0"
         }`}
       />
     </PhotoLightbox>
@@ -499,7 +499,7 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
 
   const containerWidth =
     layoutMode === "portrait"
-      ? "max-w-[1140px]"
+      ? "max-w-[1120px]"
       : isUltraWide
         ? "max-w-7xl"
         : "max-w-6xl";
@@ -523,13 +523,15 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
             <StageFade delay={0.07} scaleFrom={1} y={14}>{wideInfoBand}</StageFade>
           </div>
         ) : (
-          <div className="flex flex-col items-center justify-center gap-7 lg:flex-row lg:items-stretch lg:justify-center lg:gap-8">
-            <StageFade className="flex min-w-0 shrink items-center justify-center">{photoFrame}</StageFade>
+          <div className="flex flex-col items-center gap-7 lg:flex-row lg:items-stretch lg:gap-8">
+            <StageFade className="flex min-w-0 shrink items-center justify-center lg:justify-start">
+              {photoFrame}
+            </StageFade>
             <StageFade
               delay={0.07}
               scaleFrom={1}
               y={14}
-              className="flex w-full shrink-0 flex-col lg:w-[388px] xl:w-[404px]"
+              className="flex w-full flex-col lg:min-w-[400px] lg:flex-1"
             >
               {sideInfoCard}
             </StageFade>
