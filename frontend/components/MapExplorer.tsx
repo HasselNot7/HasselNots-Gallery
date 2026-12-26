@@ -108,15 +108,19 @@ export default function MapExplorer({
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.key !== "Escape" || lightbox) return;
       if (document.querySelector(".leaflet-popup")) return;
+      if (document.querySelector('.scheme-select-shadow[data-hide="false"]')) return;
+      if (immersiveSidebar) {
+        setImmersiveSidebar(false);
+        return;
+      }
       setImmersive(false);
-      setImmersiveSidebar(false);
     };
     window.addEventListener("keydown", onKey);
     return () => {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener("keydown", onKey);
     };
-  }, [immersive, lightbox]);
+  }, [immersive, immersiveSidebar, lightbox]);
   const rows = useRef<Record<string, HTMLButtonElement | null>>({});
   // 桌面端列表的内滚容器（移动端它是 display:contents，量不出滚动，见下面的 effect）
   const listScroller = useRef<HTMLDivElement>(null);
@@ -713,7 +717,7 @@ export default function MapExplorer({
                   onClick={() => setImmersiveSidebar((v) => !v)}
                   aria-pressed={immersiveSidebar}
                   aria-label={immersiveSidebar ? "收起地点列表" : "展开地点列表"}
-                  className={`hidden h-9 items-center gap-1.5 rounded-full border px-3 text-xs backdrop-blur-md shadow-lg transition-colors cursor-pointer lg:inline-flex ${
+                  className={`inline-flex h-10 items-center gap-1.5 rounded-full border px-3 text-xs backdrop-blur-md shadow-lg transition-colors cursor-pointer md:h-9 ${
                     immersiveSidebar
                       ? "border-primary bg-primary text-white"
                       : "border-primary/15 bg-surface/92 text-primary hover:bg-surface"
@@ -742,29 +746,55 @@ export default function MapExplorer({
           </div>
 
           <aside
+            aria-hidden={immersive && !immersiveSidebar ? true : undefined}
             className={
               immersive
-                ? immersiveSidebar
-                  ? "relative hidden h-full min-h-0 w-80 border-l border-primary/12 glass-panel lg:block"
-                  : "hidden"
+                ? [
+                    "absolute top-3 right-3 bottom-3 z-[660] w-[min(320px,calc(100vw-24px))] overflow-hidden rounded-2xl border border-primary/12 bg-surface/92 backdrop-blur-xl shadow-[0_20px_50px_rgba(20,20,20,0.18)]",
+                    "transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[transform,opacity]",
+                    immersiveSidebar
+                      ? "translate-x-0 opacity-100 pointer-events-auto"
+                      : "translate-x-[calc(100%+20px)] opacity-0 pointer-events-none",
+                  ].join(" ")
                 : "relative w-full glass-panel lg:h-full lg:min-h-0 lg:w-80"
             }
           >
-            {asideDecor}
+            {!immersive && asideDecor}
             {/*
               移动端把 ScrollShadow 变成 display:contents：盒子不再被生成，于是它的
               overflow-y:auto 与上下 mask 一起消失，列表直接铺进文档流——比「留着盒子
               再逐条否定它的内置行为」干净，也不会多出第二个滚动容器。
-              ScrollShadow 自身就是桌面端的滚动容器（overflow-y:auto + 上下 mask 渐隐），
-              所以 aside 不挂 overflow-y-auto，滚动只发生在列表内部。
+              沉浸模式下抽屉固定在视口内，全端统一内部滚动。
             */}
-            <ScrollShadow ref={listScroller} className="h-full max-lg:contents" orientation="vertical">
+            <ScrollShadow
+              ref={listScroller}
+              className={immersive ? "h-full" : "h-full max-lg:contents"}
+              orientation="vertical"
+            >
               <div className="p-4 md:p-6">
                 {/* 移动端列表铺进文档流后，这行标题+计数是纯开销：头部已经写着「N 地点」。
-                    省下的三十来像素正好换回一个完整地点条目。lg 起照旧显示。 */}
-                <div className="mb-3 hidden items-baseline justify-between gap-2 lg:flex">
-                  <h2 className="text-label-caps text-outline">地点</h2>
-                  <span className="text-metadata-sm text-outline font-mono">{locations.length}</span>
+                    沉浸抽屉和 lg 起照旧显示。 */}
+                <div
+                  className={
+                    immersive
+                      ? "mb-3 flex items-center justify-between gap-2"
+                      : "mb-3 hidden items-baseline justify-between gap-2 lg:flex"
+                  }
+                >
+                  <div className="flex items-baseline gap-2">
+                    <h2 className="text-label-caps text-outline">地点</h2>
+                    <span className="text-metadata-sm text-outline font-mono">{locations.length}</span>
+                  </div>
+                  {immersive && (
+                    <button
+                      type="button"
+                      onClick={() => setImmersiveSidebar(false)}
+                      aria-label="收起地点列表"
+                      className="flex h-7 w-7 items-center justify-center rounded-full text-outline transition-colors hover:bg-primary/[0.06] hover:text-primary cursor-pointer"
+                    >
+                      <span aria-hidden className="material-symbols-outlined text-[16px]">close</span>
+                    </button>
+                  )}
                 </div>
                 {locations.length === 0 ? (
                   <p className="text-metadata-sm text-outline">
