@@ -3368,7 +3368,7 @@ export function LensBlueprint({
 
   if (orientation === "horizontal" && !isNativeHorizontal) {
     return (
-      <div className={`flex h-full w-full items-center justify-center overflow-hidden ${className}`}>
+      <div className={`relative flex h-full w-full items-center justify-center overflow-hidden ${className}`}>
         <LensBlueprint
           brand={brand}
           model={model}
@@ -3379,8 +3379,8 @@ export function LensBlueprint({
           orientation="auto"
           className={
             horizontalSize === "md"
-              ? "h-[228px] w-[76px] shrink-0 rotate-90"
-              : "h-[176px] w-[58px] shrink-0 rotate-90"
+              ? "absolute h-[228px] w-[76px] rotate-90"
+              : "absolute h-[176px] w-[58px] rotate-90"
           }
         />
       </div>
