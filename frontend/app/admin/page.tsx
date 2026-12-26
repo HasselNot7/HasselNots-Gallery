@@ -58,6 +58,7 @@ import {
   AdminUser,
 } from "@/lib/api";
 import { DEFAULT_SETTINGS, type Article, type SiteSettings } from "@/lib/api-server";
+import { applySiteDefaultTheme, normalizeThemePreference } from "@/lib/theme";
 import { FALLBACK_LAYER_NAME, schemeThumb, TILE_LAYERS } from "@/lib/mapLayers";
 import { DEFAULT_MAP_CONFIG, invalidateMapConfigCache, type MapConfig } from "@/lib/map-config";
 import MapSettingsPanel from "@/components/admin/MapSettingsPanel";
@@ -1191,6 +1192,10 @@ export default function AdminPage() {
       const merged = { ...DEFAULT_SETTINGS, ...data };
       setSettings(merged);
       setSavedSettings(merged);
+      applySiteDefaultTheme(
+        normalizeThemePreference(merged.site_theme_mode),
+        merged.show_theme_toggle !== "false",
+      );
       toast.success("设置已保存");
     } catch {
       toast.danger("保存失败");
@@ -2039,7 +2044,13 @@ export default function AdminPage() {
               iconUploading={iconUploading}
               onChange={setSettings}
               onSave={handleSaveSettings}
-              onRevert={() => setSettings({ ...savedSettings })}
+              onRevert={() => {
+                setSettings({ ...savedSettings });
+                applySiteDefaultTheme(
+                  normalizeThemePreference(savedSettings.site_theme_mode),
+                  savedSettings.show_theme_toggle !== "false",
+                );
+              }}
               onIconUpload={handleIconUpload}
               onIconDelete={handleIconDelete}
             />

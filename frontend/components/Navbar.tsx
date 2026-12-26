@@ -41,8 +41,9 @@ export default function Navbar({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { site_name, show_scroll_progress, scroll_progress_color } = useSiteConfig();
+  const { site_name, show_scroll_progress, scroll_progress_color, show_theme_toggle } = useSiteConfig();
   const { isDark, toggleTheme } = useTheme();
+  const showThemeBtn = show_theme_toggle !== "false";
   const authed = useSyncExternalStore(subscribeAuth, getAuthSnapshot, getAuthServerSnapshot);
   const drawerState = useOverlayState();
   const [scrolledPastHero, setScrolledPastHero] = useState(false);
@@ -76,7 +77,7 @@ export default function Navbar({
   };
 
   const overHero = heroOverlay && !scrolledPastHero;
-  const lightOnDark = overHero && heroDark;
+  const lightOnDark = overHero && (heroDark || isDark);
   const hideProgress = pathname === "/map" || pathname === "/admin" || pathname.startsWith("/admin/") || pathname === "/login";
 
   return (
@@ -162,21 +163,23 @@ export default function Navbar({
               <span className="material-symbols-outlined text-[20px] leading-none">search</span>
             </button>
 
-            <button
-              type="button"
-              onClick={toggleTheme}
-              title={isDark ? "切换浅色模式" : "切换深色模式"}
-              aria-label={isDark ? "切换浅色模式" : "切换深色模式"}
-              className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors cursor-pointer ${
-                lightOnDark
-                  ? "text-white/75 hover:text-white hover:bg-white/10"
-                  : "text-on-surface-variant hover:text-primary hover:bg-primary/[0.06]"
-              }`}
-            >
-              <span className="material-symbols-outlined text-[19px] leading-none">
-                {isDark ? "light_mode" : "dark_mode"}
-              </span>
-            </button>
+            {showThemeBtn && (
+              <button
+                type="button"
+                onClick={toggleTheme}
+                title={isDark ? "切换浅色模式" : "切换深色模式"}
+                aria-label={isDark ? "切换浅色模式" : "切换深色模式"}
+                className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors cursor-pointer ${
+                  lightOnDark
+                    ? "text-white/75 hover:text-white hover:bg-white/10"
+                    : "text-on-surface-variant hover:text-primary hover:bg-primary/[0.06]"
+                }`}
+              >
+                <span className="material-symbols-outlined text-[19px] leading-none">
+                  {isDark ? "light_mode" : "dark_mode"}
+                </span>
+              </button>
+            )}
           </div>
 
           {authed && (
@@ -193,20 +196,22 @@ export default function Navbar({
         </div>
 
         <div className="md:hidden relative z-[60] flex items-center gap-0.5">
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label={isDark ? "切换浅色模式" : "切换深色模式"}
-            className={`flex h-10 w-10 items-center justify-center rounded-full transition-colors cursor-pointer ${
-              lightOnDark
-                ? "text-white/90 active:bg-white/15"
-                : "text-primary active:bg-primary/10"
-            }`}
-          >
-            <span className="material-symbols-outlined text-[20px]">
-              {isDark ? "light_mode" : "dark_mode"}
-            </span>
-          </button>
+          {showThemeBtn && (
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={isDark ? "切换浅色模式" : "切换深色模式"}
+              className={`flex h-10 w-10 items-center justify-center rounded-full transition-colors cursor-pointer ${
+                lightOnDark
+                  ? "text-white/90 active:bg-white/15"
+                  : "text-primary active:bg-primary/10"
+              }`}
+            >
+              <span className="material-symbols-outlined text-[20px]">
+                {isDark ? "light_mode" : "dark_mode"}
+              </span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {

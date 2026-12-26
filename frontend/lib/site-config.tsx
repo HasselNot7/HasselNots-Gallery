@@ -15,6 +15,8 @@ export type SiteConfig = Pick<
   | "show_frame_button"
   | "show_scroll_progress"
   | "scroll_progress_color"
+  | "site_theme_mode"
+  | "show_theme_toggle"
   | "social_github"
   | "social_instagram"
   | "social_email"
@@ -43,6 +45,8 @@ export function SiteConfigProvider({
     show_frame_button: value.show_frame_button ?? DEFAULT_SETTINGS.show_frame_button,
     show_scroll_progress: value.show_scroll_progress ?? DEFAULT_SETTINGS.show_scroll_progress,
     scroll_progress_color: textOr(value.scroll_progress_color, DEFAULT_SETTINGS.scroll_progress_color),
+    site_theme_mode: textOr(value.site_theme_mode, DEFAULT_SETTINGS.site_theme_mode),
+    show_theme_toggle: value.show_theme_toggle ?? DEFAULT_SETTINGS.show_theme_toggle,
     social_github: (value.social_github || "").trim(),
     social_instagram: (value.social_instagram || "").trim(),
     social_email: (value.social_email || "").trim(),

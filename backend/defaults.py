@@ -46,6 +46,9 @@ DEFAULTS = {
     "show_frame_button": "true",
     "show_scroll_progress": "true",
     "scroll_progress_color": "#d3542e",
+    # 全站外观主题："light" = 浅色，"dark" = 深色，"system" = 跟随设备自适应；show_theme_toggle 控制顶栏快捷按钮
+    "site_theme_mode": "light",
+    "show_theme_toggle": "true",
     # 首页 02 Index 索引卡片工程蓝图配置（支持开源用户自由定制）
     "home_footprints_blueprint_mode": "auto",
     "home_footprints_landmarks": "",

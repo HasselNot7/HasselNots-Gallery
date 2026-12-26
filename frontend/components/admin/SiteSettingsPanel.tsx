@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { AnimatePresence, motion } from "motion/react";
 import { Button, Card, Input, Label, Slider, Switch, TextArea, TextField } from "@heroui/react";
 import { DEFAULT_SETTINGS, type SiteSettings } from "@/lib/api-server";
+import { applySiteDefaultTheme, normalizeThemePreference, type ThemePreference } from "@/lib/theme";
 import { OPTICAL_EASE } from "@/components/MotionPrimitives";
 import {
   LANDMARK_CATALOG,
@@ -1593,7 +1594,13 @@ export default function SiteSettingsPanel({
       })()}
 
       {/* 06 · 站内功能开关 */}
-      {show("features") && (
+      {show("features") && (() => {
+        const themeMode: ThemePreference = normalizeThemePreference(settings.site_theme_mode);
+        const showThemeToggle = settings.show_theme_toggle !== "false";
+        const themeLabel =
+          themeMode === "dark" ? "深色" : themeMode === "system" ? "跟随设备" : "浅色";
+
+        return (
         <CollapsibleModule
           index="06"
           title="功能与交互开关"
@@ -1601,6 +1608,8 @@ export default function SiteSettingsPanel({
           onToggle={() => toggleModule("features")}
           summary={
             <div className="inline-flex items-center gap-2 font-mono text-[11px]">
+              <span>{themeLabel}</span>
+              <span>·</span>
               <span>{enabledFeaturesCount} / 5 已开启</span>
               <span
                 className="h-2.5 w-2.5 rounded-full border border-white/80"
@@ -1613,22 +1622,87 @@ export default function SiteSettingsPanel({
               <Button
                 size="sm"
                 variant="ghost"
-                onPress={() =>
+                onPress={() => {
                   patch({
+                    site_theme_mode: DEFAULT_SETTINGS.site_theme_mode,
+                    show_theme_toggle: DEFAULT_SETTINGS.show_theme_toggle,
                     show_hero_decorations: DEFAULT_SETTINGS.show_hero_decorations,
                     allow_comments: DEFAULT_SETTINGS.allow_comments,
                     show_download_button: DEFAULT_SETTINGS.show_download_button,
                     show_frame_button: DEFAULT_SETTINGS.show_frame_button,
                     show_scroll_progress: DEFAULT_SETTINGS.show_scroll_progress,
                     scroll_progress_color: DEFAULT_SETTINGS.scroll_progress_color,
-                  })
-                }
+                  });
+                  applySiteDefaultTheme(normalizeThemePreference(DEFAULT_SETTINGS.site_theme_mode), true);
+                }}
               >
                 重置
               </Button>
             ) : null
           }
         >
+          {/* 全站外观主题（浅色 / 深色 / 跟随设备自适应） */}
+          <div className="rounded-xl border border-border-subtle bg-surface-container-low/45 p-4 space-y-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-surface text-primary">
+                  <span className="material-symbols-outlined text-[17px]">contrast</span>
+                </span>
+                <div className="text-sm font-medium text-primary">全站外观主题</div>
+              </div>
+
+              <div className="flex items-center gap-2.5">
+                <span className="text-xs text-outline">顶栏切换按钮</span>
+                <Switch
+                  isSelected={showThemeToggle}
+                  onChange={(v) => {
+                    setToggle("show_theme_toggle", v);
+                    applySiteDefaultTheme(themeMode, v);
+                  }}
+                  aria-label="显示顶栏主题切换按钮"
+                >
+                  <Switch.Content>
+                    <Switch.Control>
+                      <Switch.Thumb />
+                    </Switch.Control>
+                  </Switch.Content>
+                </Switch>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+              {(
+                [
+                  { id: "light", label: "浅色", icon: "light_mode" },
+                  { id: "dark", label: "深色", icon: "dark_mode" },
+                  { id: "system", label: "跟随设备", icon: "devices" },
+                ] as const
+              ).map((opt) => {
+                const active = themeMode === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => {
+                      patch({ site_theme_mode: opt.id });
+                      applySiteDefaultTheme(opt.id, showThemeToggle);
+                    }}
+                    className={`inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 text-xs font-medium transition-all cursor-pointer ${
+                      active
+                        ? "border-primary bg-primary text-on-primary shadow-sm"
+                        : "border-border-subtle bg-surface text-on-surface-variant hover:border-primary/40 hover:text-primary"
+                    }`}
+                  >
+                    <span aria-hidden className="material-symbols-outlined text-[16px]">
+                      {opt.icon}
+                    </span>
+                    <span>{opt.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
             {(
               [
@@ -1784,7 +1858,8 @@ export default function SiteSettingsPanel({
             );
           })()}
         </CollapsibleModule>
-      )}
+        );
+      })()}
 
       {/* 底部吸附保存条 */}
       <div className="sticky bottom-4 z-30 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/15 bg-surface/92 px-5 py-3 shadow-[0_12px_32px_rgba(20,20,20,0.16)] backdrop-blur-md">

@@ -42,12 +42,24 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     strength: parseFloat(settings?.water_strength || "1.0"),
   };
 
+  const defaultTheme =
+    settings?.site_theme_mode === "dark" || settings?.site_theme_mode === "system"
+      ? settings.site_theme_mode
+      : "light";
+  const allowThemeOverride = settings?.show_theme_toggle !== "false";
+
   return (
-    <html lang="en" className={`h-full antialiased ${sigmaSerif.variable}`} suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`h-full antialiased ${sigmaSerif.variable}`}
+      data-default-theme={defaultTheme}
+      data-allow-theme-override={allowThemeOverride ? "true" : "false"}
+      suppressHydrationWarning
+    >
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('gallery_theme');if(t==='dark'){var r=document.documentElement;r.classList.add('dark');r.setAttribute('data-theme','dark');r.style.colorScheme='dark';}}catch(e){}})();`,
+            __html: `(function(){try{var r=document.documentElement;var def=r.getAttribute('data-default-theme')||'light';var allow=r.getAttribute('data-allow-theme-override')!=='false';var saved=allow?localStorage.getItem('gallery_theme'):null;var mode=(saved==='dark'||saved==='light')?saved:(def==='system'?(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):def);if(mode==='dark'){r.classList.add('dark');r.setAttribute('data-theme','dark');r.style.colorScheme='dark';}else{r.classList.remove('dark');r.setAttribute('data-theme','light');r.style.colorScheme='light';}}catch(e){}})();`,
           }}
         />
         <link rel="preconnect" href="https://cdn.hasselnot.site" crossOrigin="anonymous" />

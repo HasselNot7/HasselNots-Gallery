@@ -351,6 +351,8 @@ export interface SiteSettings {
   show_frame_button: string;
   show_scroll_progress: string;
   scroll_progress_color: string;
+  site_theme_mode: string;
+  show_theme_toggle: string;
   home_footprints_blueprint_mode: string;
   home_footprints_landmarks: string;
   home_equipment_blueprint: string;
@@ -414,6 +416,8 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   show_frame_button: "true",
   show_scroll_progress: "true",
   scroll_progress_color: "#d3542e",
+  site_theme_mode: "light",
+  show_theme_toggle: "true",
   home_footprints_blueprint_mode: "auto",
   home_footprints_landmarks: "",
   home_equipment_blueprint: "cine_dzofilm",
