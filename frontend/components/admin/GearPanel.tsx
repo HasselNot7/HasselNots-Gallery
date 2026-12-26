@@ -203,7 +203,7 @@ export default function GearPanel() {
         className="h-full w-full object-cover"
       />
     ) : (
-      <div className="flex h-full w-full items-center justify-center bg-[#f6f5f0] p-1 text-primary/68">
+      <div className="flex h-full w-full items-center justify-center bg-surface-canvas p-1 text-primary/68">
         {gear.kind === "camera" ? (
           <CameraBlueprint brand={gear.brand} model={gear.model} label={gear.label} className="h-full w-full" />
         ) : (

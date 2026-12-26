@@ -8,6 +8,7 @@ import { resolvePhotoUrl, type Photo, type SpotlightData } from "@/lib/api-serve
 import { OpticalSectionBlueprint } from "@/components/OpticalBlueprints";
 import { OPTICAL_EASE } from "@/components/MotionPrimitives";
 import StrokeToFillTitle from "@/components/StrokeToFillTitle";
+import { useTheme } from "@/lib/theme";
 
 const ShaderHeroBackground = dynamic(() => import("@/components/ShaderHeroBackground"), {
   ssr: false,
@@ -89,6 +90,7 @@ export default function HeroSection({
   const [activeIdx, setActiveIdx] = useState(0);
   const [paused, setPaused] = useState(false);
   const reduced = useReducedMotion();
+  const { isDark: isDarkTheme } = useTheme();
 
   useEffect(() => {
     if (deck.length <= 1 || paused || autoplaySec <= 0) return;
@@ -102,8 +104,8 @@ export default function HeroSection({
   const sideLabelText = sideLabel?.trim() ? sideLabel : "Collection";
   const sideBrandText = sideBrand?.trim() ? sideBrand : "HasselNot";
 
-  // 关闭光斑时为适马画册宣纸素底；开启光斑时按 base 亮度自动切换墨黑 / 瓷白排版
-  const darkSurface = showShader && isDarkColor(shaderColors?.base);
+  // 深色模式下统一采用暗房墨黑排版；浅色模式下按光斑底色自适应
+  const darkSurface = isDarkTheme || (showShader && isDarkColor(shaderColors?.base));
 
   const hudFocal = (activePhoto?.focal_length || spotlight?.latest?.focal_length || "35MM").toUpperCase();
   const hudIso = activePhoto?.iso || spotlight?.latest?.iso || "100";
@@ -155,7 +157,7 @@ export default function HeroSection({
   return (
     <section
       className={`relative w-full overflow-hidden border-b border-border-subtle ${
-        darkSurface ? "bg-[#141414] text-white" : "bg-[#f5f4ef] text-primary"
+        darkSurface ? "bg-[#101013] text-white" : "bg-surface-canvas text-primary"
       }`}
     >
       {/* WebGL 光斑（可在后台关闭） */}
@@ -277,8 +279,8 @@ export default function HeroSection({
                 href="/gallery"
                 className={`inline-flex items-center gap-2.5 rounded-full border px-5 py-2.5 sm:px-6 sm:py-3 text-[11px] font-mono uppercase tracking-[0.18em] transition-colors duration-300 ${
                   darkSurface
-                    ? "border-white/45 text-white hover:border-white hover:bg-white hover:text-primary"
-                    : "border-primary text-primary hover:bg-primary hover:text-white"
+                    ? "border-white/45 text-white hover:border-white hover:bg-white hover:text-[#111113]"
+                    : "border-primary text-primary hover:bg-primary hover:text-on-primary"
                 }`}
               >
                 <span>进入图库</span>
@@ -315,7 +317,7 @@ export default function HeroSection({
                 <Link
                   href={`/photo/${activePhoto.id}`}
                   className={`group block overflow-hidden rounded-2xl border ${
-                    darkSurface ? "border-white/15 bg-black/30" : "border-primary/12 bg-white"
+                    darkSurface ? "border-white/15 bg-black/30" : "border-primary/12 bg-surface"
                   }`}
                 >
                   <div className="relative aspect-[3/2] w-full overflow-hidden">

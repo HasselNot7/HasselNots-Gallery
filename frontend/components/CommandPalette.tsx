@@ -351,7 +351,7 @@ export default function CommandPalette() {
             exit={{ opacity: 0, y: -6, scale: 0.985 }}
             transition={{ duration: 0.2, ease: OPTICAL_EASE }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[580px] overflow-hidden rounded-2xl border border-primary/14 bg-white/94 shadow-[0_24px_70px_rgba(15,15,15,0.22)] backdrop-blur-2xl"
+            className="w-full max-w-[580px] overflow-hidden rounded-2xl border border-primary/14 bg-surface/95 shadow-[0_24px_70px_rgba(15,15,15,0.28)] backdrop-blur-2xl"
           >
             {/* 输入框 */}
             <div className="flex items-center gap-3 border-b border-border-subtle/90 px-4 py-3.5">
@@ -391,13 +391,13 @@ export default function CommandPalette() {
 
             {/* 热门城市/镜头快筛（无输入时） */}
             {!trimmed && suggestions && (suggestions.locations.length > 0 || suggestions.lenses.length > 0) && (
-              <div className="flex flex-wrap items-center gap-1.5 border-b border-border-subtle/70 bg-[#f8f7f3]/75 px-4 py-2.5">
+              <div className="flex flex-wrap items-center gap-1.5 border-b border-border-subtle/70 bg-surface-paper/80 px-4 py-2.5">
                 {suggestions.locations.map((loc) => (
                   <button
                     key={`loc-${loc.label}`}
                     type="button"
                     onClick={() => setQuery(loc.label)}
-                    className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-white px-2.5 py-0.5 text-[11px] text-on-surface-variant transition-colors hover:border-primary/45 hover:text-primary cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-surface px-2.5 py-0.5 text-[11px] text-on-surface-variant transition-colors hover:border-primary/45 hover:text-primary cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-[12px] text-outline">location_on</span>
                     <span>{loc.label.split(",")[0]}</span>
@@ -408,7 +408,7 @@ export default function CommandPalette() {
                     key={`lens-${lens.label}`}
                     type="button"
                     onClick={() => setQuery(lens.label)}
-                    className="inline-flex max-w-[170px] items-center gap-1 rounded-full border border-border-subtle bg-white px-2.5 py-0.5 text-[11px] text-on-surface-variant transition-colors hover:border-primary/45 hover:text-primary cursor-pointer"
+                    className="inline-flex max-w-[170px] items-center gap-1 rounded-full border border-border-subtle bg-surface px-2.5 py-0.5 text-[11px] text-on-surface-variant transition-colors hover:border-primary/45 hover:text-primary cursor-pointer"
                   >
                     <span className="material-symbols-outlined shrink-0 text-[12px] text-outline">camera</span>
                     <span className="truncate">{lens.label}</span>
@@ -435,21 +435,21 @@ export default function CommandPalette() {
                           onClick={action.run}
                           className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors cursor-pointer ${
                             active
-                              ? "bg-primary text-white"
-                              : "text-primary hover:bg-primary/[0.05]"
+                              ? "bg-primary text-on-primary"
+                              : "text-primary hover:bg-primary/[0.06]"
                           }`}
                         >
                           {action.thumb ? (
                             <img
                               src={action.thumb}
                               alt=""
-                              className="h-9 w-12 shrink-0 rounded-md object-cover ring-1 ring-black/10"
+                              className="h-9 w-12 shrink-0 rounded-md object-cover ring-1 ring-black/15"
                             />
                           ) : (
                             <span
                               className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
                                 active
-                                  ? "bg-white/14 text-white"
+                                  ? "bg-on-primary/14 text-on-primary"
                                   : "bg-surface-container-low text-outline"
                               }`}
                             >
@@ -468,7 +468,7 @@ export default function CommandPalette() {
                             {action.sub && (
                               <div
                                 className={`truncate font-mono text-[10.5px] ${
-                                  active ? "text-white/70" : "text-outline"
+                                  active ? "text-on-primary/70" : "text-outline"
                                 }`}
                               >
                                 {action.sub}
@@ -477,7 +477,7 @@ export default function CommandPalette() {
                           </div>
                           <span
                             className={`material-symbols-outlined shrink-0 text-[15px] ${
-                              active ? "text-white/80" : "text-outline/40"
+                              active ? "text-on-primary/80" : "text-outline/40"
                             }`}
                           >
                             subdirectory_arrow_left
@@ -491,7 +491,7 @@ export default function CommandPalette() {
             </div>
 
             {/* 底部按键提示 */}
-            <div className="flex items-center justify-between border-t border-border-subtle/80 bg-[#f8f7f3]/70 px-4 py-2 font-mono text-[10px] text-outline">
+            <div className="flex items-center justify-between border-t border-border-subtle/80 bg-surface-paper/75 px-4 py-2 font-mono text-[10px] text-outline">
               <div className="flex items-center gap-3">
                 <span>↑↓ 选择</span>
                 <span>↵ 打开</span>

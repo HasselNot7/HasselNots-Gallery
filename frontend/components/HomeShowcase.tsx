@@ -140,7 +140,7 @@ export default function HomeShowcase({
       )}
 
       {/* 02 // 影像索引 — 极简圆角细线目录 */}
-      <section className="border-t border-border-subtle bg-[#f8f7f3]">
+      <section className="border-t border-border-subtle bg-surface-paper">
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 md:px-14 md:py-24">
           <div className="mb-7 flex items-baseline gap-3 sm:mb-10 sm:gap-4" style={{ fontFamily: "var(--font-display)" }}>
             <span className="text-xs tracking-[0.2em] text-outline">02</span>

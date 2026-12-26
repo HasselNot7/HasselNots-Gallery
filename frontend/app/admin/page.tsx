@@ -2011,7 +2011,7 @@ export default function AdminPage() {
           </div>
         </aside>
 
-        <main className="flex-1 min-w-0 min-h-[calc(100vh-64px)] md:min-h-[calc(100vh-72px)] bg-[#f8f7f3]">
+        <main className="flex-1 min-w-0 min-h-[calc(100vh-64px)] md:min-h-[calc(100vh-72px)] bg-surface-paper">
           <div className="mx-auto max-w-6xl px-4 md:px-8 lg:px-10 pt-7 pb-16">
 
           {/* Overview */}

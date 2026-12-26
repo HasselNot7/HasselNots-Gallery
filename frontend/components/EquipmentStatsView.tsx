@@ -156,7 +156,7 @@ export default function EquipmentStatsView({
         {showOpticalBench && (
           <SpotlightSurface
             tint="rgba(211, 84, 46, 0.055)"
-            className="mt-6 rounded-2xl border border-border-subtle/80 bg-[#f8f7f3]/75 backdrop-blur-sm"
+            className="mt-6 rounded-2xl border border-border-subtle/80 bg-surface-paper/80 backdrop-blur-sm"
           >
             <div className="grid grid-cols-1 items-center gap-6 px-4 py-5 md:gap-7 md:px-7 md:py-6 lg:grid-cols-12">
               <div className="lg:col-span-5">

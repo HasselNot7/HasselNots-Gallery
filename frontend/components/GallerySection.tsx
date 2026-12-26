@@ -103,7 +103,7 @@ function MobileFocusTimeline({
   const trackX = -(displayIndex * MOBILE_STEP);
 
   return (
-    <div className="md:hidden sticky bottom-0 z-30 -mx-3 sm:-mx-4 mt-6 select-none border-t border-primary/12 bg-white/92 backdrop-blur-xl pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgba(20,20,20,0.07)]">
+    <div className="md:hidden sticky bottom-0 z-30 -mx-3 sm:-mx-4 mt-6 select-none border-t border-primary/12 bg-surface/92 backdrop-blur-xl pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgba(20,20,20,0.07)]">
       {/* 顶部极简中央锁定读数 + 左右序号 */}
       <div
         className="flex items-center justify-between px-4 pt-1.5 pb-0.5 tabular-nums"
@@ -176,7 +176,7 @@ function MobileFocusTimeline({
                 left: -320,
                 width: entries.length * MOBILE_STEP + 640,
                 backgroundImage:
-                  "repeating-linear-gradient(to right, rgba(20,20,20,0.22) 0px, rgba(20,20,20,0.22) 1px, transparent 1px, transparent 5px)",
+                  "repeating-linear-gradient(to right, color-mix(in srgb, var(--theme-primary) 24%, transparent) 0px, color-mix(in srgb, var(--theme-primary) 24%, transparent) 1px, transparent 1px, transparent 5px)",
               }}
               className="pointer-events-none absolute bottom-0 h-[5px] opacity-55"
             />
@@ -402,7 +402,7 @@ function DraggableTimeline({
       {/* 极轻无边框雾面托底：保证水波纹上的对比度 */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -inset-x-3 -inset-y-2 rounded-2xl bg-gradient-to-r from-white/82 via-white/62 to-transparent backdrop-blur-[3px]"
+        className="pointer-events-none absolute -inset-x-3 -inset-y-2 rounded-2xl bg-gradient-to-r from-background/88 via-background/65 to-transparent backdrop-blur-[3px]"
       />
 
       {/* 顶部固定读数窗：统一 Sigma 衬线字体，显示当前锁定年月 */}
@@ -483,7 +483,7 @@ function DraggableTimeline({
                 top: -WINDOW_H,
                 height: entries.length * STEP + WINDOW_H * 2,
                 backgroundImage:
-                  "repeating-linear-gradient(to bottom, rgba(20,20,20,0.24) 0px, rgba(20,20,20,0.24) 1px, transparent 1px, transparent 5px)",
+                  "repeating-linear-gradient(to bottom, color-mix(in srgb, var(--theme-primary) 24%, transparent) 0px, color-mix(in srgb, var(--theme-primary) 24%, transparent) 1px, transparent 1px, transparent 5px)",
               }}
               className="pointer-events-none absolute left-0 w-[5px] opacity-55"
             />
@@ -661,7 +661,7 @@ function GalleryThumb({
       {!loaded && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 animate-pulse bg-[#f2f1ec]"
+          className="pointer-events-none absolute inset-0 animate-pulse bg-surface-container-low"
         />
       )}
       <img
@@ -957,7 +957,7 @@ export default function GallerySection({
           {activeFilters.map((f) => (
             <span
               key={f.key}
-              className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-white/85 px-3 py-1 text-metadata-sm text-primary shadow-sm"
+              className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-surface/88 px-3 py-1 text-metadata-sm text-primary shadow-sm"
               style={{ fontFamily: "'JetBrains Mono', 'Noto Serif SC', monospace" }}
             >
               <span className="text-[10px] uppercase tracking-wider text-outline">{f.label}</span>
@@ -981,7 +981,7 @@ export default function GallerySection({
           <div
             role="group"
             aria-label="移动端列数切换"
-            className="inline-flex sm:hidden items-center rounded-full border border-border-subtle bg-white/90 p-0.5 shadow-xs"
+            className="inline-flex sm:hidden items-center rounded-full border border-border-subtle bg-surface/90 p-0.5 shadow-xs"
           >
             <button
               type="button"
@@ -989,7 +989,7 @@ export default function GallerySection({
               aria-pressed={mobileCols === 2}
               aria-label="双列瀑布流"
               className={`flex h-7 w-8 items-center justify-center rounded-full transition-colors cursor-pointer ${
-                mobileCols === 2 ? "bg-primary text-white" : "text-outline"
+                mobileCols === 2 ? "bg-primary text-on-primary" : "text-outline"
               }`}
             >
               <span className="material-symbols-outlined text-[15px]">grid_view</span>
@@ -1000,7 +1000,7 @@ export default function GallerySection({
               aria-pressed={mobileCols === 1}
               aria-label="单列大图"
               className={`flex h-7 w-8 items-center justify-center rounded-full transition-colors cursor-pointer ${
-                mobileCols === 1 ? "bg-primary text-white" : "text-outline"
+                mobileCols === 1 ? "bg-primary text-on-primary" : "text-outline"
               }`}
             >
               <span className="material-symbols-outlined text-[15px]">view_agenda</span>

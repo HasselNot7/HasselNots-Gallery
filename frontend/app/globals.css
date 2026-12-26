@@ -2,6 +2,8 @@
 @import "@heroui/styles/css";
 @import "leaflet/dist/leaflet.css";
 
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
+
 /* 图标字体：原先经 <link> 引入 Google 的样式表，它的 .material-symbols-outlined
    是「未分层」规则，而未分层优先于 @layer utilities，导致全站图标上的 text-[Npx]
    一律被 font-size:24px 压掉（实测 /map 11/11、/gallery 26/26 全部失效）。
@@ -61,66 +63,180 @@
     --danger: #ba1a1a;
     --radius: 0.5rem;
     --field-radius: 0.5rem;
+
+    /* 站点语义主题变量（浅色暖纸模式） */
+    --theme-background: #ffffff;
+    --theme-foreground: #1a1a1a;
+    --theme-primary: #141414;
+    --theme-primary-container: #2b2b2b;
+    --theme-primary-fixed: #f0f0f0;
+    --theme-primary-fixed-dim: #cfcfcf;
+    --theme-on-primary: #ffffff;
+    --theme-on-primary-container: #c9c9c9;
+    --theme-on-primary-fixed: #141414;
+    --theme-on-primary-fixed-variant: #2e2e2e;
+    --theme-inverse-primary: #cfcfcf;
+    --theme-secondary: #141414;
+    --theme-secondary-container: #e5e5e5;
+    --theme-secondary-fixed: #d9d9d9;
+    --theme-secondary-fixed-dim: #b3b3b3;
+    --theme-on-secondary: #ffffff;
+    --theme-on-secondary-container: #555555;
+    --theme-tertiary: #d3542e;
+    --theme-tertiary-container: #ffe4db;
+    --theme-tertiary-fixed: #ffd9d1;
+    --theme-on-tertiary: #ffffff;
+    --theme-surface: #ffffff;
+    --theme-surface-paper: #f8f7f3;
+    --theme-surface-canvas: #f6f5f0;
+    --theme-surface-dim: #e8e8e8;
+    --theme-surface-bright: #ffffff;
+    --theme-surface-variant: #e2e2e2;
+    --theme-surface-container: #f2f2f2;
+    --theme-surface-container-low: #f7f7f7;
+    --theme-surface-container-lowest: #ffffff;
+    --theme-surface-container-high: #ececec;
+    --theme-surface-container-highest: #e5e5e5;
+    --theme-on-surface: #1a1a1a;
+    --theme-on-surface-variant: #555555;
+    --theme-inverse-surface: #2a2a2a;
+    --theme-inverse-on-surface: #f2f2f2;
+    --theme-outline: #8f8f8f;
+    --theme-outline-variant: #c9c9c9;
+    --theme-border-subtle: #e5e5e5;
+  }
+
+  html.dark,
+  [data-theme="dark"] {
+    --background: #0d0d0f;
+    --foreground: #ecebe7;
+    --surface: #151518;
+    --surface-secondary: #1c1c21;
+    --surface-tertiary: #232329;
+    --overlay: #17171b;
+    --accent: #f1f0ec;
+    --accent-foreground: #111113;
+    --accent-hover: #dcdad4;
+    --accent-soft: #222228;
+    --accent-soft-foreground: #f1f0ec;
+    --default: #26262c;
+    --default-hover: #32323a;
+    --muted: #8b8a85;
+    --border: #27272e;
+    --border-secondary: #3a3a43;
+    --separator: #27272e;
+    --field-background: #141418;
+    --field-foreground: #ecebe7;
+    --field-border: #32323a;
+    --field-border-focus: #f1f0ec;
+    --field-hover: #1d1d22;
+    --field-placeholder: #73726e;
+    --focus: #f1f0ec;
+    --link: #f1f0ec;
+    --danger: #f0655c;
+
+    /* 暗房深色碳黑模式 */
+    --theme-background: #0d0d0f;
+    --theme-foreground: #ecebe7;
+    --theme-primary: #f1f0ec;
+    --theme-primary-container: #d8d6d0;
+    --theme-primary-fixed: #f0f0f0;
+    --theme-primary-fixed-dim: #cfcfcf;
+    --theme-on-primary: #111113;
+    --theme-on-primary-container: #1f1f24;
+    --theme-on-primary-fixed: #f1f0ec;
+    --theme-on-primary-fixed-variant: #c7c6c0;
+    --theme-inverse-primary: #2a2a30;
+    --theme-secondary: #f1f0ec;
+    --theme-secondary-container: #24242a;
+    --theme-secondary-fixed: #2c2c33;
+    --theme-secondary-fixed-dim: #3d3d46;
+    --theme-on-secondary: #111113;
+    --theme-on-secondary-container: #b0afa9;
+    --theme-tertiary: #e36640;
+    --theme-tertiary-container: #3b1c14;
+    --theme-tertiary-fixed: #4d241a;
+    --theme-on-tertiary: #ffffff;
+    --theme-surface: #151518;
+    --theme-surface-paper: #19191d;
+    --theme-surface-canvas: #101013;
+    --theme-surface-dim: #1d1d22;
+    --theme-surface-bright: #222228;
+    --theme-surface-variant: #25252c;
+    --theme-surface-container: #1e1e23;
+    --theme-surface-container-low: #1a1a1f;
+    --theme-surface-container-lowest: #121215;
+    --theme-surface-container-high: #24242b;
+    --theme-surface-container-highest: #2c2c34;
+    --theme-on-surface: #ecebe7;
+    --theme-on-surface-variant: #a6a59f;
+    --theme-inverse-surface: #f1f0ec;
+    --theme-inverse-on-surface: #141416;
+    --theme-outline: #84837e;
+    --theme-outline-variant: #3b3b44;
+    --theme-border-subtle: #27272e;
   }
 }
 
 @theme inline {
-  --color-background: #ffffff;
-  --color-foreground: #1a1a1a;
+  --color-background: var(--theme-background);
+  --color-foreground: var(--theme-foreground);
 
-  --color-primary: #141414;
-  --color-primary-container: #2b2b2b;
-  --color-primary-fixed: #f0f0f0;
-  --color-primary-fixed-dim: #cfcfcf;
-  --color-on-primary: #ffffff;
-  --color-on-primary-container: #c9c9c9;
-  --color-on-primary-fixed: #141414;
-  --color-on-primary-fixed-variant: #2e2e2e;
-  --color-inverse-primary: #cfcfcf;
+  --color-primary: var(--theme-primary);
+  --color-primary-container: var(--theme-primary-container);
+  --color-primary-fixed: var(--theme-primary-fixed);
+  --color-primary-fixed-dim: var(--theme-primary-fixed-dim);
+  --color-on-primary: var(--theme-on-primary);
+  --color-on-primary-container: var(--theme-on-primary-container);
+  --color-on-primary-fixed: var(--theme-on-primary-fixed);
+  --color-on-primary-fixed-variant: var(--theme-on-primary-fixed-variant);
+  --color-inverse-primary: var(--theme-inverse-primary);
 
-  --color-secondary: #141414;
-  --color-secondary-container: #e5e5e5;
-  --color-secondary-fixed: #d9d9d9;
-  --color-secondary-fixed-dim: #b3b3b3;
-  --color-on-secondary: #ffffff;
-  --color-on-secondary-container: #555555;
-  --color-on-secondary-fixed: #141414;
-  --color-on-secondary-fixed-variant: #2e2e2e;
+  --color-secondary: var(--theme-secondary);
+  --color-secondary-container: var(--theme-secondary-container);
+  --color-secondary-fixed: var(--theme-secondary-fixed);
+  --color-secondary-fixed-dim: var(--theme-secondary-fixed-dim);
+  --color-on-secondary: var(--theme-on-secondary);
+  --color-on-secondary-container: var(--theme-on-secondary-container);
+  --color-on-secondary-fixed: var(--theme-on-primary-fixed);
+  --color-on-secondary-fixed-variant: var(--theme-on-primary-fixed-variant);
 
-  --color-tertiary: #d3542e;
-  --color-tertiary-container: #ffe4db;
-  --color-tertiary-fixed: #ffd9d1;
-  --color-on-tertiary: #ffffff;
+  --color-tertiary: var(--theme-tertiary);
+  --color-tertiary-container: var(--theme-tertiary-container);
+  --color-tertiary-fixed: var(--theme-tertiary-fixed);
+  --color-on-tertiary: var(--theme-on-tertiary);
   --color-on-tertiary-container: #a3321f;
   --color-on-tertiary-fixed: #4a1004;
   --color-on-tertiary-fixed-variant: #b3321f;
 
-  --color-error: #ba1a1a;
+  --color-error: var(--danger);
   --color-error-container: #ffdad6;
   --color-on-error: #ffffff;
   --color-on-error-container: #93000a;
 
-  --color-surface: #ffffff;
-  --color-surface-dim: #e8e8e8;
-  --color-surface-bright: #ffffff;
-  --color-surface-variant: #e2e2e2;
-  --color-surface-container: #f2f2f2;
-  --color-surface-container-low: #f7f7f7;
-  --color-surface-container-lowest: #ffffff;
-  --color-surface-container-high: #ececec;
-  --color-surface-container-highest: #e5e5e5;
-  --color-surface-tint: #8f8f8f;
-  --color-on-surface: #1a1a1a;
-  --color-on-surface-variant: #555555;
-  --color-inverse-surface: #2a2a2a;
-  --color-inverse-on-surface: #f2f2f2;
+  --color-surface: var(--theme-surface);
+  --color-surface-paper: var(--theme-surface-paper);
+  --color-surface-canvas: var(--theme-surface-canvas);
+  --color-surface-dim: var(--theme-surface-dim);
+  --color-surface-bright: var(--theme-surface-bright);
+  --color-surface-variant: var(--theme-surface-variant);
+  --color-surface-container: var(--theme-surface-container);
+  --color-surface-container-low: var(--theme-surface-container-low);
+  --color-surface-container-lowest: var(--theme-surface-container-lowest);
+  --color-surface-container-high: var(--theme-surface-container-high);
+  --color-surface-container-highest: var(--theme-surface-container-highest);
+  --color-surface-tint: var(--theme-outline);
+  --color-on-surface: var(--theme-on-surface);
+  --color-on-surface-variant: var(--theme-on-surface-variant);
+  --color-inverse-surface: var(--theme-inverse-surface);
+  --color-inverse-on-surface: var(--theme-inverse-on-surface);
 
-  --color-outline: #8f8f8f;
-  --color-outline-variant: #c9c9c9;
+  --color-outline: var(--theme-outline);
+  --color-outline-variant: var(--theme-outline-variant);
 
-  --color-border-subtle: #e5e5e5;
-  --color-mint-accent: #141414;
-  --color-deep-charcoal: #141414;
+  --color-border-subtle: var(--theme-border-subtle);
+  --color-mint-accent: var(--theme-primary);
+  --color-deep-charcoal: var(--theme-primary);
 
   --font-display: var(--font-sigma), "Noto Serif SC", sans-serif;
   --font-body: "JetBrains Mono", "Noto Serif SC", sans-serif;
@@ -162,10 +278,12 @@
   }
 
   body {
+    background-color: var(--theme-background);
     color: var(--color-on-surface);
     font-family: var(--font-body);
     font-size: 16px;
     line-height: 1.6;
+    transition: background-color 220ms ease, color 220ms ease;
   }
 
   h1, h2, h3, h4 {
@@ -803,5 +921,147 @@
 
 .article-editorial li {
   margin: 0.35em 0;
+}
+
+/* ============================================================================
+   暗房深色模式专属精修（滚动条 / 玻璃面板 / 地图弹窗与底图选择器 / 笔记正文）
+   ============================================================================ */
+html.dark,
+[data-theme="dark"] {
+  scrollbar-color: rgba(241, 240, 236, 0.22) transparent;
+}
+html.dark ::selection,
+[data-theme="dark"] ::selection {
+  background: #f1f0ec;
+  color: #111113;
+}
+html.dark ::-webkit-scrollbar-thumb,
+[data-theme="dark"] ::-webkit-scrollbar-thumb {
+  background: rgba(241, 240, 236, 0.18);
+}
+html.dark ::-webkit-scrollbar-thumb:hover,
+[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
+  background: rgba(241, 240, 236, 0.36);
+}
+
+html.dark .glass-panel,
+[data-theme="dark"] .glass-panel {
+  background: rgba(20, 20, 24, 0.78);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+/* Leaflet 弹窗与缩放按钮暗房样式 */
+html.dark .leaflet-popup-content-wrapper {
+  background: rgba(21, 21, 25, 0.94);
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.55);
+}
+html.dark .leaflet-popup-tip {
+  background: rgba(26, 26, 31, 0.96);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+html.dark .mp-head {
+  background: rgba(26, 26, 31, 0.92);
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+html.dark .mp-count {
+  background: rgba(255, 255, 255, 0.09);
+}
+html.dark .mp-hero-frame {
+  border-color: rgba(255, 255, 255, 0.08);
+}
+html.dark .leaflet-container a.leaflet-popup-close-button:hover,
+html.dark .leaflet-container a.leaflet-popup-close-button:focus {
+  background: rgba(255, 255, 255, 0.1);
+}
+html.dark .leaflet-bar a {
+  background-color: rgba(22, 22, 26, 0.92);
+  color: #f1f0ec;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+html.dark .leaflet-bar a:hover {
+  background-color: #25252c;
+  color: #ffffff;
+}
+
+/* 地图底图切换浮层暗房样式 */
+html.dark .scheme-btn-list {
+  background: rgba(21, 21, 25, 0.92) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  box-shadow: 0 20px 56px rgba(0, 0, 0, 0.55) !important;
+}
+html.dark .scheme-group-title {
+  color: rgba(241, 240, 236, 0.55) !important;
+}
+html.dark .scheme-group-title::after {
+  background: rgba(255, 255, 255, 0.1) !important;
+}
+html.dark .scheme-item-label {
+  color: rgba(241, 240, 236, 0.72) !important;
+}
+html.dark .scheme-btn.active {
+  background: rgba(255, 255, 255, 0.08) !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35) !important;
+}
+html.dark .scheme-btn.active .scheme-item-label {
+  color: #f1f0ec !important;
+}
+html.dark .scheme-btn.active .scheme-thumb-wrap {
+  box-shadow: 0 0 0 2px #f1f0ec !important;
+}
+html.dark .scheme-btn.active .scheme-check {
+  background: #f1f0ec !important;
+  color: #111113 !important;
+}
+html.dark .scheme-trigger-btn {
+  background: rgba(21, 21, 25, 0.88) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+}
+
+/* 笔记正文暗房阅读排版 */
+html.dark .article-editorial {
+  color: #d7d6d1;
+}
+html.dark .article-editorial h2,
+html.dark .article-editorial h3,
+html.dark .article-editorial h4 {
+  color: #f2f1ed;
+}
+html.dark .article-editorial h2 {
+  border-bottom-color: rgba(255, 255, 255, 0.12);
+}
+html.dark .article-editorial blockquote {
+  background: rgba(28, 28, 34, 0.9);
+  border-left-color: #e36640;
+  color: #b7b6b0;
+}
+html.dark .article-editorial img {
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55);
+}
+html.dark .article-editorial pre,
+html.dark .article-editorial :not(pre) > code {
+  background: #18181d;
+  border-color: rgba(255, 255, 255, 0.09);
+  color: #ecebe7;
+}
+html.dark .article-editorial hr {
+  border-top-color: rgba(255, 255, 255, 0.12);
+}
+html.dark .article-editorial a {
+  text-decoration-color: rgba(241, 240, 236, 0.32);
+}
+
+/* 后台/全站通用深色兜底：保证 bg-primary + text-white 按钮在深色下自动反转成黑字亮底 */
+html.dark .bg-primary.text-white,
+html.dark .hover\:bg-primary:hover.hover\:text-white {
+  color: #111113;
+}
+html.dark .button--primary {
+  background-color: #f1f0ec;
+  color: #111113;
+}
+html.dark .button--primary:hover {
+  background-color: #dcdad4;
 }
 

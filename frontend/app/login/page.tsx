@@ -8,7 +8,7 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar />
-      <main className="relative flex flex-1 items-center justify-center overflow-hidden bg-[#f6f5f0] px-5 py-16">
+      <main className="relative flex flex-1 items-center justify-center overflow-hidden bg-surface-canvas px-5 py-16">
         {/* 呼应首页的极简圆角细线架构框 */}
         <div
           aria-hidden="true"

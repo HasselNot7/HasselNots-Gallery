@@ -474,7 +474,7 @@ export default function VisitorWorldMap({
         className={
           isEmbedded
             ? "mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle/70 pb-4"
-            : "flex flex-wrap items-center justify-between gap-3 border-b border-primary/10 bg-[#f8f7f3]/70 px-4 py-3 md:px-grid-margin"
+            : "flex flex-wrap items-center justify-between gap-3 border-b border-primary/10 bg-surface-paper/75 px-4 py-3 md:px-grid-margin"
         }
       >
         <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1.5" style={{ fontFamily: "var(--font-display)" }}>
@@ -522,7 +522,7 @@ export default function VisitorWorldMap({
                   type="button"
                   onClick={() => selectDays(opt.value)}
                   className={`relative rounded-full px-2.5 py-0.5 text-[11px] transition-colors cursor-pointer ${
-                    active ? "text-white" : "text-on-surface-variant hover:text-primary"
+                    active ? "text-on-primary" : "text-on-surface-variant hover:text-primary"
                   }`}
                 >
                   {active && (
@@ -621,7 +621,7 @@ export default function VisitorWorldMap({
         <aside
           className={
             isEmbedded
-              ? "flex h-[340px] flex-col rounded-xl border border-border-subtle bg-[#f8f7f3]/75 lg:col-span-4 lg:h-[440px]"
+              ? "flex h-[340px] flex-col rounded-xl border border-border-subtle bg-surface-paper/80 lg:col-span-4 lg:h-[440px]"
               : "relative flex w-full flex-col glass-panel lg:h-full lg:min-h-0 lg:w-80"
           }
         >
@@ -640,7 +640,7 @@ export default function VisitorWorldMap({
                     type="button"
                     onClick={() => setRankTab(tab.id)}
                     className={`relative rounded-full px-2.5 py-0.5 text-[11px] transition-colors cursor-pointer ${
-                      active ? "text-white" : "text-on-surface-variant hover:text-primary"
+                      active ? "text-on-primary" : "text-on-surface-variant hover:text-primary"
                     }`}
                   >
                     {active && (

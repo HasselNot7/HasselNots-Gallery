@@ -116,7 +116,7 @@ export default function PhotoTitleEditable({
             }}
             placeholder="输入照片标题…"
             aria-label="修改照片标题"
-            className="min-w-0 flex-1 rounded-xl border border-primary/35 bg-surface-container-low/90 px-3 py-1.5 text-[20px] leading-[1.3] text-primary outline-none transition-colors focus:border-primary/70 focus:bg-white md:text-[23px]"
+            className="min-w-0 flex-1 rounded-xl border border-primary/35 bg-surface-container-low/90 px-3 py-1.5 text-[20px] leading-[1.3] text-primary outline-none transition-colors focus:border-primary/70 focus:bg-surface md:text-[23px]"
             style={{ fontFamily: "var(--font-display)", fontWeight: 600 }}
           />
           <button
@@ -125,7 +125,7 @@ export default function PhotoTitleEditable({
             onClick={() => void save()}
             aria-label="保存标题"
             title="保存（Enter）"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-white transition-opacity hover:opacity-90 disabled:opacity-50 cursor-pointer"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-on-primary transition-opacity hover:opacity-90 disabled:opacity-50 cursor-pointer"
           >
             {saving ? (
               <Spinner size="sm" color="current" />

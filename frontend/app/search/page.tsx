@@ -223,7 +223,7 @@ function SearchContent() {
             </div>
 
             {/* 磨砂圆角大检索框 */}
-            <div className="group relative flex items-center rounded-2xl border border-primary/14 bg-white/92 px-4 py-1.5 shadow-[0_8px_30px_rgba(20,20,20,0.06)] backdrop-blur-md transition-all duration-300 focus-within:border-primary/40 focus-within:bg-white focus-within:shadow-[0_14px_40px_rgba(20,20,20,0.10)]">
+            <div className="group relative flex items-center rounded-2xl border border-primary/14 bg-surface/92 px-4 py-1.5 shadow-[0_8px_30px_rgba(20,20,20,0.06)] backdrop-blur-md transition-all duration-300 focus-within:border-primary/40 focus-within:bg-surface focus-within:shadow-[0_14px_40px_rgba(20,20,20,0.10)]">
               <span
                 aria-hidden="true"
                 className="material-symbols-outlined mr-3 text-[22px] text-outline transition-colors duration-200 group-focus-within:text-primary"
@@ -275,7 +275,7 @@ function SearchContent() {
                 {recentTerms.map((term) => (
                   <span
                     key={term}
-                    className="inline-flex items-center gap-1 rounded-full border border-border-subtle/90 bg-white/80 pl-3 pr-1.5 py-1 text-xs text-primary/85 backdrop-blur-sm transition-colors hover:border-primary/35"
+                    className="inline-flex items-center gap-1 rounded-full border border-border-subtle/90 bg-surface/85 pl-3 pr-1.5 py-1 text-xs text-primary/85 backdrop-blur-sm transition-colors hover:border-primary/35"
                   >
                     <button
                       type="button"
@@ -306,7 +306,7 @@ function SearchContent() {
               (suggestions.locations.length > 0 ||
                 suggestions.cameras.length > 0 ||
                 suggestions.lenses.length > 0) && (
-                <section className="rounded-2xl border border-border-subtle/90 bg-white/78 p-6 shadow-[0_8px_28px_rgba(20,20,20,0.04)] backdrop-blur-md md:p-8">
+                <section className="rounded-2xl border border-border-subtle/90 bg-surface/82 p-6 shadow-[0_8px_28px_rgba(20,20,20,0.04)] backdrop-blur-md md:p-8">
                   <div className="grid grid-cols-1 gap-8 md:grid-cols-3 md:gap-7">
                     {[
                       { title: "地点", icon: "location_on", items: suggestions.locations },
@@ -326,11 +326,11 @@ function SearchContent() {
                               key={item.label}
                               type="button"
                               onClick={() => applySuggestion(item.label)}
-                              className="group inline-flex max-w-full items-baseline gap-1.5 rounded-full border border-border-subtle bg-surface/90 px-3 py-1.5 text-xs text-primary/90 transition-all duration-200 hover:-translate-y-px hover:border-primary hover:bg-primary hover:text-white cursor-pointer"
+                              className="group inline-flex max-w-full items-baseline gap-1.5 rounded-full border border-border-subtle bg-surface/90 px-3 py-1.5 text-xs text-primary/90 transition-all duration-200 hover:-translate-y-px hover:border-primary hover:bg-primary hover:text-on-primary cursor-pointer"
                             >
                               <span className="truncate max-w-[190px]">{item.label}</span>
                               <span
-                                className="shrink-0 text-[10px] tabular-nums text-outline transition-colors group-hover:text-white/75"
+                                className="shrink-0 text-[10px] tabular-nums text-outline transition-colors group-hover:text-on-primary/75"
                                 style={{ fontFamily: "var(--font-display)" }}
                               >
                                 {item.count}
@@ -400,7 +400,7 @@ function SearchContent() {
               <div
                 role="tablist"
                 aria-label="结果分类筛选"
-                className="inline-flex max-w-full overflow-x-auto items-center rounded-full border border-primary/12 bg-white/88 p-1 shadow-[0_1px_3px_rgba(20,20,20,0.04)] backdrop-blur-md"
+                className="inline-flex max-w-full overflow-x-auto items-center rounded-full border border-primary/12 bg-surface/88 p-1 shadow-[0_1px_3px_rgba(20,20,20,0.04)] backdrop-blur-md"
                 style={{ scrollbarWidth: "none" }}
               >
                 {(
@@ -420,7 +420,7 @@ function SearchContent() {
                       aria-selected={selected}
                       onClick={() => setActiveTab(tab.id)}
                       className={`relative inline-flex items-baseline gap-1.5 rounded-full px-3.5 py-1.5 text-xs transition-colors cursor-pointer ${
-                        selected ? "text-white" : "text-on-surface-variant hover:text-primary"
+                        selected ? "text-on-primary" : "text-on-surface-variant hover:text-primary"
                       }`}
                     >
                       {selected && (
@@ -433,7 +433,7 @@ function SearchContent() {
                       <span className="relative z-10">{tab.label}</span>
                       <span
                         className={`relative z-10 text-[10px] tabular-nums ${
-                          selected ? "text-white/75" : "text-outline"
+                          selected ? "text-on-primary/75" : "text-outline"
                         }`}
                         style={{ fontFamily: "var(--font-display)" }}
                       >
@@ -470,7 +470,7 @@ function SearchContent() {
                     >
                       <Link
                         href={`/album/${alb.slug}`}
-                        className="group flex items-center gap-4 rounded-2xl border border-border-subtle bg-white/88 p-3 shadow-[0_4px_16px_rgba(20,20,20,0.05)] backdrop-blur-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-[0_12px_28px_rgba(20,20,20,0.10)]"
+                        className="group flex items-center gap-4 rounded-2xl border border-border-subtle bg-surface/88 p-3 shadow-[0_4px_16px_rgba(20,20,20,0.05)] backdrop-blur-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-[0_12px_28px_rgba(20,20,20,0.10)]"
                       >
                         <div className="h-16 w-22 shrink-0 overflow-hidden rounded-xl border border-border-subtle bg-surface-container-low">
                           {alb.cover_thumb_url ? (
@@ -572,7 +572,7 @@ function SearchContent() {
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ duration: 0.36, delay: Math.min(i * 0.04, 0.2), ease: OPTICAL_EASE }}
                     >
-                      <SpotlightSurface className="rounded-2xl border border-border-subtle bg-white/88 backdrop-blur-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_12px_28px_rgba(20,20,20,0.08)]">
+                      <SpotlightSurface className="rounded-2xl border border-border-subtle bg-surface/88 backdrop-blur-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_12px_28px_rgba(20,20,20,0.08)]">
                         <Link href={`/blog/${a.slug}`} className="block p-5 md:p-6">
                           <div className="flex flex-wrap items-baseline justify-between gap-2">
                             <h3
@@ -622,7 +622,7 @@ function SearchContent() {
               (activeTab === "photos" && photos.length === 0) ||
               (activeTab === "albums" && albums.length === 0) ||
               (activeTab === "articles" && articles.length === 0)) && (
-              <div className="mx-auto flex max-w-md flex-col items-center justify-center rounded-2xl border border-dashed border-border-subtle bg-white/75 px-6 py-16 text-center backdrop-blur-sm">
+              <div className="mx-auto flex max-w-md flex-col items-center justify-center rounded-2xl border border-dashed border-border-subtle bg-surface/80 px-6 py-16 text-center backdrop-blur-sm">
                 <span className="material-symbols-outlined mb-3 text-[36px] text-outline/70">
                   search_off
                 </span>
@@ -637,7 +637,7 @@ function SearchContent() {
                       inputRef.current?.focus();
                     }
                   }}
-                  className="mt-4 rounded-full border border-border-subtle bg-surface px-4 py-1.5 text-xs text-primary transition-colors hover:border-primary hover:bg-primary hover:text-white cursor-pointer"
+                  className="mt-4 rounded-full border border-border-subtle bg-surface px-4 py-1.5 text-xs text-primary transition-colors hover:border-primary hover:bg-primary hover:text-on-primary cursor-pointer"
                 >
                   {activeTab !== "all" && total > 0 ? "查看全部分类" : "返回检索索引"}
                 </button>

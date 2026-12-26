@@ -45,6 +45,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="en" className={`h-full antialiased ${sigmaSerif.variable}`} suppressHydrationWarning>
       <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var t=localStorage.getItem('gallery_theme');if(t==='dark'){var r=document.documentElement;r.classList.add('dark');r.setAttribute('data-theme','dark');r.style.colorScheme='dark';}}catch(e){}})();`,
+          }}
+        />
         <link rel="preconnect" href="https://cdn.hasselnot.site" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://cdn.hasselnot.site" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />

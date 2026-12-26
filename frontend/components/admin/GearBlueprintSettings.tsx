@@ -170,7 +170,7 @@ export default function GearBlueprintSettings() {
         </div>
 
         {showBench && (
-          <div className="space-y-3 rounded-xl border border-border-subtle bg-[#f8f7f3] p-4">
+          <div className="space-y-3 rounded-xl border border-border-subtle bg-surface-paper p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-medium text-primary">光具座默认光学架构</span>
               <div className="flex items-center gap-3">
@@ -197,7 +197,7 @@ export default function GearBlueprintSettings() {
                     onClick={() => patch({ optical_bench_default_preset: item.id })}
                     className={`rounded-full border px-3 py-1 text-xs font-mono transition-colors cursor-pointer ${
                       active
-                        ? "border-primary bg-primary text-white"
+                        ? "border-primary bg-primary text-on-primary"
                         : "border-border-subtle bg-surface text-on-surface-variant hover:border-primary/40 hover:text-primary"
                     }`}
                   >
@@ -207,7 +207,7 @@ export default function GearBlueprintSettings() {
               })}
             </div>
 
-            <div className="overflow-hidden rounded-xl border border-border-subtle/70 bg-white/80 px-2 py-2">
+            <div className="overflow-hidden rounded-xl border border-border-subtle/70 bg-surface/85 px-2 py-2">
               <OpticalSectionBlueprint
                 presetId={benchPreset.id}
                 showOffAxis={showMultifield}
@@ -246,12 +246,12 @@ export default function GearBlueprintSettings() {
         </div>
 
         {/* 实时卡片预览 */}
-        <div className="rounded-xl border border-border-subtle bg-[#f8f7f3] p-4">
+        <div className="rounded-xl border border-border-subtle bg-surface-paper p-4">
           <div className="mb-2.5 flex items-center justify-between text-[11px] font-mono text-outline">
             <span>LIVE PREVIEW · HOME EQUIPMENT CARD</span>
             <span>{eqMeta.name}</span>
           </div>
-          <div className="group relative mx-auto flex min-h-[205px] max-w-md flex-col justify-between overflow-hidden rounded-2xl border border-border-subtle bg-white p-5">
+          <div className="group relative mx-auto flex min-h-[205px] max-w-md flex-col justify-between overflow-hidden rounded-2xl border border-border-subtle bg-surface p-5">
             <EquipmentCardBlueprint
               blueprintId={eqId}
               brand={settings.home_equipment_blueprint_brand}
@@ -300,7 +300,7 @@ export default function GearBlueprintSettings() {
                 onClick={() => setCategory(cat.id)}
                 className={`rounded-full px-2.5 py-1 text-[11px] transition-colors cursor-pointer ${
                   category === cat.id
-                    ? "bg-primary text-white"
+                    ? "bg-primary text-on-primary"
                     : "text-on-surface-variant hover:text-primary"
                 }`}
               >
@@ -319,12 +319,12 @@ export default function GearBlueprintSettings() {
                   onClick={() => patch({ home_equipment_blueprint: item.id })}
                   className={`rounded-xl border px-3 py-2 text-left transition-all cursor-pointer ${
                     active
-                      ? "border-primary bg-primary text-white shadow-sm"
+                      ? "border-primary bg-primary text-on-primary shadow-sm"
                       : "border-border-subtle bg-surface text-primary hover:border-primary/40"
                   }`}
                 >
                   <div className="truncate font-mono text-xs font-medium">{item.name}</div>
-                  <div className={`mt-0.5 truncate font-mono text-[10.5px] ${active ? "text-white/75" : "text-outline"}`}>
+                  <div className={`mt-0.5 truncate font-mono text-[10.5px] ${active ? "text-on-primary/75" : "text-outline"}`}>
                     {item.subtitle}
                   </div>
                 </button>

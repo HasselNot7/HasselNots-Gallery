@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import dynamic from "next/dynamic";
 import type { RippleSettings } from "@/components/WaterRippleBackground";
+import { useTheme } from "@/lib/theme";
 
 const WaterRippleBackground = dynamic(() => import("@/components/WaterRippleBackground"), {
   ssr: false,
@@ -43,7 +44,25 @@ function hexToRgba(hex: string, alpha: number): string {
  * 移动端极简纯 CSS 宣纸墨韵背景（零 WebGL、零 GPU/CPU 负担、零闪屏）：
  * 同步读取后台配置的墨水主/副色与覆盖度，在宣纸暖白底上呈现柔和的底部水墨晕染。
  */
-function StaticInkPaperBackdrop({ ripple }: { ripple?: RippleSettings }) {
+function StaticInkPaperBackdrop({ ripple, dark = false }: { ripple?: RippleSettings; dark?: boolean }) {
+  if (dark) {
+    return (
+      <div
+        className="fixed inset-0 pointer-events-none"
+        aria-hidden="true"
+        style={{
+          zIndex: 0,
+          backgroundColor: "#0d0d0f",
+          backgroundImage: [
+            "radial-gradient(115% 58% at 18% 96%, rgba(62, 64, 76, 0.22) 0%, transparent 66%)",
+            "radial-gradient(105% 52% at 84% 92%, rgba(44, 46, 56, 0.24) 0%, transparent 64%)",
+            "linear-gradient(180deg, #0d0d0f 0%, #101014 55%, #15151a 100%)",
+          ].join(", "),
+        }}
+      />
+    );
+  }
+
   const ink1 = ripple?.ink1 || "#171717";
   const ink2 = ripple?.ink2 || "#0a0a0a";
   // inkTop 范围为 -0.5 ~ 0.5，映射到柔和的晕染不透明度（0.06 ~ 0.16）
@@ -78,6 +97,7 @@ export default function PageBackground({
   enabled?: boolean;
 }) {
   const pathname = usePathname();
+  const { isDark } = useTheme();
   const isDesktop = useSyncExternalStore(
     subscribeDesktop,
     getDesktopSnapshot,
@@ -100,8 +120,8 @@ export default function PageBackground({
 
   // 手机端跳过 WebGL 与 three.js 加载，直接渲染轻盈稳定的纯 CSS 宣纸墨韵
   if (!isDesktop) {
-    return <StaticInkPaperBackdrop ripple={effectiveRipple} />;
+    return <StaticInkPaperBackdrop ripple={effectiveRipple} dark={isDark} />;
   }
 
-  return <WaterRippleBackground settings={effectiveRipple} />;
+  return <WaterRippleBackground key={isDark ? "dark" : "light"} settings={effectiveRipple} dark={isDark} />;
 }

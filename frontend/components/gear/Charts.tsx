@@ -4,12 +4,18 @@ import { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { Chip } from "@heroui/react";
 import { EquipmentStat } from "@/lib/api-server";
+import { useTheme } from "@/lib/theme";
 
 const MONO = "'JetBrains Mono', 'Noto Serif SC', monospace";
 const EMBER = "#d3542e";
 
-/** 黑白灰高阶色板：从墨黑过渡到柔和银灰，保证相邻扇区对比清晰 */
-export function tone(index: number, count: number): string {
+/** 黑白灰高阶色板：浅色从墨黑到银灰，深色从象牙白到石墨灰 */
+export function tone(index: number, count: number, isDark = false): string {
+  if (isDark) {
+    if (count <= 1) return "#f1f0ec";
+    const lightness = 92 - (index * 54) / (count - 1);
+    return `hsl(40 8% ${lightness.toFixed(1)}%)`;
+  }
   if (count <= 1) return "#141414";
   const lightness = 10 + (index * 64) / (count - 1);
   return `hsl(0 0% ${lightness.toFixed(1)}%)`;
@@ -115,6 +121,7 @@ export function DonutChart({ data, unit = "张" }: { data: EquipmentStat[]; unit
   const entries = data.filter((d) => d.count > 0);
   const total = entries.reduce((sum, d) => sum + d.count, 0);
   const mounted = useMounted();
+  const { isDark } = useTheme();
   const [activeIdx, setActiveIdx] = useState<number | null>(null);
   if (!total) return null;
 
@@ -143,7 +150,7 @@ export function DonutChart({ data, unit = "张" }: { data: EquipmentStat[]; unit
       pct: Math.round((d.count / total) * 100),
       path: roundedDonutArcPath(cx, cy, innerR, outerR, startAngle, endAngle, thickness / 2),
       activePath: roundedDonutArcPath(cx, cy, innerR - 1, outerR + 2, startAngle, endAngle, (thickness + 3) / 2),
-      color: tone(i, entries.length),
+      color: tone(i, entries.length, isDark),
     };
   });
 
@@ -322,6 +329,7 @@ export function ColumnChart({
   const total = data.reduce((sum, d) => sum + d.count, 0);
   const peakIdx = data.reduce((best, d, i) => (d.count > (data[best]?.count ?? -1) ? i : best), 0);
   const mounted = useMounted();
+  const { isDark } = useTheme();
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
   const focusedIdx = hoveredIdx ?? (data[peakIdx]?.count > 0 ? peakIdx : null);
@@ -337,7 +345,7 @@ export function ColumnChart({
             <span
               aria-hidden="true"
               className="h-1.5 w-1.5 shrink-0 rounded-full"
-              style={{ background: hoveredIdx !== null || focusedIdx === peakIdx ? EMBER : "#141414" }}
+              style={{ background: hoveredIdx !== null || focusedIdx === peakIdx ? EMBER : (isDark ? "#f1f0ec" : "#141414") }}
             />
             <span className="truncate font-medium text-primary">{focused.name}</span>
             <span className="text-outline">·</span>
@@ -397,11 +405,17 @@ export function ColumnChart({
                       style={{
                         height: mounted ? `${pctHeight}%` : "0%",
                         opacity: dimmed ? 0.25 : 1,
-                        background: isHovered
-                          ? "linear-gradient(180deg, #141414 0%, #3d3d3d 100%)"
-                          : isPeak
-                            ? "linear-gradient(180deg, #141414 0%, #444444 100%)"
-                            : `linear-gradient(180deg, rgba(20,20,20,${(0.32 + 0.52 * ratio).toFixed(2)}) 0%, rgba(20,20,20,${(0.14 + 0.26 * ratio).toFixed(2)}) 100%)`,
+                        background: isDark
+                          ? isHovered
+                            ? "linear-gradient(180deg, #f5f4f0 0%, #a8a7b2 100%)"
+                            : isPeak
+                              ? "linear-gradient(180deg, #efeee9 0%, #9b9aa5 100%)"
+                              : `linear-gradient(180deg, rgba(241,240,236,${(0.30 + 0.50 * ratio).toFixed(2)}) 0%, rgba(241,240,236,${(0.12 + 0.24 * ratio).toFixed(2)}) 100%)`
+                          : isHovered
+                            ? "linear-gradient(180deg, #141414 0%, #3d3d3d 100%)"
+                            : isPeak
+                              ? "linear-gradient(180deg, #141414 0%, #444444 100%)"
+                              : `linear-gradient(180deg, rgba(20,20,20,${(0.32 + 0.52 * ratio).toFixed(2)}) 0%, rgba(20,20,20,${(0.14 + 0.26 * ratio).toFixed(2)}) 100%)`,
                       }}
                     >
                       {(isPeak || isHovered) && d.count > 0 && (
@@ -459,7 +473,10 @@ export function AreaTrendChart({
 }) {
   const gradId = useId();
   const mounted = useMounted();
+  const { isDark } = useTheme();
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  const ink = isDark ? "#f1f0ec" : "#141414";
+  const dotBg = isDark ? "#18181b" : "#ffffff";
 
   if (data.length === 0) return null;
   if (data.length === 1) return <ColumnChart data={data} height={height} unit={unit} />;
@@ -519,8 +536,8 @@ export function AreaTrendChart({
       >
         <defs>
           <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#141414" stopOpacity="0.18" />
-            <stop offset="100%" stopColor="#141414" stopOpacity="0.01" />
+            <stop offset="0%" stopColor={ink} stopOpacity={isDark ? "0.24" : "0.18"} />
+            <stop offset="100%" stopColor={ink} stopOpacity="0.01" />
           </linearGradient>
         </defs>
 
@@ -568,7 +585,7 @@ export function AreaTrendChart({
         <path
           d={linePath}
           fill="none"
-          stroke="#141414"
+          stroke={ink}
           strokeWidth={1.8}
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -603,8 +620,8 @@ export function AreaTrendChart({
                 cx={p.x}
                 cy={p.y}
                 r={active ? 3.8 : 2.6}
-                fill={active ? EMBER : "#ffffff"}
-                stroke={active ? EMBER : "#141414"}
+                fill={active ? EMBER : dotBg}
+                stroke={active ? EMBER : ink}
                 strokeWidth={1.6}
                 className="transition-all duration-200"
               />
@@ -665,8 +682,8 @@ export function Sparkline({ series }: { series: number[] }) {
         <svg viewBox="0 0 100 30" preserveAspectRatio="none" className="h-full w-full" aria-hidden="true">
           <defs>
             <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#141414" stopOpacity="0.16" />
-              <stop offset="100%" stopColor="#141414" stopOpacity="0" />
+              <stop offset="0%" stopColor="var(--theme-primary)" stopOpacity="0.18" />
+              <stop offset="100%" stopColor="var(--theme-primary)" stopOpacity="0" />
             </linearGradient>
           </defs>
           <line x1="0" y1="28" x2="100" y2="28" stroke="currentColor" strokeWidth="0.6" vectorEffect="non-scaling-stroke" className="text-primary/10" />
@@ -707,6 +724,7 @@ export interface RankedBarItem {
 export function BarRows({ items, max }: { items: RankedBarItem[]; max?: number }) {
   const peak = max ?? Math.max(...items.map((i) => i.count), 1);
   const mounted = useMounted();
+  const { isDark } = useTheme();
 
   return (
     <div className="space-y-3">
@@ -742,9 +760,13 @@ export function BarRows({ items, max }: { items: RankedBarItem[]; max?: number }
                 className="h-full rounded-full transition-all duration-700 ease-out"
                 style={{
                   width: mounted ? `${Math.max(pct, 2)}%` : "0%",
-                  background: isTop
-                    ? `linear-gradient(90deg, #141414 0%, ${EMBER} 100%)`
-                    : "linear-gradient(90deg, rgba(20,20,20,0.85) 0%, rgba(20,20,20,0.45) 100%)",
+                  background: isDark
+                    ? isTop
+                      ? `linear-gradient(90deg, #f1f0ec 0%, ${EMBER} 100%)`
+                      : "linear-gradient(90deg, rgba(241,240,236,0.85) 0%, rgba(241,240,236,0.38) 100%)"
+                    : isTop
+                      ? `linear-gradient(90deg, #141414 0%, ${EMBER} 100%)`
+                      : "linear-gradient(90deg, rgba(20,20,20,0.85) 0%, rgba(20,20,20,0.45) 100%)",
                 }}
               />
             </div>

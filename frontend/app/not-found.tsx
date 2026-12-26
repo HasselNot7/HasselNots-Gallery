@@ -11,7 +11,7 @@ export default async function NotFound() {
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar />
-      <main className="relative flex flex-1 items-center justify-center overflow-hidden bg-[#f6f5f0] px-5 py-16 md:py-24">
+      <main className="relative flex flex-1 items-center justify-center overflow-hidden bg-surface-canvas px-5 py-16 md:py-24">
         {/* 外围细线架构框，与首页 / 登录页呼应 */}
         <div
           aria-hidden="true"
@@ -57,7 +57,7 @@ export default async function NotFound() {
           <div className="mt-8 flex flex-wrap items-center justify-center gap-2.5">
             <Link
               href="/gallery"
-              className="inline-flex items-center gap-1.5 rounded-full bg-primary px-5 py-2.5 text-xs text-white transition-opacity hover:opacity-90"
+              className="inline-flex items-center gap-1.5 rounded-full bg-primary px-5 py-2.5 text-xs text-on-primary transition-opacity hover:opacity-90"
             >
               <span className="material-symbols-outlined text-[15px]">photo_library</span>
               浏览图库

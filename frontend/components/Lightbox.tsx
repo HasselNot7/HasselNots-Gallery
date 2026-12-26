@@ -299,7 +299,7 @@ export default function Lightbox({
       variant="transparent"
       isOpen={state.isOpen}
       onOpenChange={state.setOpen}
-      className="z-[1500] bg-white/55 backdrop-blur-2xl"
+      className="z-[1500] bg-white/55 dark:bg-[#09090b]/84 backdrop-blur-2xl"
     >
       <Modal.Container size="full">
         <Modal.Dialog
@@ -336,7 +336,7 @@ export default function Lightbox({
 
             <div className="flex shrink-0 items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
               {/* 缩放微控件 */}
-              <div className="hidden sm:inline-flex items-center gap-0.5 rounded-full border border-primary/12 bg-white/80 p-0.5 backdrop-blur-md">
+              <div className="hidden sm:inline-flex items-center gap-0.5 rounded-full border border-primary/12 bg-surface/85 p-0.5 backdrop-blur-md">
                 <button
                   type="button"
                   disabled={scale <= MIN_SCALE}
@@ -368,7 +368,7 @@ export default function Lightbox({
                 <button
                   type="button"
                   onClick={resetZoom}
-                  className="inline-flex sm:hidden items-center rounded-full border border-primary/15 bg-white/85 px-2.5 py-1 font-mono text-[11px] text-primary"
+                  className="inline-flex sm:hidden items-center rounded-full border border-primary/15 bg-surface/85 px-2.5 py-1 font-mono text-[11px] text-primary"
                 >
                   {scale.toFixed(1)}×
                 </button>
@@ -474,7 +474,7 @@ export default function Lightbox({
             {photos.length > 1 && (
               <div
                 onClick={(e) => e.stopPropagation()}
-                className="flex max-w-[min(640px,calc(100vw-24px))] items-center gap-1.5 overflow-x-auto rounded-full border border-primary/10 bg-white/72 px-2 py-1.5 backdrop-blur-md"
+                className="flex max-w-[min(640px,calc(100vw-24px))] items-center gap-1.5 overflow-x-auto rounded-full border border-primary/10 bg-surface/78 px-2 py-1.5 backdrop-blur-md"
                 style={{ scrollbarWidth: "none" }}
               >
                 {photos.map((item, idx) => {
@@ -521,7 +521,7 @@ export default function Lightbox({
                 if (specs.length === 0) return null;
                 return (
                   <div
-                    className="max-w-full truncate rounded-full border border-primary/12 bg-white/80 px-3 py-1 text-[10px] sm:text-[11px] tracking-[0.04em] text-primary/80 backdrop-blur-md tabular-nums"
+                    className="max-w-full truncate rounded-full border border-primary/12 bg-surface/85 px-3 py-1 text-[10px] sm:text-[11px] tracking-[0.04em] text-primary/80 backdrop-blur-md tabular-nums"
                     style={{ fontFamily: "'JetBrains Mono', 'Noto Serif SC', monospace" }}
                   >
                     {specs.join(" · ")}
@@ -534,7 +534,7 @@ export default function Lightbox({
                   <button
                     type="button"
                     onClick={() => setSlideshowOpen(true)}
-                    className="inline-flex items-center gap-1.5 text-[11px] px-3.5 py-1.5 bg-white/88 text-primary border border-primary/20 rounded-full hover:bg-white transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 text-[11px] px-3.5 py-1.5 bg-surface/90 text-primary border border-primary/20 rounded-full hover:bg-surface transition-colors cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-[15px]">slideshow</span>
                     放映
@@ -544,7 +544,7 @@ export default function Lightbox({
                   <button
                     type="button"
                     onClick={() => setFrameOpen(true)}
-                    className="inline-flex items-center gap-1.5 text-[11px] px-3.5 py-1.5 bg-white/88 text-primary border border-primary/20 rounded-full hover:bg-white transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 text-[11px] px-3.5 py-1.5 bg-surface/90 text-primary border border-primary/20 rounded-full hover:bg-surface transition-colors cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-[15px]">filter_frames</span>
                     展框
@@ -552,7 +552,7 @@ export default function Lightbox({
                 )}
                 <a
                   href={`/photo/${photo.id}`}
-                  className="inline-flex items-center gap-1.5 text-[11px] px-4 py-1.5 bg-primary text-white rounded-full hover:bg-primary-container transition-colors"
+                  className="inline-flex items-center gap-1.5 text-[11px] px-4 py-1.5 bg-primary text-on-primary rounded-full hover:bg-primary-container transition-colors"
                 >
                   <span className="material-symbols-outlined text-[15px]">open_in_new</span>
                   详情

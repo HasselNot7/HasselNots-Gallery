@@ -9,6 +9,7 @@ import { Button, Drawer } from "@heroui/react";
 import { useOverlayState } from "@heroui/react";
 import { ScrollProgressRail } from "@/components/MotionPrimitives";
 import { triggerCommandPalette } from "@/components/CommandPalette";
+import { useTheme } from "@/lib/theme";
 import {
   subscribeAuth,
   getAuthSnapshot,
@@ -41,6 +42,7 @@ export default function Navbar({
   const pathname = usePathname();
   const router = useRouter();
   const { site_name, show_scroll_progress, scroll_progress_color } = useSiteConfig();
+  const { isDark, toggleTheme } = useTheme();
   const authed = useSyncExternalStore(subscribeAuth, getAuthSnapshot, getAuthServerSnapshot);
   const drawerState = useOverlayState();
   const [scrolledPastHero, setScrolledPastHero] = useState(false);
@@ -85,8 +87,8 @@ export default function Navbar({
         overHero
           ? lightOnDark
             ? "border-white/12 bg-black/22 backdrop-blur-md"
-            : "border-primary/10 bg-white/28 backdrop-blur-md"
-          : "border-border-subtle bg-white/85 backdrop-blur-xl"
+            : "border-primary/10 bg-surface/35 backdrop-blur-md"
+          : "border-border-subtle bg-surface/85 backdrop-blur-xl"
       }`}
     >
       <div className="flex items-center justify-between h-[64px] md:h-[72px] pl-0 pr-4 md:pr-grid-margin">
@@ -159,6 +161,22 @@ export default function Navbar({
             <span className="material-symbols-outlined text-[22px]">search</span>
           </button>
 
+          <button
+            type="button"
+            onClick={toggleTheme}
+            title={isDark ? "切换浅色模式" : "切换深色模式"}
+            aria-label={isDark ? "切换浅色模式" : "切换深色模式"}
+            className={`flex items-center justify-center w-9 h-9 rounded-full transition-colors cursor-pointer ${
+              lightOnDark
+                ? "text-white/75 hover:text-white hover:bg-white/10"
+                : "text-on-surface-variant hover:text-primary hover:bg-primary/[0.06]"
+            }`}
+          >
+            <span className="material-symbols-outlined text-[20px]">
+              {isDark ? "light_mode" : "dark_mode"}
+            </span>
+          </button>
+
           {authed && (
             <Button
               variant={lightOnDark ? "outline" : "primary"}
@@ -172,7 +190,21 @@ export default function Navbar({
           )}
         </div>
 
-        <div className="md:hidden relative z-[60] flex items-center gap-1">
+        <div className="md:hidden relative z-[60] flex items-center gap-0.5">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={isDark ? "切换浅色模式" : "切换深色模式"}
+            className={`flex h-10 w-10 items-center justify-center rounded-full transition-colors cursor-pointer ${
+              lightOnDark
+                ? "text-white/90 active:bg-white/15"
+                : "text-primary active:bg-primary/10"
+            }`}
+          >
+            <span className="material-symbols-outlined text-[20px]">
+              {isDark ? "light_mode" : "dark_mode"}
+            </span>
+          </button>
           <button
             type="button"
             onClick={() => {

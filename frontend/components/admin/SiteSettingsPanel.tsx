@@ -543,7 +543,7 @@ export default function SiteSettingsPanel({
                 onClick={() => handleSelectTab(tab.id)}
                 className={`relative inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs transition-colors cursor-pointer ${
                   active
-                    ? "text-white"
+                    ? "text-on-primary"
                     : "border border-border-subtle bg-surface text-on-surface-variant hover:border-primary/35 hover:text-primary"
                 }`}
               >
@@ -600,8 +600,8 @@ export default function SiteSettingsPanel({
           }
         >
           {/* 实时品牌与页脚微缩预览 */}
-          <div className="rounded-xl border border-border-subtle bg-[#f8f7f3] overflow-hidden">
-            <div className="flex items-center justify-between border-b border-border-subtle bg-white/85 px-4 py-2.5">
+          <div className="rounded-xl border border-border-subtle bg-surface-paper overflow-hidden">
+            <div className="flex items-center justify-between border-b border-border-subtle bg-surface/85 px-4 py-2.5">
               <div className="flex items-center gap-3">
                 <span
                   className="text-base text-primary pr-3 border-r border-primary/15"
@@ -633,17 +633,17 @@ export default function SiteSettingsPanel({
               {(settings.social_github || settings.social_instagram || settings.social_email) && (
                 <div className="flex flex-wrap gap-2 pt-0.5">
                   {settings.social_github && (
-                    <span className="rounded-full border border-border-subtle bg-white px-2.5 py-0.5 text-[10px] text-primary">
+                    <span className="rounded-full border border-border-subtle bg-surface px-2.5 py-0.5 text-[10px] text-primary">
                       GitHub ↗
                     </span>
                   )}
                   {settings.social_instagram && (
-                    <span className="rounded-full border border-border-subtle bg-white px-2.5 py-0.5 text-[10px] text-primary">
+                    <span className="rounded-full border border-border-subtle bg-surface px-2.5 py-0.5 text-[10px] text-primary">
                       Instagram ↗
                     </span>
                   )}
                   {settings.social_email && (
-                    <span className="rounded-full border border-border-subtle bg-white px-2.5 py-0.5 text-[10px] text-primary">
+                    <span className="rounded-full border border-border-subtle bg-surface px-2.5 py-0.5 text-[10px] text-primary">
                       {settings.social_email.replace(/^mailto:/i, "")}
                     </span>
                   )}
@@ -1419,12 +1419,12 @@ export default function SiteSettingsPanel({
             }
           >
             {/* 实时预览 */}
-            <div className="rounded-xl border border-border-subtle bg-[#f8f7f3] p-4 sm:p-5">
+            <div className="rounded-xl border border-border-subtle bg-surface-paper p-4 sm:p-5">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-outline">
                 <span>LIVE PREVIEW · FOOTPRINTS INDEX CARD</span>
                 <span>器材与光学蓝图请前往左侧「器材 → 蓝图设置」</span>
               </div>
-              <div className="group relative mx-auto flex min-h-[205px] max-w-md flex-col justify-between overflow-hidden rounded-2xl border border-border-subtle bg-white p-5">
+              <div className="group relative mx-auto flex min-h-[205px] max-w-md flex-col justify-between overflow-hidden rounded-2xl border border-border-subtle bg-surface p-5">
                 <FootprintsCardBlueprint
                   cities={previewCities}
                   mode={fpMode}
@@ -1481,12 +1481,12 @@ export default function SiteSettingsPanel({
                       onClick={() => patch({ home_footprints_blueprint_mode: item.id })}
                       className={`rounded-xl border px-3 py-2.5 text-left transition-all cursor-pointer ${
                         active
-                          ? "border-primary bg-primary text-white shadow-sm"
+                          ? "border-primary bg-primary text-on-primary shadow-sm"
                           : "border-border-subtle bg-surface text-primary hover:border-primary/40"
                       }`}
                     >
                       <div className="text-xs font-medium">{item.label}</div>
-                      <div className={`mt-0.5 text-[11px] ${active ? "text-white/75" : "text-outline"}`}>
+                      <div className={`mt-0.5 text-[11px] ${active ? "text-on-primary/75" : "text-outline"}`}>
                         {item.desc}
                       </div>
                     </button>
@@ -1527,15 +1527,15 @@ export default function SiteSettingsPanel({
                             onClick={() => toggleLandmark(item.key)}
                             className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition-colors cursor-pointer ${
                               active
-                                ? "border-primary bg-primary text-white"
+                                ? "border-primary bg-primary text-on-primary"
                                 : "border-border-subtle bg-surface text-on-surface-variant hover:border-primary/40 hover:text-primary"
                             }`}
                           >
                             <span className="font-medium">{item.cityZh}</span>
-                            <span className={`text-[11px] ${active ? "text-white/75" : "text-outline"}`}>
+                            <span className={`text-[11px] ${active ? "text-on-primary/75" : "text-outline"}`}>
                               {item.landmarkZh}
                             </span>
-                            <span className={`font-mono text-[10px] ${active ? "text-white/60" : "text-outline/70"}`}>
+                            <span className={`font-mono text-[10px] ${active ? "text-on-primary/60" : "text-outline/70"}`}>
                               {item.code}
                             </span>
                           </button>
@@ -1556,15 +1556,15 @@ export default function SiteSettingsPanel({
                             onClick={() => toggleLandmark(item.key)}
                             className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition-colors cursor-pointer ${
                               active
-                                ? "border-primary bg-primary text-white"
+                                ? "border-primary bg-primary text-on-primary"
                                 : "border-border-subtle bg-surface text-on-surface-variant hover:border-primary/40 hover:text-primary"
                             }`}
                           >
                             <span className="font-medium">{item.cityZh}</span>
-                            <span className={`text-[11px] ${active ? "text-white/75" : "text-outline"}`}>
+                            <span className={`text-[11px] ${active ? "text-on-primary/75" : "text-outline"}`}>
                               {item.landmarkZh}
                             </span>
-                            <span className={`font-mono text-[10px] ${active ? "text-white/60" : "text-outline/70"}`}>
+                            <span className={`font-mono text-[10px] ${active ? "text-on-primary/60" : "text-outline/70"}`}>
                               {item.code}
                             </span>
                           </button>
@@ -1721,7 +1721,7 @@ export default function SiteSettingsPanel({
                 </div>
 
                 <div className={`space-y-3 transition-opacity ${progressOn ? "opacity-100" : "opacity-40 pointer-events-none"}`}>
-                  <div className="relative overflow-hidden rounded-lg border border-border-subtle bg-white px-4 py-2.5">
+                  <div className="relative overflow-hidden rounded-lg border border-border-subtle bg-surface px-4 py-2.5">
                     <div className="flex items-center justify-between text-[11px] text-outline">
                       <span style={{ fontFamily: "var(--font-sigma)" }} className="text-primary">
                         {settings.site_name || DEFAULT_SETTINGS.site_name}
@@ -1787,7 +1787,7 @@ export default function SiteSettingsPanel({
       )}
 
       {/* 底部吸附保存条 */}
-      <div className="sticky bottom-4 z-30 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/15 bg-white/92 px-5 py-3 shadow-[0_12px_32px_rgba(20,20,20,0.10)] backdrop-blur-md">
+      <div className="sticky bottom-4 z-30 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/15 bg-surface/92 px-5 py-3 shadow-[0_12px_32px_rgba(20,20,20,0.16)] backdrop-blur-md">
         <div className="flex items-center gap-2 text-xs text-outline">
           <span
             className={`h-2 w-2 rounded-full ${changedCount > 0 ? "bg-tertiary" : "bg-emerald-500/70"}`}

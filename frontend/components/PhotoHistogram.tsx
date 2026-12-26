@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { getPhotoCanvasSourceUrl, getToken } from "@/lib/api";
+import { useTheme } from "@/lib/theme";
 
 interface HistogramData {
   r: number[];
@@ -136,6 +137,7 @@ export default function PhotoHistogram({
   const [data, setData] = useState<HistogramData | null>(null);
   const [mode, setMode] = useState<"rgb" | "luma">("rgb");
   const [copiedHex, setCopiedHex] = useState<string | null>(null);
+  const { isDark } = useTheme();
 
   useEffect(() => {
     let cancelled = false;
@@ -245,7 +247,7 @@ export default function PhotoHistogram({
               onClick={() => setMode(item.id)}
               className={`rounded-full px-2 py-0.5 transition-colors cursor-pointer ${
                 mode === item.id
-                  ? "bg-primary text-white"
+                  ? "bg-primary text-on-primary"
                   : "text-outline hover:text-primary"
               }`}
             >
@@ -271,26 +273,26 @@ export default function PhotoHistogram({
             aria-label={mode === "rgb" ? "RGB 直方图" : "亮度直方图"}
           >
             {/* 25% / 50% / 75% 曝光分度细线 */}
-            <line x1="64" y1="0" x2="64" y2="64" stroke="rgba(20,20,20,0.08)" strokeWidth="1" strokeDasharray="2 2" vectorEffect="non-scaling-stroke" />
-            <line x1="128" y1="0" x2="128" y2="64" stroke="rgba(20,20,20,0.10)" strokeWidth="1" strokeDasharray="2 2" vectorEffect="non-scaling-stroke" />
-            <line x1="192" y1="0" x2="192" y2="64" stroke="rgba(20,20,20,0.08)" strokeWidth="1" strokeDasharray="2 2" vectorEffect="non-scaling-stroke" />
+            <line x1="64" y1="0" x2="64" y2="64" stroke={isDark ? "rgba(255,255,255,0.09)" : "rgba(20,20,20,0.08)"} strokeWidth="1" strokeDasharray="2 2" vectorEffect="non-scaling-stroke" />
+            <line x1="128" y1="0" x2="128" y2="64" stroke={isDark ? "rgba(255,255,255,0.13)" : "rgba(20,20,20,0.10)"} strokeWidth="1" strokeDasharray="2 2" vectorEffect="non-scaling-stroke" />
+            <line x1="192" y1="0" x2="192" y2="64" stroke={isDark ? "rgba(255,255,255,0.09)" : "rgba(20,20,20,0.08)"} strokeWidth="1" strokeDasharray="2 2" vectorEffect="non-scaling-stroke" />
 
             {mode === "rgb" ? (
-              <g style={{ mixBlendMode: "multiply" }}>
-                <path d={areaPath(data.r, 256, 64)} fill="rgba(217, 83, 79, 0.34)" stroke="none" />
-                <path d={areaPath(data.g, 256, 64)} fill="rgba(66, 165, 108, 0.34)" stroke="none" />
-                <path d={areaPath(data.b, 256, 64)} fill="rgba(72, 132, 206, 0.34)" stroke="none" />
-                <path d={curvePath(data.r, 256, 64)} fill="none" stroke="rgba(217, 83, 79, 0.78)" strokeWidth="1.1" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-                <path d={curvePath(data.g, 256, 64)} fill="none" stroke="rgba(66, 165, 108, 0.78)" strokeWidth="1.1" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-                <path d={curvePath(data.b, 256, 64)} fill="none" stroke="rgba(72, 132, 206, 0.78)" strokeWidth="1.1" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+              <g style={{ mixBlendMode: isDark ? "screen" : "multiply" }}>
+                <path d={areaPath(data.r, 256, 64)} fill={isDark ? "rgba(239, 98, 94, 0.36)" : "rgba(217, 83, 79, 0.34)"} stroke="none" />
+                <path d={areaPath(data.g, 256, 64)} fill={isDark ? "rgba(74, 200, 128, 0.34)" : "rgba(66, 165, 108, 0.34)"} stroke="none" />
+                <path d={areaPath(data.b, 256, 64)} fill={isDark ? "rgba(92, 158, 240, 0.38)" : "rgba(72, 132, 206, 0.34)"} stroke="none" />
+                <path d={curvePath(data.r, 256, 64)} fill="none" stroke={isDark ? "rgba(244, 114, 110, 0.88)" : "rgba(217, 83, 79, 0.78)"} strokeWidth="1.1" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+                <path d={curvePath(data.g, 256, 64)} fill="none" stroke={isDark ? "rgba(86, 212, 140, 0.88)" : "rgba(66, 165, 108, 0.78)"} strokeWidth="1.1" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+                <path d={curvePath(data.b, 256, 64)} fill="none" stroke={isDark ? "rgba(108, 172, 248, 0.90)" : "rgba(72, 132, 206, 0.78)"} strokeWidth="1.1" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
               </g>
             ) : (
               <g>
-                <path d={areaPath(data.l, 256, 64)} fill="rgba(20, 20, 20, 0.16)" stroke="none" />
+                <path d={areaPath(data.l, 256, 64)} fill={isDark ? "rgba(241, 240, 236, 0.22)" : "rgba(20, 20, 20, 0.16)"} stroke="none" />
                 <path
                   d={curvePath(data.l, 256, 64)}
                   fill="none"
-                  stroke="rgba(20, 20, 20, 0.78)"
+                  stroke={isDark ? "rgba(241, 240, 236, 0.84)" : "rgba(20, 20, 20, 0.78)"}
                   strokeWidth="1.2"
                   strokeLinejoin="round"
                   vectorEffect="non-scaling-stroke"

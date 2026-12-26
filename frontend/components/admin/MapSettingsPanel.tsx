@@ -148,7 +148,7 @@ function LiveTilePreview({
   const needsKeyWarning = Boolean(layer.needsKey && !(config.carto_api_key || "").trim());
 
   return (
-    <div className="flex h-full flex-col justify-between gap-3 rounded-xl border border-border-subtle bg-[#f8f7f3]/75 p-3.5">
+    <div className="flex h-full flex-col justify-between gap-3 rounded-xl border border-border-subtle bg-surface-paper/80 p-3.5">
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
           <div className="truncate text-xs font-medium text-primary">
@@ -677,7 +677,7 @@ export default function MapSettingsPanel({
                               className={[
                                 "group relative flex flex-col rounded-xl border bg-surface p-2 pb-2 transition-all",
                                 selected
-                                  ? "border-primary bg-[#f8f7f3]/75 ring-2 ring-primary/70 ring-offset-1 ring-offset-surface"
+                                  ? "border-primary bg-surface-paper/80 ring-2 ring-primary/70 ring-offset-1 ring-offset-surface"
                                   : "border-border-subtle opacity-85 hover:border-primary/45 hover:opacity-100",
                                 isDragging ? "scale-95 opacity-40" : "",
                                 isOver ? "border-tertiary ring-2 ring-tertiary/60" : "",
@@ -808,7 +808,7 @@ export default function MapSettingsPanel({
           <Card className="gap-4 rounded-2xl border border-border-subtle bg-surface p-5 shadow-none">
             <div className="flex items-start justify-between gap-4">
               <div className="flex items-start gap-3">
-                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-[#f8f7f3] text-primary">
+                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-surface-paper text-primary">
                   <span className="material-symbols-outlined text-[17px]">public</span>
                 </span>
                 <div>
@@ -866,7 +866,7 @@ export default function MapSettingsPanel({
 
           <Card className="gap-3.5 rounded-2xl border border-border-subtle bg-surface p-5 shadow-none">
             <div className="flex items-start gap-3">
-              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-[#f8f7f3] text-primary">
+              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-surface-paper text-primary">
                 <span className="material-symbols-outlined text-[17px]">shield_lock</span>
               </span>
               <div>
@@ -886,12 +886,12 @@ export default function MapSettingsPanel({
                     onClick={() => saveMapSetting({ gps_privacy_mode: opt.value })}
                     className={`rounded-xl border px-3 py-2.5 text-left transition-all cursor-pointer ${
                       active
-                        ? "border-primary bg-primary text-white shadow-sm"
+                        ? "border-primary bg-primary text-on-primary shadow-sm"
                         : "border-border-subtle bg-surface text-primary hover:border-primary/40"
                     }`}
                   >
                     <div className="text-xs font-medium">{opt.label}</div>
-                    <div className={`mt-1 text-[11px] leading-4 ${active ? "text-white/75" : "text-outline"}`}>
+                    <div className={`mt-1 text-[11px] leading-4 ${active ? "text-on-primary/75" : "text-outline"}`}>
                       {opt.desc}
                     </div>
                   </button>
@@ -904,7 +904,7 @@ export default function MapSettingsPanel({
           <Card className="gap-4 rounded-2xl border border-border-subtle bg-surface p-5 shadow-none lg:col-span-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-[#f8f7f3] text-primary">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-surface-paper text-primary">
                   <span className="material-symbols-outlined text-[17px]">bubble_chart</span>
                 </span>
                 <span className="text-sm font-medium text-primary">标记点大小与聚合密度</span>
@@ -1006,7 +1006,7 @@ export default function MapSettingsPanel({
               </div>
 
               {/* 实时比例预览 */}
-              <div className="flex h-[108px] items-center justify-center gap-6 rounded-xl border border-border-subtle bg-[#f8f7f3] px-4 md:col-span-5">
+              <div className="flex h-[108px] items-center justify-center gap-6 rounded-xl border border-border-subtle bg-surface-paper px-4 md:col-span-5">
                 <div className="flex flex-col items-center gap-2">
                   <span
                     className="rounded-full border-2 border-[#f8faf8] bg-[#9c4c6e] shadow-sm transition-all"
@@ -1106,7 +1106,7 @@ export default function MapSettingsPanel({
               <div
                 className={`flex items-start gap-2 rounded-xl border p-3 text-xs ${
                   amapVerify.ok
-                    ? "border-primary/25 bg-[#f8f7f3]"
+                    ? "border-primary/25 bg-surface-paper"
                     : "border-[var(--danger)]/40 bg-red-50/60"
                 }`}
               >
@@ -1126,7 +1126,7 @@ export default function MapSettingsPanel({
             <div className="flex flex-col gap-3 border-t border-border-subtle/70 pt-3.5 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs font-medium text-primary">逆地理编码地名</span>
-                <div className="inline-flex rounded-xl border border-border-subtle bg-[#f8f7f3] p-0.5">
+                <div className="inline-flex rounded-xl border border-border-subtle bg-surface-paper p-0.5">
                   {(
                     [
                       { id: "global", label: "国际英文（默认）" },
@@ -1223,7 +1223,7 @@ export default function MapSettingsPanel({
               <div
                 className={`flex items-start gap-2 rounded-xl border p-3 text-xs ${
                   cartoVerify.ok
-                    ? "border-primary/25 bg-[#f8f7f3]"
+                    ? "border-primary/25 bg-surface-paper"
                     : "border-[var(--danger)]/40 bg-red-50/60"
                 }`}
               >
@@ -1262,7 +1262,7 @@ export default function MapSettingsPanel({
               >
                 {OSM_SOURCE_OPTIONS.map((o) => (
                   <Radio key={o.value} value={o.value}>
-                    <Radio.Content className="group flex min-h-14 flex-wrap items-center gap-x-2.5 gap-y-1 rounded-xl border border-border-subtle px-3.5 py-2.5 text-left transition-colors data-[hovered=true]:border-primary/45 data-[selected=true]:border-primary data-[selected=true]:bg-[#f8f7f3]/75 data-[selected=true]:ring-1 data-[selected=true]:ring-primary/50">
+                    <Radio.Content className="group flex min-h-14 flex-wrap items-center gap-x-2.5 gap-y-1 rounded-xl border border-border-subtle px-3.5 py-2.5 text-left transition-colors data-[hovered=true]:border-primary/45 data-[selected=true]:border-primary data-[selected=true]:bg-surface-paper/80 data-[selected=true]:ring-1 data-[selected=true]:ring-primary/50">
                       <Radio.Control>
                         <Radio.Indicator />
                       </Radio.Control>

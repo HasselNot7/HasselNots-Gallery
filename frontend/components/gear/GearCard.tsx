@@ -44,7 +44,7 @@ function Tile({ icon, label, value, hint }: { icon: string; label: string; value
 /** 光学工程蓝图封面：暖纸底细墨线，悬停微放大加深，呈现仪器图纸质感 */
 function CoverBlueprint({ gear }: { gear: GearUsage }) {
   return (
-    <div className="flex h-full w-full items-center justify-center overflow-hidden bg-[#f6f5f0] p-3 text-primary/58 transition-colors duration-500 group-hover:text-primary/90">
+    <div className="flex h-full w-full items-center justify-center overflow-hidden bg-surface-canvas p-3 text-primary/58 transition-colors duration-500 group-hover:text-primary/90">
       {gear.kind === "camera" ? (
         <CameraBlueprint
           brand={gear.brand}

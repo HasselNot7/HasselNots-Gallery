@@ -58,7 +58,7 @@ export default function OpticalBench({
                 aria-selected={active}
                 onClick={() => handleSelectPreset(item.id)}
                 className={`relative shrink-0 rounded-full px-2 py-1 text-[10px] font-mono tracking-[0.02em] transition-colors cursor-pointer sm:px-2.5 sm:text-[10.5px] sm:tracking-[0.04em] ${
-                  active ? "text-white" : "text-on-surface-variant hover:text-primary"
+                  active ? "text-on-primary" : "text-on-surface-variant hover:text-primary"
                 }`}
               >
                 {active && (
@@ -99,7 +99,7 @@ export default function OpticalBench({
                   type="button"
                   onClick={() => setFStopIndex(idx)}
                   className={`relative rounded-full px-2 py-0.5 text-[10px] font-mono tabular-nums transition-colors cursor-pointer ${
-                    active ? "text-white" : "text-on-surface-variant hover:text-primary"
+                    active ? "text-on-primary" : "text-on-surface-variant hover:text-primary"
                   }`}
                 >
                   {active && (

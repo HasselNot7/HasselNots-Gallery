@@ -350,7 +350,7 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
       )}
 
       <section
-        className={`flex flex-col gap-3.5 rounded-xl border border-border-subtle bg-[#f8f7f3]/80 p-4 ${
+        className={`flex flex-col gap-3.5 rounded-xl border border-border-subtle bg-surface-paper/85 p-4 ${
           layoutMode === "portrait" ? "lg:flex-1" : ""
         }`}
       >
@@ -434,7 +434,7 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
         <p className="text-body-md max-w-3xl break-words text-on-surface-variant">{photo.description}</p>
       )}
 
-      <section className="flex flex-col gap-3 rounded-xl border border-border-subtle bg-[#f8f7f3]/80 p-4 md:p-5">
+      <section className="flex flex-col gap-3 rounded-xl border border-border-subtle bg-surface-paper/85 p-4 md:p-5">
         <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-border-subtle/80 pb-3">
           <div className="flex min-w-0 items-center gap-2">
             <span className="material-symbols-outlined text-on-surface-variant" style={{ fontSize: 15 }}>
@@ -565,7 +565,7 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
               {context.related.map((item) => (
                 <Link key={item.id} href={`/photo/${item.id}`} className="group block">
-                  <div className="overflow-hidden rounded-xl border border-border-subtle/85 bg-[#f8f7f3] shadow-[0_4px_14px_rgba(20,20,20,0.08)] transition-all duration-400 ease-out group-hover:-translate-y-1 group-hover:border-primary/30 group-hover:shadow-[0_10px_24px_rgba(20,20,20,0.14)]">
+                  <div className="overflow-hidden rounded-xl border border-border-subtle/85 bg-surface-paper shadow-[0_4px_14px_rgba(20,20,20,0.08)] transition-all duration-400 ease-out group-hover:-translate-y-1 group-hover:border-primary/30 group-hover:shadow-[0_10px_24px_rgba(20,20,20,0.14)]">
                     <img
                       src={item.thumb_url}
                       alt={item.title}

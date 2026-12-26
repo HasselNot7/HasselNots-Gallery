@@ -155,7 +155,7 @@ export default function ArticleBody({ html }: { html: string }) {
               setZoomed(null);
               setZoomedIn(false);
             }}
-            className="fixed inset-0 z-[1600] flex flex-col items-center justify-center bg-white/78 p-4 backdrop-blur-2xl md:p-10 cursor-zoom-out"
+            className="fixed inset-0 z-[1600] flex flex-col items-center justify-center bg-white/78 dark:bg-[#09090b]/84 p-4 backdrop-blur-2xl md:p-10 cursor-zoom-out"
           >
             <button
               type="button"
@@ -164,7 +164,7 @@ export default function ArticleBody({ html }: { html: string }) {
                 setZoomedIn(false);
               }}
               aria-label="关闭预览"
-              className="absolute right-5 top-5 flex h-10 w-10 items-center justify-center rounded-full border border-primary/15 bg-white/90 text-primary transition-colors hover:bg-primary hover:text-white cursor-pointer"
+              className="absolute right-5 top-5 flex h-10 w-10 items-center justify-center rounded-full border border-primary/15 bg-surface/90 text-primary transition-colors hover:bg-primary hover:text-on-primary cursor-pointer"
             >
               <span className="material-symbols-outlined text-[20px]">close</span>
             </button>

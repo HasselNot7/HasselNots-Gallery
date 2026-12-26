@@ -41,7 +41,7 @@ export default function Footer() {
   ].filter((x): x is { label: string; href: string; external: boolean } => x !== null);
 
   return (
-    <footer className="w-full border-t border-border-subtle bg-[#f8f7f3]/92 backdrop-blur-xl">
+    <footer className="w-full border-t border-border-subtle bg-surface-paper/92 backdrop-blur-xl">
       <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-5 py-10 md:grid-cols-4 md:gap-gutter md:px-14 md:py-16">
         <div className="md:col-span-2 flex flex-col gap-3">
           <span

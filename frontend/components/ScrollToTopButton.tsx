@@ -48,7 +48,7 @@ export default function ScrollToTopButton() {
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
           aria-label="返回顶部"
           title="返回顶部"
-          className={`fixed right-4 z-40 flex h-10 w-10 items-center justify-center rounded-full border border-primary/15 bg-white/88 text-primary shadow-[0_8px_24px_rgba(20,20,20,0.12)] backdrop-blur-md transition-colors hover:border-primary hover:bg-primary hover:text-white md:bottom-7 md:right-7 cursor-pointer ${
+          className={`fixed right-4 z-40 flex h-10 w-10 items-center justify-center rounded-full border border-primary/15 bg-surface/90 text-primary shadow-[0_8px_24px_rgba(20,20,20,0.16)] backdrop-blur-md transition-colors hover:border-primary hover:bg-primary hover:text-on-primary md:bottom-7 md:right-7 cursor-pointer ${
             pathname === "/gallery" ? "bottom-[calc(5.25rem+env(safe-area-inset-bottom))]" : "bottom-[calc(1.25rem+env(safe-area-inset-bottom))]"
           }`}
         >

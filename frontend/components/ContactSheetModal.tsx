@@ -345,7 +345,7 @@ export default function ContactSheetButton({
             </Modal.Header>
             <Modal.Body className="space-y-4">
               {/* 控制条 */}
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-subtle bg-[#f8f7f3] px-3.5 py-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-subtle bg-surface-paper px-3.5 py-2.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <div className="inline-flex rounded-lg border border-border-subtle bg-surface p-0.5 text-xs">
                     {(
@@ -360,7 +360,7 @@ export default function ContactSheetButton({
                         onClick={() => setStyle(opt.id)}
                         className={`rounded-md px-2.5 py-1 transition-colors cursor-pointer ${
                           style === opt.id
-                            ? "bg-primary text-white"
+                            ? "bg-primary text-on-primary"
                             : "text-on-surface-variant hover:text-primary"
                         }`}
                       >

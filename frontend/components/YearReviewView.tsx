@@ -103,10 +103,10 @@ const EXTREME_META = [
 const DIAL_STEP = 56;
 
 const HERO_PLATE_CLASS =
-  "overflow-hidden rounded-2xl border border-border-subtle/80 bg-[#f8f7f3] shadow-[0_10px_28px_rgba(15,15,15,0.12),0_22px_54px_rgba(15,15,15,0.10)] max-md:shadow-[0_4px_14px_rgba(15,15,15,0.10)] transition-all duration-500 ease-out group-hover:-translate-y-1 group-hover:border-primary/25 group-hover:shadow-[0_14px_34px_rgba(15,15,15,0.16),0_28px_64px_rgba(15,15,15,0.14)]";
+  "overflow-hidden rounded-2xl border border-border-subtle/80 bg-surface-paper shadow-[0_10px_28px_rgba(15,15,15,0.12),0_22px_54px_rgba(15,15,15,0.10)] max-md:shadow-[0_4px_14px_rgba(15,15,15,0.10)] transition-all duration-500 ease-out group-hover:-translate-y-1 group-hover:border-primary/25 group-hover:shadow-[0_14px_34px_rgba(15,15,15,0.16),0_28px_64px_rgba(15,15,15,0.14)]";
 
 const GRID_PLATE_CLASS =
-  "overflow-hidden rounded-xl border border-border-subtle/80 bg-[#f8f7f3] shadow-[0_6px_18px_rgba(20,20,20,0.10),0_16px_38px_rgba(20,20,20,0.08)] max-md:shadow-[0_3px_10px_rgba(20,20,20,0.10)] transition-all duration-500 ease-out group-hover:-translate-y-1 group-hover:border-primary/25 group-hover:shadow-[0_12px_28px_rgba(20,20,20,0.15),0_24px_50px_rgba(20,20,20,0.12)]";
+  "overflow-hidden rounded-xl border border-border-subtle/80 bg-surface-paper shadow-[0_6px_18px_rgba(20,20,20,0.10),0_16px_38px_rgba(20,20,20,0.08)] max-md:shadow-[0_3px_10px_rgba(20,20,20,0.10)] transition-all duration-500 ease-out group-hover:-translate-y-1 group-hover:border-primary/25 group-hover:shadow-[0_12px_28px_rgba(20,20,20,0.15),0_24px_50px_rgba(20,20,20,0.12)]";
 
 function formatPhotoMeta(p: ReviewPhoto): string {
   return [
@@ -501,7 +501,7 @@ export default function YearReviewView({
               <button
                 type="button"
                 onClick={() => setPosterOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-white/80 px-3 py-1 text-[11px] text-on-surface-variant backdrop-blur-sm transition-colors hover:border-primary/40 hover:text-primary cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-surface/80 px-3 py-1 text-[11px] text-on-surface-variant backdrop-blur-sm transition-colors hover:border-primary/40 hover:text-primary cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[14px]">download</span>
                 <span>导出海报</span>
@@ -510,7 +510,7 @@ export default function YearReviewView({
                 <button
                   type="button"
                   onClick={() => setCuratorOpen(true)}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-white/80 px-3 py-1 text-[11px] text-on-surface-variant backdrop-blur-sm transition-colors hover:border-primary/40 hover:text-primary cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-surface/80 px-3 py-1 text-[11px] text-on-surface-variant backdrop-blur-sm transition-colors hover:border-primary/40 hover:text-primary cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[14px]">tune</span>
                   <span>自定义</span>

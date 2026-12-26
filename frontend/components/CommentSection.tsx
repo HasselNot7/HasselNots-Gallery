@@ -133,7 +133,7 @@ export default function CommentSection({
                   <div className="flex flex-wrap items-center gap-2.5 min-w-0">
                     <span
                       aria-hidden="true"
-                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border-subtle bg-[#f8f7f3] text-[11px] font-medium text-primary"
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border-subtle bg-surface-paper text-[11px] font-medium text-primary"
                       style={{ fontFamily: "var(--font-display)" }}
                     >
                       {monogram}

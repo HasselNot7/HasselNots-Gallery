@@ -45,7 +45,7 @@ export default async function AlbumsPage() {
                     {/* 画册叠页背衬：悬停时微微探出纸边，呼应实体摄影画册触感 */}
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-x-3 top-0 bottom-3 rounded-2xl border border-border-subtle/90 bg-[#f8f7f3] transition-transform duration-500 ease-out group-hover:-translate-y-1.5"
+                      className="pointer-events-none absolute inset-x-3 top-0 bottom-3 rounded-2xl border border-border-subtle/90 bg-surface-paper transition-transform duration-500 ease-out group-hover:-translate-y-1.5"
                     />
                     <CurtainReveal
                       delay={(idx % 3) * 80}

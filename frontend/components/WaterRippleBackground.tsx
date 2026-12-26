@@ -10,7 +10,13 @@ export interface RippleSettings {
   strength: number;
 }
 
-export default function WaterRippleBackground({ settings: s }: { settings: RippleSettings }) {
+export default function WaterRippleBackground({
+  settings: s,
+  dark = false,
+}: {
+  settings: RippleSettings;
+  dark?: boolean;
+}) {
   const containerRef = useRef<HTMLDivElement>(null);
   // WebGL 管线与模拟缓冲只在挂载时按当时的参数搭建：把调参补进依赖会整条重建，
   // 代价远大于收益，所以经 ref 读取，前台靠刷新生效（与后台提示一致）。
@@ -82,12 +88,19 @@ export default function WaterRippleBackground({ settings: s }: { settings: Rippl
       return [((v >> 16) & 255) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255];
     }
 
-    const gradientColors = {
-      colorA1: [1.0, 1.0, 1.0] as [number, number, number],
-      colorA2: [0.995, 0.994, 0.99] as [number, number, number],
-      colorB1: hexToRgb(sRef.current.ink1),
-      colorB2: hexToRgb(sRef.current.ink2),
-    };
+    const gradientColors = dark
+      ? {
+          colorA1: [0.051, 0.051, 0.059] as [number, number, number],
+          colorA2: [0.068, 0.068, 0.082] as [number, number, number],
+          colorB1: [0.165, 0.168, 0.195] as [number, number, number],
+          colorB2: [0.11, 0.112, 0.135] as [number, number, number],
+        }
+      : {
+          colorA1: [1.0, 1.0, 1.0] as [number, number, number],
+          colorA2: [0.995, 0.994, 0.99] as [number, number, number],
+          colorB1: hexToRgb(sRef.current.ink1),
+          colorB2: hexToRgb(sRef.current.ink2),
+        };
 
     function createWaterTexture(w: number, h: number) {
       if (useHalfFloat) {
@@ -445,14 +458,19 @@ export default function WaterRippleBackground({ settings: s }: { settings: Rippl
         if (renderer.domElement.parentNode) renderer.domElement.parentNode.removeChild(renderer.domElement);
       }
     };
-  }, []);
+  }, [dark]);
 
   return (
     <div
       ref={containerRef}
       className="fixed inset-x-0 top-0 h-[100lvh] md:inset-0 md:h-auto overflow-hidden pointer-events-none"
       aria-hidden="true"
-      style={{ zIndex: 0, background: "linear-gradient(to bottom, #ffffff 35%, #f3f2ee 100%)" }}
+      style={{
+        zIndex: 0,
+        background: dark
+          ? "linear-gradient(to bottom, #101013 35%, #0c0c0e 100%)"
+          : "linear-gradient(to bottom, #ffffff 35%, #f3f2ee 100%)",
+      }}
     />
   );
 }

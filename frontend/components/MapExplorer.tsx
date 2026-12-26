@@ -297,7 +297,7 @@ export default function MapExplorer({
                       aria-selected={isSelected}
                       onClick={() => switchView(item.id)}
                       className={`relative inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] sm:px-3 sm:text-xs transition-colors cursor-pointer ${
-                        isSelected ? "text-white" : "text-on-surface-variant hover:text-primary"
+                        isSelected ? "text-on-primary" : "text-on-surface-variant hover:text-primary"
                       }`}
                     >
                       {isSelected && (
@@ -351,7 +351,7 @@ export default function MapExplorer({
                   onClick={() => setActiveYears(new Set(allYears))}
                   className={`relative inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-[11px] tracking-[0.06em] transition-colors duration-300 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                     !filtering
-                      ? "text-white"
+                      ? "text-on-primary"
                       : "text-on-surface-variant hover:bg-primary/[0.05] hover:text-primary"
                   }`}
                 >
