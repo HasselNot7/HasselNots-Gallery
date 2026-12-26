@@ -8,6 +8,7 @@ import { motion } from "motion/react";
 import { Button, Drawer } from "@heroui/react";
 import { useOverlayState } from "@heroui/react";
 import { ScrollProgressRail } from "@/components/MotionPrimitives";
+import { triggerCommandPalette } from "@/components/CommandPalette";
 import {
   subscribeAuth,
   getAuthSnapshot,
@@ -49,19 +50,6 @@ export default function Navbar({
     drawerState.close();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
-
-  // 全站 ⌘K / Ctrl+K 快捷进入搜索页（在 /search 页本身时由搜索页接管聚焦）
-  useEffect(() => {
-    if (pathname === "/search") return;
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        router.push("/search");
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [pathname, router]);
 
   useEffect(() => {
     if (!heroOverlay) return;
@@ -150,10 +138,15 @@ export default function Navbar({
             );
           })}
 
-          <Link
-            href="/search"
-            aria-label="搜索"
-            className={`flex items-center justify-center w-9 h-9 transition-colors ${
+          <button
+            type="button"
+            onClick={() => {
+              if (pathname === "/search") return;
+              triggerCommandPalette();
+            }}
+            title="搜索 (⌘K)"
+            aria-label="打开快捷搜索面板"
+            className={`flex items-center justify-center w-9 h-9 transition-colors cursor-pointer ${
               lightOnDark
                 ? pathname === "/search"
                   ? "text-white"
@@ -164,7 +157,7 @@ export default function Navbar({
             }`}
           >
             <span className="material-symbols-outlined text-[22px]">search</span>
-          </Link>
+          </button>
 
           {authed && (
             <Button
@@ -180,17 +173,21 @@ export default function Navbar({
         </div>
 
         <div className="md:hidden relative z-[60] flex items-center gap-1">
-          <Link
-            href="/search"
+          <button
+            type="button"
+            onClick={() => {
+              if (pathname === "/search") return;
+              triggerCommandPalette();
+            }}
             aria-label="搜索"
-            className={`flex h-10 w-10 items-center justify-center rounded-full transition-colors ${
+            className={`flex h-10 w-10 items-center justify-center rounded-full transition-colors cursor-pointer ${
               lightOnDark
                 ? "text-white/90 active:bg-white/15"
                 : "text-primary active:bg-primary/10"
             }`}
           >
             <span className="material-symbols-outlined text-[21px]">search</span>
-          </Link>
+          </button>
           <button
             onClick={drawerState.open}
             className={`w-10 h-10 flex items-center justify-center transition-colors rounded-full ${

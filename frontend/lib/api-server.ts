@@ -119,10 +119,24 @@ export interface PhotoAlbumRef {
   title: string;
 }
 
+export interface RelatedPhoto {
+  id: number;
+  title: string;
+  thumb_url: string;
+  shoot_time?: string | null;
+  camera_model?: string;
+  focal_length?: string;
+  aperture?: string;
+  location_name?: string;
+}
+
 export interface PhotoContext {
   prev: PhotoNeighbor | null;
   next: PhotoNeighbor | null;
   album: PhotoAlbumRef | null;
+  related?: RelatedPhoto[];
+  related_label?: string;
+  related_href?: string;
 }
 
 export interface SpotlightData {
@@ -231,10 +245,10 @@ export async function fetchPhotos(
 export async function fetchPhotoContext(id: number): Promise<PhotoContext> {
   try {
     const res = await fetch(`${API_BASE}/api/photos/${id}/context`, { next: { revalidate: 30 } });
-    if (!res.ok) return { prev: null, next: null, album: null };
+    if (!res.ok) return { prev: null, next: null, album: null, related: [] };
     return res.json();
   } catch {
-    return { prev: null, next: null, album: null };
+    return { prev: null, next: null, album: null, related: [] };
   }
 }
 

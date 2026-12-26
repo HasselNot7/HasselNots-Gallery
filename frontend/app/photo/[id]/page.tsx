@@ -544,6 +544,54 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
 
         <PhotoDetailNav prev={context.prev} next={context.next} />
 
+        {context.related && context.related.length > 0 && (
+          <section className="mt-10 border-t border-border-subtle pt-6">
+            <div className="mb-4 flex items-baseline justify-between gap-3">
+              <h2
+                className="truncate text-base text-primary md:text-lg"
+                style={{ fontFamily: "var(--font-display)", fontWeight: 600 }}
+              >
+                {context.related_label || "相关作品"}
+              </h2>
+              {context.related_href && (
+                <Link
+                  href={context.related_href}
+                  className="shrink-0 font-mono text-[11px] tracking-[0.1em] text-outline transition-colors hover:text-primary"
+                >
+                  全部 ↗
+                </Link>
+              )}
+            </div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+              {context.related.map((item) => (
+                <Link key={item.id} href={`/photo/${item.id}`} className="group block">
+                  <div className="overflow-hidden rounded-xl border border-border-subtle/85 bg-[#f8f7f3] shadow-[0_4px_14px_rgba(20,20,20,0.08)] transition-all duration-400 ease-out group-hover:-translate-y-1 group-hover:border-primary/30 group-hover:shadow-[0_10px_24px_rgba(20,20,20,0.14)]">
+                    <img
+                      src={item.thumb_url}
+                      alt={item.title}
+                      loading="lazy"
+                      className="aspect-[4/3] w-full object-cover text-transparent transition-transform duration-600 ease-out group-hover:scale-[1.04]"
+                    />
+                  </div>
+                  <div className="mt-2 min-w-0">
+                    <div
+                      className="truncate text-[13px] text-primary transition-colors group-hover:text-tertiary"
+                      style={{ fontFamily: "var(--font-display)", fontWeight: 500 }}
+                    >
+                      {item.title}
+                    </div>
+                    {(item.focal_length || item.aperture) && (
+                      <div className="truncate font-mono text-[10px] text-outline tabular-nums">
+                        {[item.focal_length, item.aperture].filter(Boolean).join(" · ")}
+                      </div>
+                    )}
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
         <PhotoLocationPanel
           photoId={photo.id}
           latitude={displayLat}

@@ -5,6 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Button, Modal, useOverlayState } from "@heroui/react";
 import { resolvePhotoUrl } from "@/lib/api-server";
 import PhotoFrameModal from "@/components/PhotoFrameModal";
+import SlideshowModal from "@/components/SlideshowModal";
 import ProgressivePhoto from "@/components/ProgressivePhoto";
 import { OPTICAL_EASE } from "@/components/MotionPrimitives";
 import { useSiteConfig } from "@/lib/site-config";
@@ -49,6 +50,7 @@ export default function Lightbox({
   const { show_frame_button } = useSiteConfig();
   const allowFrame = show_frame_button !== "false";
   const [frameOpen, setFrameOpen] = useState(false);
+  const [slideshowOpen, setSlideshowOpen] = useState(false);
   const [direction, setDirection] = useState<1 | -1>(1);
   const [zoom, setZoom] = useState<{ photoId: number; scale: number; x: number; y: number }>({
     photoId: photo?.id ?? -1,
@@ -95,7 +97,7 @@ export default function Lightbox({
   const state = useOverlayState({
     isOpen: !!photo,
     onOpenChange: (open) => {
-      if (!open && !frameOpen) onClose();
+      if (!open && !frameOpen && !slideshowOpen) onClose();
     },
   });
 
@@ -270,7 +272,7 @@ export default function Lightbox({
   };
 
   useEffect(() => {
-    if (frameOpen) return;
+    if (frameOpen || slideshowOpen) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "ArrowLeft") prev();
       else if (e.key === "ArrowRight") next();
@@ -280,7 +282,7 @@ export default function Lightbox({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [prev, next, frameOpen, scale, offsetX, offsetY, setZoomForCurrent, resetZoom]);
+  }, [prev, next, frameOpen, slideshowOpen, scale, offsetX, offsetY, setZoomForCurrent, resetZoom]);
 
   if (!photo) return null;
 
@@ -528,6 +530,16 @@ export default function Lightbox({
               })()}
 
               <div className="flex items-center gap-2">
+                {photos.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => setSlideshowOpen(true)}
+                    className="inline-flex items-center gap-1.5 text-[11px] px-3.5 py-1.5 bg-white/88 text-primary border border-primary/20 rounded-full hover:bg-white transition-colors cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[15px]">slideshow</span>
+                    放映
+                  </button>
+                )}
                 {allowFrame && (
                   <button
                     type="button"
@@ -551,6 +563,14 @@ export default function Lightbox({
         </Modal.Dialog>
       </Modal.Container>
       <PhotoFrameModal key={photo.id} photo={photo} isOpen={frameOpen} onClose={() => setFrameOpen(false)} />
+      {slideshowOpen && (
+        <SlideshowModal
+          isOpen={slideshowOpen}
+          photos={photos}
+          startIndex={index}
+          onClose={() => setSlideshowOpen(false)}
+        />
+      )}
     </Modal.Backdrop>
   );
 }

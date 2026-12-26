@@ -5,6 +5,7 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import AlbumGrid from "@/components/AlbumGrid";
 import ContactSheetButton from "@/components/ContactSheetModal";
+import { AlbumSlideshowButton } from "@/components/SlideshowModal";
 import { StageFade } from "@/components/MotionPrimitives";
 
 function formatShortMonth(iso: string) {
@@ -80,7 +81,8 @@ export default async function AlbumPage({ params }: { params: Promise<{ slug: st
                   </p>
                 )}
               </div>
-              <div className="flex shrink-0 items-center gap-3">
+              <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
+                <AlbumSlideshowButton albumTitle={album.title} photos={photos} />
                 <ContactSheetButton albumTitle={album.title} photos={photos} />
                 <span
                   className="text-xs uppercase tracking-[0.18em] text-outline tabular-nums"

@@ -708,10 +708,62 @@ def get_photo_context(
         if album and (album.is_published or is_admin):
             album_out = {"id": album.id, "slug": album.slug, "title": album.title}
 
+    # 相关作品推荐：优先同相册，否则同拍摄城市（最多 4 张，排除当前照片）
+    def _related_item(row: Photo) -> dict:
+        _, thumb_url = photo_media_urls(row)
+        return {
+            "id": row.id,
+            "title": row.title or "Untitled",
+            "thumb_url": thumb_url,
+            "shoot_time": row.shoot_time.isoformat() if row.shoot_time else None,
+            "camera_model": bn.clean(row.camera_model),
+            "focal_length": row.focal_length or "",
+            "aperture": row.aperture or "",
+            "location_name": (row.location_name or "").strip(),
+        }
+
+    related_rows: list[Photo] = []
+    related_label = ""
+    related_href = ""
+    if album_out is not None:
+        candidates = (
+            db.query(Photo)
+            .filter(Photo.is_published == True, Photo.album_id == album_out["id"], Photo.id != photo.id)
+            .order_by(Photo.shoot_time.desc().nullslast(), Photo.id.desc())
+            .all()
+        )
+        if candidates:
+            # 优先挑非紧邻 prev/next 的同辑作品以丰富浏览，不足 4 张再用紧邻补足
+            neighbor_ids = {i for i in (prev_id, next_id) if i is not None}
+            non_neighbors = [r for r in candidates if r.id not in neighbor_ids]
+            neighbors_fallback = [r for r in candidates if r.id in neighbor_ids]
+            related_rows = (non_neighbors + neighbors_fallback)[:4]
+            related_label = f"同辑 · {album_out['title']}"
+            related_href = f"/album/{album_out['slug']}"
+
+    loc_name = (photo.location_name or "").strip()
+    if not related_rows and loc_name:
+        candidates = (
+            db.query(Photo)
+            .filter(Photo.is_published == True, Photo.location_name == loc_name, Photo.id != photo.id)
+            .order_by(Photo.shoot_time.desc().nullslast(), Photo.id.desc())
+            .all()
+        )
+        if candidates:
+            neighbor_ids = {i for i in (prev_id, next_id) if i is not None}
+            non_neighbors = [r for r in candidates if r.id not in neighbor_ids]
+            neighbors_fallback = [r for r in candidates if r.id in neighbor_ids]
+            related_rows = (non_neighbors + neighbors_fallback)[:4]
+            related_label = f"同地 · {loc_name}"
+            related_href = f"/gallery?location={urllib.parse.quote(loc_name)}"
+
     return {
         "prev": _neighbor_summary(prev_id),
         "next": _neighbor_summary(next_id),
         "album": album_out,
+        "related": [_related_item(r) for r in related_rows],
+        "related_label": related_label,
+        "related_href": related_href,
     }
 
 
