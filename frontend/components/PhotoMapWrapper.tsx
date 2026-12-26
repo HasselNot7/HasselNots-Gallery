@@ -12,7 +12,17 @@ const MapClient = dynamic(() => import("@/components/MapClient"), {
 });
 
 export default function PhotoMapWrapper({
-  latitude, longitude, title, thumbnail, camera, photoId,
+  latitude,
+  longitude,
+  title,
+  thumbnail,
+  camera,
+  photoId,
+  location,
+  shootTime,
+  focalLength,
+  aperture,
+  lensModel,
 }: {
   latitude: number;
   longitude: number;
@@ -20,10 +30,29 @@ export default function PhotoMapWrapper({
   thumbnail: string;
   camera: string;
   photoId: number;
+  location?: string;
+  shootTime?: string;
+  focalLength?: string;
+  aperture?: string;
+  lensModel?: string;
 }) {
   return (
     <MapClient
-      markers={[{ id: photoId, latitude, longitude, title, thumbnail, camera }]}
+      markers={[
+        {
+          id: photoId,
+          latitude,
+          longitude,
+          title,
+          thumbnail,
+          camera,
+          location,
+          shoot_time: shootTime,
+          focal_length: focalLength,
+          aperture,
+          lens_model: lensModel,
+        },
+      ]}
       center={[latitude, longitude]}
     />
   );

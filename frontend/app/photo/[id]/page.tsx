@@ -237,12 +237,13 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
   /** 独立无遮挡的实拍镜头 CAD 工程蓝图展示栏（横置排布，收紧卡片高度同时放大蓝图细节） */
   const renderGearPlate = (variant: "compact" | "wide") => {
     if (!hasDedicatedLens) return null;
-    const cellHeight = variant === "wide" ? "h-[76px] lg:h-full lg:min-h-[82px]" : "h-[62px]";
+    const cellHeight = variant === "wide" ? "h-[79px]" : "h-[62px]";
+    const svgSize = variant === "wide" ? "h-[66px] w-auto max-w-[196px]" : "h-full w-auto max-w-[200px]";
     return (
       <Link
         href={`/gallery?lens=${encodeURIComponent(photo.lens_model)}`}
         title={`查看 ${photo.lens_model} 拍摄的作品`}
-        className={`group flex items-center justify-center rounded-xl border border-border-subtle/80 bg-surface/85 px-4 py-1 text-primary/68 transition-all duration-300 hover:border-primary/40 hover:text-primary ${cellHeight}`}
+        className={`group flex items-center justify-center overflow-hidden rounded-xl border border-border-subtle/80 bg-surface/85 px-4 py-1 text-primary/68 transition-all duration-300 hover:border-primary/40 hover:text-primary ${cellHeight}`}
       >
         <LensBlueprint
           brand={photo.lens_make || ""}
@@ -250,7 +251,7 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
           focal={photo.focal_length || ""}
           aperture={photo.aperture || ""}
           orientation="horizontal"
-          className="h-full w-full max-w-[220px] transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+          className={`${svgSize} transition-transform duration-500 ease-out group-hover:scale-[1.03]`}
         />
       </Link>
     );
@@ -452,7 +453,7 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
           </div>
         </header>
 
-        <div className={hasGearPlate ? "grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_220px] lg:items-stretch" : "flex flex-col gap-3"}>
+        <div className={hasGearPlate ? "grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_220px] lg:items-center" : "flex flex-col gap-3"}>
           <div className="flex flex-col gap-2">
             {deviceFields.length > 0 && (
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -536,6 +537,10 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
           title={photo.title}
           thumbnail={resolvePhotoUrl(photo, true)}
           camera={photo.camera_model}
+          shootTime={photo.shoot_time || undefined}
+          focalLength={photo.focal_length || undefined}
+          aperture={photo.aperture || undefined}
+          lensModel={photo.lens_model || undefined}
         />
 
         <CommentSection photoId={photo.id} title="评论" />

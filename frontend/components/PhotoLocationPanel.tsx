@@ -39,6 +39,10 @@ export default function PhotoLocationPanel({
   title,
   thumbnail,
   camera,
+  shootTime,
+  focalLength,
+  aperture,
+  lensModel,
 }: {
   photoId: number;
   latitude: number | null;
@@ -49,6 +53,10 @@ export default function PhotoLocationPanel({
   title: string;
   thumbnail: string;
   camera: string;
+  shootTime?: string;
+  focalLength?: string;
+  aperture?: string;
+  lensModel?: string;
 }) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
@@ -224,6 +232,11 @@ export default function PhotoLocationPanel({
                   thumbnail={thumbnail}
                   camera={camera}
                   photoId={photoId}
+                  location={name}
+                  shootTime={shootTime}
+                  focalLength={focalLength}
+                  aperture={aperture}
+                  lensModel={lensModel}
                 />
               </div>
             </div>
