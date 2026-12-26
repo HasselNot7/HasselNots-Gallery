@@ -15,6 +15,10 @@ export interface MapConfig {
   gps_privacy_mode: "exact" | "fuzzy" | "hide_coords" | string;
   /** 逆地理编码源："global" = 国际英文（默认），"amap" = 高德中文（海外自动回退英文） */
   reverse_geocode_provider: "global" | "amap" | string;
+  /** 地图标记点缩放倍率（0.7 ~ 1.5，默认 1.0） */
+  map_marker_scale: string;
+  /** 地图邻近聚合网格边长像素（0 ~ 120，0 = 不聚合，默认 60） */
+  map_cluster_radius: string;
 }
 
 /**
@@ -33,6 +37,8 @@ export const DEFAULT_MAP_CONFIG: MapConfig = {
   visitor_map_default_theme: "light",
   gps_privacy_mode: "exact",
   reverse_geocode_provider: "global",
+  map_marker_scale: "1.0",
+  map_cluster_radius: "60",
 };
 
 let cached: MapConfig | null = null;

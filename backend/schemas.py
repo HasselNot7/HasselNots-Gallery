@@ -361,3 +361,5 @@ class SettingsUpdate(BaseModel):
     visitor_map_default_theme: Optional[str] = None
     gps_privacy_mode: Optional[str] = None
     reverse_geocode_provider: Optional[str] = None
+    map_marker_scale: Optional[str] = None
+    map_cluster_radius: Optional[str] = None

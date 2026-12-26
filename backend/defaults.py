@@ -84,4 +84,7 @@ DEFAULTS = {
     "gps_privacy_mode": "exact",
     # 逆地理编码源："global" = 国际英文（默认 BigDataCloud -> Nominatim），"amap" = 高德中文（海外自动回退）
     "reverse_geocode_provider": "global",
+    # 足迹地图标记点外观与聚合密度：scale 0.7~1.5，radius 0~120px（0 = 关闭像素聚合）
+    "map_marker_scale": "1.0",
+    "map_cluster_radius": "60",
 }

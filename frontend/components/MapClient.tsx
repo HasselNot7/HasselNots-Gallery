@@ -138,11 +138,13 @@ export default function MapClient({
   const [showResults, setShowResults] = useState(false);
   // 缩放按钮的可用区间随底图变（高德 18、OSM 19），所以 zoom 变化时一并重取上下限
   const [zoomInfo, setZoomInfo] = useState({ z: 0, min: 0, max: 0 });
+  const markerScaleRef = useRef(1.0);
+  const clusterRadiusRef = useRef(60);
 
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   /**
-   * 标记外观。emphasis 为 "none" 时逐字保持重写前的样式（详情页单点地图只用这一档），
+   * 标记外观。尺寸跟随站点配置的 map_marker_scale（默认 1.0）按比例缩放，
    * 选中/悬停只是把圆点放大、描边加粗并叠一圈光晕。
    */
   const iconSpec = (
@@ -150,15 +152,19 @@ export default function MapClient({
     count: number,
     emphasis: Emphasis
   ): { className: string; html: string; iconSize: [number, number]; iconAnchor: [number, number] } => {
+    const scale = markerScaleRef.current;
     const grown = emphasis !== "none";
-    const size = (count > 1 ? 22 : 12) + (emphasis === "active" ? 8 : emphasis === "hover" ? 4 : 0);
+    const base = count >= 100 ? 26 : count > 1 ? 22 : 12;
+    const extra = emphasis === "active" ? 8 : emphasis === "hover" ? 4 : 0;
+    const size = Math.max(8, Math.round((base + extra) * scale));
+    const fontSize = Math.max(9, Math.round((grown ? 13 : count >= 100 ? 10 : 11) * scale));
     const ring = "#f8faf8";
     const border = grown ? 3 : 2;
     const halo =
       emphasis === "active" ? ",0 0 0 4px rgba(20,20,20,0.22)" : emphasis === "hover" ? ",0 0 0 3px rgba(20,20,20,0.12)" : "";
     const html =
       count > 1
-        ? `<div style="width:${size}px;height:${size}px;background:${color};color:#fff;border-radius:50%;border:${border}px solid ${ring};box-shadow:0 2px 4px rgba(0,0,0,0.25)${halo};cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:${grown ? 13 : 11}px;font-weight:700;">${count}</div>`
+        ? `<div style="width:${size}px;height:${size}px;background:${color};color:#fff;border-radius:50%;border:${border}px solid ${ring};box-shadow:0 2px 4px rgba(0,0,0,0.25)${halo};cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:${fontSize}px;font-weight:700;">${count}</div>`
         : `<div style="width:${size}px;height:${size}px;background:${color};border-radius:50%;border:${border}px solid ${ring};box-shadow:0 2px 4px rgba(0,0,0,0.2)${halo};cursor:pointer;"></div>`;
     return { className: "custom-marker", html, iconSize: [size, size], iconAnchor: [size / 2, size / 2] };
   };
@@ -280,6 +286,15 @@ export default function MapClient({
       // 拿不到配置就按默认建图：底图照样出图，不该因此整张地图打不开
       const mapConfig = await fetchMapConfig().catch(() => DEFAULT_MAP_CONFIG);
       if (disposed) return;
+
+      const rawScale = Number.parseFloat(mapConfig.map_marker_scale);
+      markerScaleRef.current = Number.isFinite(rawScale)
+        ? Math.min(1.6, Math.max(0.6, rawScale))
+        : 1.0;
+      const rawRadius = Number.parseInt(mapConfig.map_cluster_radius, 10);
+      clusterRadiusRef.current = Number.isFinite(rawRadius)
+        ? Math.min(140, Math.max(0, rawRadius))
+        : 60;
 
       map = L.map("leaflet-map", { zoomControl: false }).setView(
         center,
@@ -477,7 +492,12 @@ export default function MapClient({
           const [la, ln] = fromWgs(p.lat, p.lng, datumRef.current);
           return { ...p, lat: la, lng: ln };
         });
-        clusterBasePoints((la, ln, z) => map.project([la, ln], z), plotted, zoom).forEach((c) => {
+        clusterBasePoints(
+          (la, ln, z) => map.project([la, ln], z),
+          plotted,
+          zoom,
+          clusterRadiusRef.current
+        ).forEach((c) => {
           const marker = L.marker([c.lat, c.lng], { icon: L.divIcon(iconSpec(c.color, c.count, "none")) }).addTo(map);
           // 点开弹窗后再点一次关，浏览器算 dblclick，地图于是缩放一级。Leaflet 在
           // _fireDOMEvent 里见到 originalEvent._stopped 就不再往地图冒，doubleClickZoom

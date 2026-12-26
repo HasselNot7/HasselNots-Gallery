@@ -29,16 +29,28 @@ export const CLUSTER_CELL_PX = 60;
 /**
  * 每个基础点只会被投进唯一一个桶（key 由 floor 决定，投影坐标即使为负也只算一次），
  * 因此任意缩放级别下所有徽标数字之和恒等于照片总数 —— 聚合只是视觉合并，不改变数据。
+ * cellPx <= 0 时跳过像素聚合，每个基础坐标组独立渲染。
  */
 export function clusterBasePoints<P>(
   project: (lat: number, lng: number, zoom: number) => { x: number; y: number },
   points: BasePoint<P>[],
-  zoom: number
+  zoom: number,
+  cellPx: number = CLUSTER_CELL_PX
 ): Cluster<P>[] {
+  if (!Number.isFinite(cellPx) || cellPx <= 0) {
+    return points.map((p) => ({
+      lat: p.lat,
+      lng: p.lng,
+      count: p.count,
+      color: p.color,
+      names: p.name ? [p.name] : [],
+      photos: p.photos,
+    }));
+  }
   const buckets = new Map<string, BasePoint<P>[]>();
   for (const p of points) {
     const pt = project(p.lat, p.lng, zoom);
-    const key = `${Math.floor(pt.x / CLUSTER_CELL_PX)},${Math.floor(pt.y / CLUSTER_CELL_PX)}`;
+    const key = `${Math.floor(pt.x / cellPx)},${Math.floor(pt.y / cellPx)}`;
     const list = buckets.get(key);
     if (list) list.push(p);
     else buckets.set(key, [p]);

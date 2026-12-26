@@ -1,5 +1,6 @@
 import { DEFAULT_MAP_CONFIG, type MapConfig } from "./map-config";
 import type { Datum } from "./coords";
+import { createOsmHybridOverlayLayer } from "./osmVectorOverlay";
 
 export interface TileLayerDef {
   name: string;
@@ -11,6 +12,8 @@ export interface TileLayerDef {
   url: string;
   options: Record<string, unknown>;
   overlayUrls?: string[];
+  /** 可选矢量透明叠加层（如 OpenFreeMap OSM 路网标注） */
+  vectorOverlay?: "osm-hybrid";
   /** 该图层需要 provider 的 API Key 才没有水印；key 由 attachLayerSwitcher 在运行期拼上 */
   needsKey?: boolean;
   /** 该图层的瓦片主机由站点配置决定，url/options 里的值只是默认那一档 */
@@ -196,6 +199,20 @@ export const TILE_LAYERS: TileLayerDef[] = [
       maxZoom: 19,
     },
     thumb: { kind: "hybrid", bg: "#24352B", road: "#E7ECE8", park: "#39523F", water: "#183040", accent: "#5CB890" },
+  },
+  {
+    // 全球 WGS-84 零偏移：Esri 高清卫星底图 + OpenFreeMap（OSM 数据）透明矢量路网与中文标注
+    name: "OSM Hybrid",
+    label: "OSM 混合",
+    category: "satellite",
+    url: esriSat,
+    vectorOverlay: "osm-hybrid",
+    options: {
+      attribution:
+        'Tiles &copy; Esri &mdash; Roads &amp; Labels &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> / <a href="https://openfreemap.org">OpenFreeMap</a>',
+      maxZoom: 19,
+    },
+    thumb: { kind: "hybrid", bg: "#22342C", road: "#F8DF8C", park: "#35503A", water: "#162C3C", accent: "#E07A48" },
   },
 ];
 
@@ -668,6 +685,9 @@ export function attachLayerSwitcher(
         })
       );
     });
+    if (def.vectorOverlay === "osm-hybrid") {
+      layers.push(createOsmHybridOverlayLayer(L));
+    }
     return layers;
   });
 
@@ -740,7 +760,7 @@ export function attachLayerSwitcher(
     .map((d, idx) => ({ d, idx }))
     .filter(({ d }) => d.category === "satellite")
     .sort((a, b) => {
-      const order = ["Hybrid", "Bing Hybrid", "Bing Satellite", "Satellite"];
+      const order = ["Hybrid", "OSM Hybrid", "Bing Hybrid", "Bing Satellite", "Satellite"];
       const ia = order.indexOf(a.d.name);
       const ib = order.indexOf(b.d.name);
       return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);

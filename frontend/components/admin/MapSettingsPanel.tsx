@@ -313,6 +313,35 @@ export default function MapSettingsPanel({
   const cfg = mapCfg ?? DEFAULT_MAP_CONFIG;
   const reverseProvider: "global" | "amap" =
     cfg.reverse_geocode_provider === "amap" ? "amap" : "global";
+
+  const savedMarkerScale = (() => {
+    const n = Number.parseFloat(cfg.map_marker_scale);
+    return Number.isFinite(n) ? Math.min(1.5, Math.max(0.7, Math.round(n * 20) / 20)) : 1.0;
+  })();
+  const savedClusterRadius = (() => {
+    const n = Number.parseInt(cfg.map_cluster_radius, 10);
+    return Number.isFinite(n) ? Math.min(120, Math.max(0, n)) : 60;
+  })();
+  const [markerDraft, setMarkerDraft] = useState<{
+    dirty: boolean;
+    scale: number;
+    radius: number;
+  }>({ dirty: false, scale: 1.0, radius: 60 });
+
+  const markerScale = markerDraft.dirty ? markerDraft.scale : savedMarkerScale;
+  const clusterRadius = markerDraft.dirty ? markerDraft.radius : savedClusterRadius;
+
+  const applyMarkerPreset = async (scale: number, radius: number) => {
+    setMarkerDraft({ dirty: false, scale, radius });
+    await saveMapSetting({
+      map_marker_scale: scale.toFixed(2).replace(/\.?0+$/, (m) => (m.startsWith(".") ? ".0" : "")),
+      map_cluster_radius: String(radius),
+    });
+  };
+
+  const saveMarkerDraft = async () => {
+    await applyMarkerPreset(markerScale, clusterRadius);
+  };
   const effectiveLayers = useMemo(() => getEffectiveTileLayers(cfg), [cfg]);
   const savedLayer = cfg.default_map_layer;
   const layerKnown = effectiveLayers.some((l) => l.name === savedLayer);
@@ -686,6 +715,154 @@ export default function MapSettingsPanel({
                   </button>
                 );
               })}
+            </div>
+          </Card>
+
+          {/* 标记点大小与聚合密度 */}
+          <Card className="gap-4 rounded-2xl border border-border-subtle bg-surface p-5 shadow-none lg:col-span-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-[#f8f7f3] text-primary">
+                  <span className="material-symbols-outlined text-[17px]">bubble_chart</span>
+                </span>
+                <span className="text-sm font-medium text-primary">标记点大小与聚合密度</span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(
+                  [
+                    { label: "不聚合", scale: 0.85, radius: 0 },
+                    { label: "细腻", scale: 0.85, radius: 35 },
+                    { label: "默认", scale: 1.0, radius: 60 },
+                    { label: "紧凑", scale: 1.15, radius: 95 },
+                  ] as const
+                ).map((preset) => {
+                  const active =
+                    Math.abs(markerScale - preset.scale) < 0.01 &&
+                    clusterRadius === preset.radius;
+                  return (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      disabled={mapCfgSaving}
+                      onClick={() => void applyMarkerPreset(preset.scale, preset.radius)}
+                      className={`rounded-full border px-2.5 py-1 text-[11px] transition-colors cursor-pointer ${
+                        active
+                          ? "border-primary bg-primary text-white"
+                          : "border-border-subtle bg-surface text-on-surface-variant hover:border-primary/40 hover:text-primary"
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-12 md:items-center">
+              <div className="space-y-3.5 md:col-span-7">
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-on-surface-variant">标记点大小</span>
+                    <span className="font-mono tabular-nums text-primary">{markerScale.toFixed(2)}×</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0.7}
+                    max={1.5}
+                    step={0.05}
+                    value={markerScale}
+                    onChange={(e) =>
+                      setMarkerDraft({
+                        dirty: true,
+                        scale: Number.parseFloat(e.target.value),
+                        radius: clusterRadius,
+                      })
+                    }
+                    className="h-1.5 w-full cursor-pointer accent-primary"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-on-surface-variant">聚合半径</span>
+                    <span className="font-mono tabular-nums text-primary">
+                      {clusterRadius === 0 ? "不聚合" : `${clusterRadius}px`}
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={120}
+                    step={5}
+                    value={clusterRadius}
+                    onChange={(e) =>
+                      setMarkerDraft({
+                        dirty: true,
+                        scale: markerScale,
+                        radius: Number.parseInt(e.target.value, 10),
+                      })
+                    }
+                    className="h-1.5 w-full cursor-pointer accent-primary"
+                  />
+                </div>
+
+                {markerDraft.dirty && (
+                  <div className="flex items-center gap-2 pt-0.5">
+                    <Button size="sm" isPending={mapCfgSaving} onPress={() => void saveMarkerDraft()}>
+                      保存
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="tertiary"
+                      onPress={() => setMarkerDraft({ dirty: false, scale: savedMarkerScale, radius: savedClusterRadius })}
+                    >
+                      取消
+                    </Button>
+                  </div>
+                )}
+              </div>
+
+              {/* 实时比例预览 */}
+              <div className="flex h-[108px] items-center justify-center gap-6 rounded-xl border border-border-subtle bg-[#f8f7f3] px-4 md:col-span-5">
+                <div className="flex flex-col items-center gap-2">
+                  <span
+                    className="rounded-full border-2 border-[#f8faf8] bg-[#9c4c6e] shadow-sm transition-all"
+                    style={{
+                      width: Math.max(8, Math.round(12 * markerScale)),
+                      height: Math.max(8, Math.round(12 * markerScale)),
+                    }}
+                  />
+                  <span className="font-mono text-[10px] text-outline">单点</span>
+                </div>
+
+                <div className="flex flex-col items-center gap-2">
+                  <div className="relative flex items-center justify-center">
+                    {clusterRadius > 0 && (
+                      <span
+                        className="pointer-events-none absolute rounded-full border border-dashed border-primary/25 transition-all"
+                        style={{
+                          width: Math.min(82, Math.max(28, Math.round(clusterRadius * 0.68))),
+                          height: Math.min(82, Math.max(28, Math.round(clusterRadius * 0.68))),
+                        }}
+                      />
+                    )}
+                    <span
+                      className="relative flex items-center justify-center rounded-full border-2 border-[#f8faf8] bg-[#9c4c6e] font-mono font-bold text-white shadow-sm transition-all"
+                      style={{
+                        width: Math.max(14, Math.round(22 * markerScale)),
+                        height: Math.max(14, Math.round(22 * markerScale)),
+                        fontSize: Math.max(9, Math.round(11 * markerScale)),
+                      }}
+                    >
+                      22
+                    </span>
+                  </div>
+                  <span className="font-mono text-[10px] text-outline">
+                    {clusterRadius === 0 ? "独立点" : `簇 · ${clusterRadius}px`}
+                  </span>
+                </div>
+              </div>
             </div>
           </Card>
         </div>

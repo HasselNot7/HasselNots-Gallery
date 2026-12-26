@@ -35,6 +35,8 @@ def get_map_config(db: Session = Depends(get_db)):
             "visitor_map_default_theme": get_setting(db, "visitor_map_default_theme") or DEFAULTS["visitor_map_default_theme"],
             "gps_privacy_mode": get_setting(db, "gps_privacy_mode") or DEFAULTS["gps_privacy_mode"],
             "reverse_geocode_provider": get_setting(db, "reverse_geocode_provider") or DEFAULTS["reverse_geocode_provider"],
+            "map_marker_scale": get_setting(db, "map_marker_scale") or DEFAULTS["map_marker_scale"],
+            "map_cluster_radius": get_setting(db, "map_cluster_radius") or DEFAULTS["map_cluster_radius"],
         },
         headers={"Cache-Control": "public, max-age=60"},
     )
