@@ -314,17 +314,18 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
 
   const sideInfoCard = (
     <Card className="gap-5 rounded-2xl border border-border-subtle bg-surface p-5 shadow-none md:p-6">
-      {/* 标题占满整行宽度，避免长文件名被右侧按钮挤成单字折行；操作钮落于元信息行右侧 */}
-      <div className="flex flex-col gap-3">
-        <PhotoTitleEditable
-          photoId={photo.id}
-          initialTitle={photo.title || ""}
-          className="text-[22px] leading-[1.24] tracking-[-0.01em] text-primary md:text-[26px]"
-        />
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          {metaBadges}
+      <div className="flex flex-col gap-2.5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <PhotoTitleEditable
+              photoId={photo.id}
+              initialTitle={photo.title || ""}
+              className="text-[22px] leading-[1.24] tracking-[-0.01em] text-primary md:text-[26px]"
+            />
+          </div>
           <PhotoActions exifText={exifText} href={photoUrl} photo={photo} />
         </div>
+        {metaBadges}
       </div>
 
       {photo.description && (
@@ -389,16 +390,18 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
 
   const wideInfoBand = (
     <Card className="mt-6 gap-5 rounded-2xl border border-border-subtle bg-surface p-5 shadow-none md:p-7">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0 flex-1 space-y-2">
-          <PhotoTitleEditable
-            photoId={photo.id}
-            initialTitle={photo.title || ""}
-            className="text-2xl leading-[1.2] tracking-[-0.01em] text-primary md:text-[30px]"
-          />
-          {metaBadges}
+      <div className="flex flex-col gap-2.5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <PhotoTitleEditable
+              photoId={photo.id}
+              initialTitle={photo.title || ""}
+              className="text-2xl leading-[1.2] tracking-[-0.01em] text-primary md:text-[30px]"
+            />
+          </div>
+          <PhotoActions exifText={exifText} href={photoUrl} photo={photo} />
         </div>
-        <PhotoActions exifText={exifText} href={photoUrl} photo={photo} />
+        {metaBadges}
       </div>
 
       {photo.description && (
