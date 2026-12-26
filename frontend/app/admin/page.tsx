@@ -698,6 +698,7 @@ export default function AdminPage() {
   const [amapSaving, setAmapSaving] = useState(false);
   const [amapVerifying, setAmapVerifying] = useState(false);
   const [amapVerify, setAmapVerify] = useState<VerifyResult | null>(null);
+  const [regeocoding, setRegeocoding] = useState(false);
 
   /* 「地图」面板：站点默认底图 + OSM 瓦片源 */
   const [mapCfg, setMapCfg] = useState<MapConfig | null>(null);
@@ -1019,6 +1020,33 @@ export default function AdminPage() {
     setAmapVerifying(true);
     setAmapVerify(await runVerify("amap_api_key", amapKey.trim()));
     setAmapVerifying(false);
+  };
+
+  const handleRegeocodeAll = async (provider: "global" | "amap") => {
+    setRegeocoding(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/photos/regeocode-all`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${getToken()}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ provider }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.danger(data?.detail || `对齐失败 (${res.status})`);
+        return;
+      }
+      await loadPhotos();
+      toast.success(
+        `已对齐 ${data.updated ?? 0} 张照片（共 ${data.locations ?? 0} 处地点）`,
+      );
+    } catch {
+      toast.danger("网络错误，对齐失败");
+    } finally {
+      setRegeocoding(false);
+    }
   };
 
   const saveAmapKey = async () => {
@@ -3163,6 +3191,8 @@ export default function AdminPage() {
                   setGpsFilter("without");
                   setActiveTab("photos");
                 }}
+                regeocoding={regeocoding}
+                onRegeocodeAll={handleRegeocodeAll}
               />
             );
           })()}

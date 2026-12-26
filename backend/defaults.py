@@ -82,4 +82,6 @@ DEFAULTS = {
     "show_visitor_map": "true",
     "visitor_map_default_theme": "light",
     "gps_privacy_mode": "exact",
+    # 逆地理编码源："global" = 国际英文（默认 BigDataCloud -> Nominatim），"amap" = 高德中文（海外自动回退）
+    "reverse_geocode_provider": "global",
 }

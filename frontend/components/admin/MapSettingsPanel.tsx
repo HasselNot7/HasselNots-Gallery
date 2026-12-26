@@ -16,6 +16,7 @@ import {
 } from "@heroui/react";
 import { DEFAULT_MAP_CONFIG, type MapConfig } from "@/lib/map-config";
 import {
+  buildPreviewOverlayUrls,
   buildPreviewTileUrls,
   FALLBACK_LAYER_NAME,
   getEffectiveTileLayers,
@@ -108,6 +109,10 @@ function LiveTilePreview({
     () => (layer ? buildPreviewTileUrls(layer, config) : []),
     [layer, config],
   );
+  const overlayLayers = useMemo(
+    () => (layer ? buildPreviewOverlayUrls(layer) : []),
+    [layer],
+  );
   const urlKey = `${urls.join("|")}#${probeSeed}`;
   const [probe, setProbe] = useState<{
     key: string;
@@ -185,6 +190,22 @@ function LiveTilePreview({
             />
           ))}
         </div>
+        {overlayLayers.map((ovUrls, layerIdx) => (
+          <div
+            key={`ov-${layerIdx}`}
+            className="pointer-events-none absolute inset-0 grid h-full w-full grid-cols-2 grid-rows-2"
+          >
+            {ovUrls.map((src, idx) => (
+              <img
+                key={`${src}-${probeSeed}-${idx}`}
+                src={src}
+                alt=""
+                className="h-full w-full object-cover"
+                loading="eager"
+              />
+            ))}
+          </div>
+        ))}
         {/* 中心坐标准星 */}
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
           <span className="h-3.5 w-3.5 rounded-full border-2 border-white bg-tertiary shadow-md" />
@@ -256,6 +277,8 @@ export default function MapSettingsPanel({
   verifyAmapKey,
   geoSummary,
   onJumpUnlocated,
+  regeocoding,
+  onRegeocodeAll,
 }: {
   mapCfg: MapConfig | null;
   mapCfgSaving: boolean;
@@ -284,8 +307,12 @@ export default function MapSettingsPanel({
   verifyAmapKey: () => void;
   geoSummary: MapGeoSummary;
   onJumpUnlocated: () => void;
+  regeocoding: boolean;
+  onRegeocodeAll: (provider: "global" | "amap") => void;
 }) {
   const cfg = mapCfg ?? DEFAULT_MAP_CONFIG;
+  const reverseProvider: "global" | "amap" =
+    cfg.reverse_geocode_provider === "amap" ? "amap" : "global";
   const effectiveLayers = useMemo(() => getEffectiveTileLayers(cfg), [cfg]);
   const savedLayer = cfg.default_map_layer;
   const layerKnown = effectiveLayers.some((l) => l.name === savedLayer);
@@ -735,6 +762,54 @@ export default function MapSettingsPanel({
                 </span>
               </div>
             )}
+
+            {/* 逆地理编码源切换 + 一键全库对齐 */}
+            <div className="flex flex-col gap-3 border-t border-border-subtle/70 pt-3.5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-medium text-primary">逆地理编码地名</span>
+                <div className="inline-flex rounded-xl border border-border-subtle bg-[#f8f7f3] p-0.5">
+                  {(
+                    [
+                      { id: "global", label: "国际英文（默认）" },
+                      { id: "amap", label: "高德中文" },
+                    ] as const
+                  ).map((opt) => {
+                    const active = reverseProvider === opt.id;
+                    const disabled = mapCfgSaving || (opt.id === "amap" && !amapConfigured);
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        disabled={disabled}
+                        onClick={() => saveMapSetting({ reverse_geocode_provider: opt.id })}
+                        className={`rounded-lg px-2.5 py-1 text-xs transition-colors ${
+                          active
+                            ? "bg-primary text-white shadow-xs"
+                            : "text-on-surface-variant hover:text-primary"
+                        } ${disabled ? "opacity-45 cursor-not-allowed" : "cursor-pointer"}`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <Button
+                size="sm"
+                variant="secondary"
+                isPending={regeocoding}
+                isDisabled={
+                  regeocoding ||
+                  geoSummary.geotaggedPhotos === 0 ||
+                  (reverseProvider === "amap" && !amapConfigured)
+                }
+                onPress={() => onRegeocodeAll(reverseProvider)}
+              >
+                <span aria-hidden className="material-symbols-outlined text-[15px]">sync</span>
+                {regeocoding ? "对齐中..." : "一键对齐全部地名"}
+              </Button>
+            </div>
           </Card>
 
           {/* CARTO Key */}

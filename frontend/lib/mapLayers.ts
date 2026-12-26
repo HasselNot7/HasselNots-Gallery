@@ -47,10 +47,10 @@ function osmHostOf(source: string): string {
  */
 const CARTO_SUB = "bc";
 const esriSat = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
-const esriRef = (layer: string) =>
-  `https://server.arcgisonline.com/ArcGIS/rest/services/Reference/${layer}/MapServer/tile/{z}/{y}/{x}`;
 const gaodeSat = (sub: string[]) =>
   `https://${sub[Math.floor(Math.random() * sub.length)]}.is.autonavi.com/appmaptile?style=6&x={x}&y={y}&z={z}`;
+const gaodeLabels = (sub: string[]) =>
+  `https://${sub[Math.floor(Math.random() * sub.length)]}.is.autonavi.com/appmaptile?style=8&x={x}&y={y}&z={z}`;
 
 export const TILE_LAYERS: TileLayerDef[] = [
   {
@@ -112,13 +112,13 @@ export const TILE_LAYERS: TileLayerDef[] = [
     datum: "gcj02",
     options: {
       attribution: "&copy; 高德地图",
+      maxNativeZoom: 18,
       maxZoom: 19,
     },
-    overlayUrls: [
-      esriRef("World_Transportation"),
-      esriRef("World_Boundaries_and_Places"),
-    ],
-    thumb: { bg: "#33453A", road: "#F0F0EE", park: "#3D5235", water: "#1F3542", accent: "#A0A0A0" },
+    // 同源高德透明路网标注层（style=8，同样是 GCJ-02），彻底消除此前叠 Esri WGS-84 参考层导致的
+    // 500 米偏移与 z>=14 国内空白问题。
+    overlayUrls: [gaodeLabels(GAODE_SAT_SUB)],
+    thumb: { bg: "#33453A", road: "#F4C24D", park: "#3D5235", water: "#1F3542", accent: "#39A86B" },
   },
   {
     name: "Gaode",
@@ -155,6 +155,16 @@ export const TILE_LAYERS: TileLayerDef[] = [
       subdomains: CARTO_SUB,
     },
     thumb: { bg: "#F3EEE3", road: "#FFFFFF", park: "#9FD89B", water: "#93CFE8", accent: "#E2703F" },
+  },
+  {
+    // 追加在末尾以保持老访客 localStorage 下标不漂移；全球覆盖（含海外高分影像与路网标注）
+    name: "Bing Hybrid",
+    url: "https://ecn.t0.tiles.virtualearth.net/tiles/h{q}.jpeg?g=1&mkt=zh-CN",
+    options: {
+      attribution: "&copy; 必应地图",
+      maxZoom: 19,
+    },
+    thumb: { bg: "#2E3F33", road: "#E7ECE8", park: "#3F5744", water: "#243D4D", accent: "#6CA88C" },
   },
 ];
 
@@ -229,6 +239,29 @@ export function buildPreviewTileUrls(def: TileLayerDef, config: MapConfig = DEFA
       .replace(/\{x\}/g, String(x))
       .replace(/\{y\}/g, String(y));
   });
+}
+
+/** 为带叠加层的混合底图生成对应 2×2 叠加瓦片 URL 列表 */
+export function buildPreviewOverlayUrls(def: TileLayerDef): string[][] {
+  if (!def.overlayUrls?.length) return [];
+  const coords = [
+    { x: 3367, y: 1551, z: 12 },
+    { x: 3368, y: 1551, z: 12 },
+    { x: 3367, y: 1552, z: 12 },
+    { x: 3368, y: 1552, z: 12 },
+  ];
+  return def.overlayUrls.map((tpl) =>
+    coords.map(({ x, y, z }) => {
+      const q = tileToQuadkey(x, y, z);
+      return tpl
+        .replace(/\{s\}/g, "b")
+        .replace(/\{r\}/g, "")
+        .replace(/\{q\}/g, q)
+        .replace(/\{z\}/g, String(z))
+        .replace(/\{x\}/g, String(x))
+        .replace(/\{y\}/g, String(y));
+    })
+  );
 }
 
 /** 生成迷你地图缩略图 SVG（模仿 anitabi 的方案缩略图风格）。后台「默认底图」选择器共用。 */
@@ -425,7 +458,12 @@ export function attachLayerSwitcher(
     const layers = [makeTileLayer(L, url, options)];
     (def.overlayUrls || []).forEach((u) => {
       layers.push(
-        L.tileLayer(u, { maxZoom: 19, attribution: "", zIndex: 50 })
+        L.tileLayer(u, {
+          maxNativeZoom: typeof options.maxNativeZoom === "number" ? options.maxNativeZoom : undefined,
+          maxZoom: typeof options.maxZoom === "number" ? options.maxZoom : 19,
+          attribution: "",
+          zIndex: 50,
+        })
       );
     });
     return layers;

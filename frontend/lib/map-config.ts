@@ -13,6 +13,8 @@ export interface MapConfig {
   show_visitor_map: string;
   visitor_map_default_theme: "light" | "dark" | string;
   gps_privacy_mode: "exact" | "fuzzy" | "hide_coords" | string;
+  /** 逆地理编码源："global" = 国际英文（默认），"amap" = 高德中文（海外自动回退英文） */
+  reverse_geocode_provider: "global" | "amap" | string;
 }
 
 /**
@@ -30,6 +32,7 @@ export const DEFAULT_MAP_CONFIG: MapConfig = {
   show_visitor_map: "true",
   visitor_map_default_theme: "light",
   gps_privacy_mode: "exact",
+  reverse_geocode_provider: "global",
 };
 
 let cached: MapConfig | null = null;

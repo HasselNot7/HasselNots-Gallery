@@ -104,6 +104,10 @@ class PhotoLocationUpdate(BaseModel):
     longitude: Optional[float] = None
 
 
+class RegeocodeAllRequest(BaseModel):
+    provider: Optional[str] = None
+
+
 class ArticleOut(BaseModel):
     id: int
     slug: str
@@ -356,3 +360,4 @@ class SettingsUpdate(BaseModel):
     show_visitor_map: Optional[str] = None
     visitor_map_default_theme: Optional[str] = None
     gps_privacy_mode: Optional[str] = None
+    reverse_geocode_provider: Optional[str] = None

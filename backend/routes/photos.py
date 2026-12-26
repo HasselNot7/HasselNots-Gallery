@@ -7,7 +7,7 @@ import urllib.request
 import urllib.parse
 from fractions import Fraction
 from io import BytesIO
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Query, Request
+from fastapi import APIRouter, Body, Depends, HTTPException, UploadFile, File, Form, Query, Request
 from fastapi.responses import FileResponse, RedirectResponse, Response
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -16,12 +16,23 @@ from PIL.ExifTags import TAGS, GPSTAGS
 from PIL import ImageOps
 from database import get_db
 from models import Album, Photo
-from schemas import PhotoOut, PhotoUpdate, BatchDelete, BatchStatus, BatchAlbum, BatchLocation, PhotoLocationUpdate
+from schemas import (
+    PhotoOut,
+    PhotoUpdate,
+    BatchDelete,
+    BatchStatus,
+    BatchAlbum,
+    BatchLocation,
+    PhotoLocationUpdate,
+    RegeocodeAllRequest,
+)
 from auth import get_current_user, require_admin, user_from_token
 import brand_norm as bn
 import storage
 import ratelimit
 from routes.gear import sync_gear_from_photo
+from routes.settings import get_setting
+from routes.geocode import _outside_china, _wgs84_to_gcj02
 
 # Register HEIF/HEIC opener so PIL can decode iPhone photos
 try:
@@ -119,12 +130,80 @@ def _remove_media(stored_paths):
                 os.remove(path)
 
 
-def _reverse_geocode(lat: float, lng: float) -> str:
-    """Return 'City, Country' from coordinates.
+def _reverse_geocode_amap(lat: float, lng: float, api_key: str) -> str:
+    """高德逆地理编码（v3/geocode/regeo，15 万/月基础 LBS 配额）。
 
-    BigDataCloud first (works without VPN in China), Nominatim as fallback.
+    仅对中国境内坐标生效，产出规范中文城市名（如「北京市」「南京市」「万宁市」「香港」）；
+    境外坐标或调用失败返回空串，由调用方自动回退至 BigDataCloud / Nominatim。
     """
-    # Primary: BigDataCloud (no API key required)
+    if not api_key or _outside_china(lng, lat):
+        return ""
+    try:
+        g_lat, g_lng = _wgs84_to_gcj02(lat, lng)
+        url = "https://restapi.amap.com/v3/geocode/regeo?" + urllib.parse.urlencode(
+            {
+                "location": f"{g_lng:.6f},{g_lat:.6f}",
+                "key": api_key,
+                "extensions": "base",
+            }
+        )
+        req = urllib.request.Request(url, headers={"User-Agent": "GalleryApp/1.0"})
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        if data.get("status") != "1":
+            return ""
+        ac = (data.get("regeocode") or {}).get("addressComponent") or {}
+        country = ac.get("country") if isinstance(ac.get("country"), str) else ""
+        if country != "中国":
+            return ""
+        prov = ac.get("province") if isinstance(ac.get("province"), str) else ""
+        city = ac.get("city") if isinstance(ac.get("city"), str) else ""
+        dist = ac.get("district") if isinstance(ac.get("district"), str) else ""
+
+        name = ""
+        if city:
+            name = city
+        elif prov and (prov.endswith("市") or prov.endswith("特别行政区")):
+            name = prov
+        elif dist:
+            # 省直辖县级市（如海南省万宁市、湖北省仙桃市等）city 为空，用 district
+            name = dist
+        elif prov:
+            name = prov
+
+        name = name.strip()
+        if name.endswith("特别行政区"):
+            name = name[:-5]
+        return name
+    except Exception:
+        return ""
+
+
+def _reverse_geocode(
+    lat: float,
+    lng: float,
+    db: Session | None = None,
+    provider: str | None = None,
+) -> str:
+    """Resolve human-readable city label from WGS-84 coordinates.
+
+    - provider == "amap": 高德中文逆地理编码（国内规范中文，海外/未配 Key 自动回退英文）
+    - provider == "global" (default): BigDataCloud -> OSM Nominatim，统一产出英文 City, Country
+    """
+    effective_provider = provider
+    amap_key = ""
+    if db is not None:
+        if not effective_provider:
+            effective_provider = (get_setting(db, "reverse_geocode_provider") or "global").strip()
+        if effective_provider == "amap":
+            amap_key = get_setting(db, "amap_api_key").strip()
+
+    if effective_provider == "amap" and amap_key:
+        zh_name = _reverse_geocode_amap(lat, lng, amap_key)
+        if zh_name:
+            return zh_name
+
+    # Primary (global): BigDataCloud (no API key required)
     try:
         url = "https://api.bigdatacloud.net/data/reverse-geocode-client?" + urllib.parse.urlencode(
             {"latitude": lat, "longitude": lng, "localityLanguage": "en"}
@@ -473,7 +552,7 @@ def batch_location_photos(
 
     loc_name = (payload.location_name or "").strip()
     if not loc_name:
-        loc_name = _reverse_geocode(payload.latitude, payload.longitude)
+        loc_name = _reverse_geocode(payload.latitude, payload.longitude, db=db)
 
     for photo in photos:
         photo.latitude = payload.latitude
@@ -481,6 +560,71 @@ def batch_location_photos(
         photo.location_name = loc_name
     db.commit()
     return {"ok": True, "updated": len(photos), "location_name": loc_name}
+
+
+@router.post("/regeocode-all")
+def regeocode_all_photos(
+    payload: RegeocodeAllRequest | None = Body(default=None),
+    db: Session = Depends(get_db),
+    current_user=Depends(require_admin),
+):
+    """按当前（或指定的）逆地理编码源一键重刷全库带坐标照片的地名，避免中英文分裂。"""
+    provider = (
+        (payload.provider if payload and payload.provider else None)
+        or get_setting(db, "reverse_geocode_provider")
+        or "global"
+    ).strip()
+    if provider not in ("global", "amap"):
+        raise HTTPException(status_code=400, detail="Unsupported reverse geocode provider")
+
+    amap_key = get_setting(db, "amap_api_key").strip()
+    if provider == "amap" and not amap_key:
+        raise HTTPException(status_code=400, detail="请先配置高德地图 Web 服务 Key")
+
+    photos = (
+        db.query(Photo)
+        .filter(Photo.latitude.isnot(None), Photo.longitude.isnot(None))
+        .order_by(Photo.id.asc())
+        .all()
+    )
+
+    cell_cache: dict[tuple[float, float], str] = {}
+    updated = 0
+    unchanged = 0
+    failed = 0
+    distinct_locations: set[str] = set()
+
+    for p in photos:
+        cell = (round(float(p.latitude), 2), round(float(p.longitude), 2))
+        if cell in cell_cache:
+            name = cell_cache[cell]
+        else:
+            name = _reverse_geocode(float(p.latitude), float(p.longitude), db=db, provider=provider)
+            cell_cache[cell] = name
+
+        if not name:
+            failed += 1
+            if p.location_name:
+                distinct_locations.add(p.location_name)
+            continue
+
+        distinct_locations.add(name)
+        if p.location_name != name:
+            p.location_name = name
+            updated += 1
+        else:
+            unchanged += 1
+
+    db.commit()
+    return {
+        "ok": True,
+        "provider": provider,
+        "total": len(photos),
+        "updated": updated,
+        "unchanged": unchanged,
+        "failed": failed,
+        "locations": len(distinct_locations),
+    }
 
 
 @router.get("/{photo_id}", response_model=PhotoOut)
@@ -862,7 +1006,7 @@ def upload_photo(
             longitude=exif_data.get("parsed_longitude"),
             altitude=exif_data.get("parsed_altitude"),
             location_name=_reverse_geocode(
-                exif_data["parsed_latitude"], exif_data["parsed_longitude"]
+                exif_data["parsed_latitude"], exif_data["parsed_longitude"], db=db
             ) if exif_data.get("parsed_latitude") is not None and exif_data.get("parsed_longitude") is not None else "",
             image_width=w,
             image_height=h,
@@ -906,7 +1050,7 @@ def upload_photo(
             if nearby:
                 photo.location_name = nearby.location_name
             else:
-                photo.location_name = _reverse_geocode(photo.latitude, photo.longitude)
+                photo.location_name = _reverse_geocode(photo.latitude, photo.longitude, db=db)
         # Snapshot the EXIF-derived coordinates so the admin can reset manual edits later
         photo.original_latitude = photo.latitude
         photo.original_longitude = photo.longitude
@@ -967,7 +1111,7 @@ def set_photo_location(
     photo.latitude = payload.latitude
     photo.longitude = payload.longitude
     if photo.latitude is not None and photo.longitude is not None:
-        photo.location_name = _reverse_geocode(photo.latitude, photo.longitude)
+        photo.location_name = _reverse_geocode(photo.latitude, photo.longitude, db=db)
     else:
         photo.location_name = ""
     photo.updated_at = datetime.datetime.utcnow()
@@ -988,7 +1132,7 @@ def reset_photo_location(
     photo.latitude = photo.original_latitude
     photo.longitude = photo.original_longitude
     if photo.latitude is not None and photo.longitude is not None:
-        photo.location_name = _reverse_geocode(photo.latitude, photo.longitude)
+        photo.location_name = _reverse_geocode(photo.latitude, photo.longitude, db=db)
     else:
         photo.location_name = ""
     photo.updated_at = datetime.datetime.utcnow()
@@ -1059,7 +1203,7 @@ def update_photo(
         and photo.longitude is not None
         and not (photo.location_name or "").strip()
     ):
-        photo.location_name = _reverse_geocode(photo.latitude, photo.longitude)
+        photo.location_name = _reverse_geocode(photo.latitude, photo.longitude, db=db)
     if payload.album_id is not None:
         photo.album_id = payload.album_id
     photo.updated_at = datetime.datetime.utcnow()
