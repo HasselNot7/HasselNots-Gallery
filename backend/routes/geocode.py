@@ -173,6 +173,51 @@ def _fetch_json(url: str, timeout: float = 4.0) -> Any:
 
 
 # ---- 1. 高德 Web 服务（可选 amap_api_key） ----
+# 基础搜索（inputtips + place/text）共享 5,000 次/月配额；
+# 地理编码（v3/geocode/geo）走基础 LBS 服务的 150,000 次/月独立配额。
+# 当搜索配额耗尽或触发限流时，自动进入冷却并降级到「地理编码 + 免费多源」。
+_AMAP_QUOTA_CODES = {
+    "10003",  # DAILY_QUERY_OVER_LIMIT
+    "10004",  # ACCESS_TOO_FREQUENT
+    "10019",  # USERQPS_HAS_EXCEEDED_THE_LIMIT
+    "10020",  # ACCOUNT_QPS_HAS_EXCEEDED_THE_LIMIT
+    "10021",  # CUQPS_HAS_EXCEEDED_THE_LIMIT
+    "10044",  # USER_DAILY_QUERY_OVER_LIMIT
+}
+_AMAP_QPS_CODES = {"10004", "10019", "10020", "10021"}
+_amap_poi_cooldown_lock = threading.Lock()
+_amap_poi_cooldown: dict[str, float] = {}  # api_key -> monotonic deadline
+
+
+def _amap_poi_in_cooldown(api_key: str) -> bool:
+    now = time.monotonic()
+    with _amap_poi_cooldown_lock:
+        deadline = _amap_poi_cooldown.get(api_key, 0.0)
+        if deadline <= now:
+            _amap_poi_cooldown.pop(api_key, None)
+            return False
+        return True
+
+
+def _mark_amap_poi_cooldown(api_key: str, seconds: float) -> None:
+    deadline = time.monotonic() + seconds
+    with _amap_poi_cooldown_lock:
+        _amap_poi_cooldown[api_key] = max(_amap_poi_cooldown.get(api_key, 0.0), deadline)
+
+
+def _is_amap_quota_error(data: Any) -> tuple[bool, float]:
+    """判断高德响应是否属于配额耗尽或 QPS 限流，并返回建议冷却秒数。"""
+    if not isinstance(data, dict) or data.get("status") == "1":
+        return False, 0.0
+    code = str(data.get("infocode") or "").strip()
+    info = str(data.get("info") or "").upper()
+    if code in _AMAP_QPS_CODES or "QPS" in info or "FREQUENT" in info:
+        return True, 30.0
+    if code in _AMAP_QUOTA_CODES or "OVER_LIMIT" in info or "EXCEEDED" in info or "QUOTA" in info:
+        return True, 1800.0
+    return False, 0.0
+
+
 def _amap_zoom_and_kind(typecode: str, name: str, address: str) -> tuple[str, int]:
     if typecode.startswith("190102") or name.endswith("省"):
         return "admin", 7
@@ -185,9 +230,80 @@ def _amap_zoom_and_kind(typecode: str, name: str, address: str) -> tuple[str, in
     return "poi", 15
 
 
-def _search_amap(q: str, api_key: str) -> list[dict[str, Any]]:
+def _amap_geo_zoom_and_kind(level: str) -> tuple[str, int]:
+    if level == "国家":
+        return "admin", 5
+    if level == "省":
+        return "admin", 7
+    if level == "市":
+        return "city", 11
+    if level in ("区县", "开发区", "乡镇"):
+        return "city", 12
+    if level in ("道路", "道路交叉路口"):
+        return "street", 15
+    return "poi", 15
+
+
+def _search_amap_geocode(q: str, api_key: str) -> list[dict[str, Any]]:
+    """高德地理编码（v3/geocode/geo，15 万/月独立配额）：用于 POI 搜索配额耗尽或无命中时的兜底。"""
     hits: list[dict[str, Any]] = []
     seen_loc: set[str] = set()
+    try:
+        url = "https://restapi.amap.com/v3/geocode/geo?" + urllib.parse.urlencode(
+            {"address": q, "key": api_key}
+        )
+        data = _fetch_json(url, timeout=3.5)
+        if data.get("status") != "1":
+            return hits
+        for g in (data.get("geocodes") or [])[:5]:
+            loc = g.get("location")
+            if not isinstance(loc, str) or "," not in loc:
+                continue
+            try:
+                lng_s, lat_s = loc.split(",", 1)
+                g_lng, g_lat = float(lng_s), float(lat_s)
+            except (ValueError, TypeError):
+                continue
+            w_lat, w_lng = gcj02_to_wgs84(g_lat, g_lng)
+            lk = f"{w_lat:.4f},{w_lng:.4f}"
+            if lk in seen_loc:
+                continue
+            seen_loc.add(lk)
+
+            formatted = g.get("formatted_address")
+            name = formatted.strip() if isinstance(formatted, str) and formatted.strip() else q
+            prov = g.get("province") if isinstance(g.get("province"), str) else ""
+            city = g.get("city") if isinstance(g.get("city"), str) else ""
+            dist = g.get("district") if isinstance(g.get("district"), str) else ""
+            dist_str = "".join(p for p in [prov, city if city != prov else "", dist] if p)
+            level = g.get("level") if isinstance(g.get("level"), str) else ""
+            kind, zoom = _amap_geo_zoom_and_kind(level)
+            hits.append(
+                {
+                    "name": name,
+                    "address": dist_str if dist_str != name else "",
+                    "latitude": round(w_lat, 6),
+                    "longitude": round(w_lng, 6),
+                    "country": "中国",
+                    "admin1": prov,
+                    "city": dist_str,
+                    "district": dist,
+                    "kind": kind,
+                    "zoom": zoom,
+                    "source": "amap",
+                    "_rank": -0.5,
+                }
+            )
+    except Exception:
+        pass
+    return hits
+
+
+def _search_amap(q: str, api_key: str) -> tuple[list[dict[str, Any]], str]:
+    """返回 (hits, mode)，mode 为 'poi' 或 'geocode_fallback'。"""
+    hits: list[dict[str, Any]] = []
+    seen_loc: set[str] = set()
+    poi_quota_hit = _amap_poi_in_cooldown(api_key)
 
     def _add(name: str, loc_str: str, district: str, address: str, typecode: str, base_rank: int):
         if not name or not loc_str or "," not in loc_str:
@@ -221,39 +337,48 @@ def _search_amap(q: str, api_key: str) -> list[dict[str, Any]]:
         )
 
     # 先拉输入提示（对简称、地标、口语地名召回极强）
-    try:
-        url = "https://restapi.amap.com/v3/assistant/inputtips?" + urllib.parse.urlencode(
-            {"keywords": q, "key": api_key, "datatype": "all"}
-        )
-        data = _fetch_json(url, timeout=3.5)
-        if data.get("status") == "1":
-            for tip in (data.get("tips") or [])[:8]:
-                loc = tip.get("location")
-                if not isinstance(loc, str) or "," not in loc:
-                    continue
-                addr = tip.get("address")
-                addr_str = addr if isinstance(addr, str) else ""
-                dist = tip.get("district")
-                dist_str = dist if isinstance(dist, str) else ""
-                _add(
-                    str(tip.get("name") or "").strip(),
-                    loc,
-                    dist_str,
-                    addr_str,
-                    str(tip.get("typecode") or ""),
-                    -2,
-                )
-    except Exception:
-        pass
+    if not poi_quota_hit:
+        try:
+            url = "https://restapi.amap.com/v3/assistant/inputtips?" + urllib.parse.urlencode(
+                {"keywords": q, "key": api_key, "datatype": "all"}
+            )
+            data = _fetch_json(url, timeout=3.5)
+            is_quota, cooldown = _is_amap_quota_error(data)
+            if is_quota:
+                _mark_amap_poi_cooldown(api_key, cooldown)
+                poi_quota_hit = True
+            elif data.get("status") == "1":
+                for tip in (data.get("tips") or [])[:8]:
+                    loc = tip.get("location")
+                    if not isinstance(loc, str) or "," not in loc:
+                        continue
+                    addr = tip.get("address")
+                    addr_str = addr if isinstance(addr, str) else ""
+                    dist = tip.get("district")
+                    dist_str = dist if isinstance(dist, str) else ""
+                    _add(
+                        str(tip.get("name") or "").strip(),
+                        loc,
+                        dist_str,
+                        addr_str,
+                        str(tip.get("typecode") or ""),
+                        -2,
+                    )
+        except Exception:
+            pass
 
-    # 若输入提示不足 4 条，再补一次 POI 关键字搜索
-    if len(hits) < 4:
+    # 若输入提示不足 4 条且未触发配额熔断，再补一次 POI 关键字搜索
+    if not poi_quota_hit and len(hits) < 4:
         try:
             url = "https://restapi.amap.com/v3/place/text?" + urllib.parse.urlencode(
                 {"keywords": q, "key": api_key, "offset": 6, "page": 1, "extensions": "base"}
             )
             data = _fetch_json(url, timeout=3.5)
-            if data.get("status") == "1":
+            is_quota, cooldown = _is_amap_quota_error(data)
+            if is_quota:
+                _mark_amap_poi_cooldown(api_key, cooldown)
+                poi_quota_hit = True
+            elif data.get("status") == "1":
                 for poi in (data.get("pois") or [])[:6]:
                     loc = poi.get("location")
                     if not isinstance(loc, str) or "," not in loc:
@@ -275,7 +400,17 @@ def _search_amap(q: str, api_key: str) -> list[dict[str, Any]]:
         except Exception:
             pass
 
-    return hits
+    # 搜索配额耗尽（熔断期）或 POI 未命中时，自动降级到 15 万/月额度的「地理编码」
+    if poi_quota_hit or not hits:
+        geo_hits = _search_amap_geocode(q, api_key)
+        for gh in geo_hits:
+            lk = f"{gh['latitude']:.4f},{gh['longitude']:.4f}"
+            if lk not in seen_loc:
+                seen_loc.add(lk)
+                hits.append(gh)
+        return hits, "geocode_fallback" if (poi_quota_hit or bool(geo_hits)) else "poi"
+
+    return hits, "poi"
 
 
 # ---- 2. ArcGIS World Geocoding（免费、支持中文 POI 与行政区） ----
@@ -629,6 +764,7 @@ def search_places(
 
     by_source: dict[str, list[dict[str, Any]]] = {}
     wiki_aliases: list[str] = []
+    amap_mode = "off"
     with ThreadPoolExecutor(max_workers=len(tasks)) as pool:
         futs = {pool.submit(fn): name for name, fn in tasks.items()}
         for fut in as_completed(futs):
@@ -638,6 +774,9 @@ def search_places(
                 if src == "wiki" and isinstance(res, tuple):
                     by_source["wiki"] = res[0] or []
                     wiki_aliases = res[1] or []
+                elif src == "amap" and isinstance(res, tuple):
+                    by_source["amap"] = res[0] or []
+                    amap_mode = res[1] or "poi"
                 else:
                     by_source[src] = res or []
             except Exception:
@@ -708,5 +847,6 @@ def search_places(
     return {
         "query": query,
         "amap_enabled": bool(amap_key),
+        "amap_mode": amap_mode,
         "results": cleaned[:limit],
     }
