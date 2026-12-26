@@ -1,12 +1,14 @@
 import datetime
+import math
 import re
 import threading
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 from database import get_db
 import brand_norm as bn
 from models import Gear, Photo
+from routes.photos import photo_media_urls
 
 router = APIRouter(prefix="/api/stats", tags=["stats"])
 _equip_cache_lock = threading.Lock()
@@ -319,3 +321,191 @@ def equipment_stats(response: Response, db: Session = Depends(get_db)):
     with _equip_cache_lock:
         _equip_cache = (fp, result)
     return result
+
+
+def _haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
+    r1, r2 = math.radians(lat1), math.radians(lat2)
+    dlat = math.radians(lat2 - lat1)
+    dlng = math.radians(lng2 - lng1)
+    a = math.sin(dlat / 2) ** 2 + math.cos(r1) * math.cos(r2) * math.sin(dlng / 2) ** 2
+    return 6371.0 * 2.0 * math.atan2(math.sqrt(a), math.sqrt(max(0.0, 1.0 - a)))
+
+
+def _brief_photo(p: Photo) -> dict:
+    image_url, thumb_url = photo_media_urls(p)
+    return {
+        "id": p.id,
+        "title": p.title or p.filename or "",
+        "location_name": (p.location_name or "").strip(),
+        "latitude": p.latitude,
+        "longitude": p.longitude,
+        "shoot_time": p.shoot_time.isoformat() if p.shoot_time else None,
+        "camera_model": bn.clean(p.camera_model),
+        "lens_model": bn.clean(p.lens_model),
+        "focal_length": p.focal_length or "",
+        "aperture": p.aperture or "",
+        "shutter_speed": p.shutter_speed or "",
+        "iso": p.iso or "",
+        "views": p.views or 0,
+        "image_url": image_url,
+        "thumb_url": thumb_url,
+    }
+
+
+@router.get("/year-review")
+def year_review(
+    response: Response,
+    year: str = Query("latest"),
+    db: Session = Depends(get_db),
+):
+    """年度摄影年鉴：按年份（或全部）汇总拍摄节奏、时段光影、地理极点、光学偏好与年度代表作。"""
+    response.headers["Cache-Control"] = "public, max-age=30, stale-while-revalidate=120"
+
+    all_photos = (
+        db.query(Photo)
+        .filter(Photo.is_published == True)
+        .order_by(Photo.shoot_time.asc(), Photo.id.asc())
+        .all()
+    )
+
+    years_set = sorted({p.shoot_time.year for p in all_photos if p.shoot_time}, reverse=True)
+    selected_year: int | None
+    if year == "all":
+        selected_year = None
+    elif year.isdigit() and int(year) in years_set:
+        selected_year = int(year)
+    else:
+        selected_year = years_set[0] if years_set else None
+
+    photos = [
+        p for p in all_photos
+        if selected_year is None or (p.shoot_time and p.shoot_time.year == selected_year)
+    ]
+
+    monthly = [0] * 12
+    hourly = [0] * 24
+    active_days: set[str] = set()
+    cam_counts: dict[str, int] = {}
+    lens_counts: dict[str, int] = {}
+    focal_counts: dict[str, int] = {}
+    aperture_counts: dict[str, int] = {}
+    iso_values: list[int] = []
+    city_counts: dict[str, int] = {}
+    total_views = 0
+
+    for p in photos:
+        total_views += p.views or 0
+        if p.shoot_time:
+            monthly[p.shoot_time.month - 1] += 1
+            hourly[p.shoot_time.hour] += 1
+            active_days.add(p.shoot_time.strftime("%Y-%m-%d"))
+        cam = bn.clean(p.camera_model)
+        if cam:
+            cam_counts[cam] = cam_counts.get(cam, 0) + 1
+        lens = bn.clean(p.lens_model)
+        if lens and lens != "----":
+            lens_counts[lens] = lens_counts.get(lens, 0) + 1
+        fl = (p.focal_length or "").strip()
+        if fl:
+            focal_counts[fl] = focal_counts.get(fl, 0) + 1
+        ap = (p.aperture or "").strip()
+        if ap:
+            aperture_counts[ap] = aperture_counts.get(ap, 0) + 1
+        iso_n = _iso_num(p.iso or "")
+        if iso_n != float("inf") and iso_n > 0:
+            iso_values.append(int(iso_n))
+        loc = (p.location_name or "").strip()
+        if loc:
+            city_counts[loc] = city_counts.get(loc, 0) + 1
+
+    # 时段光影分布（按拍摄小时）
+    time_bands = [
+        {"id": "dawn", "label": "拂晓清晨", "hours": "05–08", "count": sum(hourly[5:8])},
+        {"id": "day", "label": "日间光影", "hours": "08–16", "count": sum(hourly[8:16])},
+        {"id": "golden", "label": "黄金时刻", "hours": "16–19", "count": sum(hourly[16:19])},
+        {"id": "blue", "label": "蓝调夜幕", "hours": "19–23", "count": sum(hourly[19:23])},
+        {"id": "midnight", "label": "午夜暗房", "hours": "23–05", "count": hourly[23] + sum(hourly[0:5])},
+    ]
+
+    # 地理极点与累计里程（按时间顺序累计相邻 >15km 的城际移动距离）
+    geo_photos = [p for p in photos if p.latitude is not None and p.longitude is not None]
+    total_km = 0.0
+    prev_geo: tuple[float, float] | None = None
+    for p in geo_photos:
+        cur = (float(p.latitude), float(p.longitude))
+        if prev_geo is not None:
+            d = _haversine_km(prev_geo[0], prev_geo[1], cur[0], cur[1])
+            if d >= 15.0:
+                total_km += d
+                prev_geo = cur
+        else:
+            prev_geo = cur
+
+    extremes: dict[str, dict | None] = {"north": None, "south": None, "east": None, "west": None}
+    if geo_photos:
+        extremes["north"] = _brief_photo(max(geo_photos, key=lambda p: float(p.latitude)))
+        extremes["south"] = _brief_photo(min(geo_photos, key=lambda p: float(p.latitude)))
+        extremes["east"] = _brief_photo(max(geo_photos, key=lambda p: float(p.longitude)))
+        extremes["west"] = _brief_photo(min(geo_photos, key=lambda p: float(p.longitude)))
+
+    def _top_entry(d: dict[str, int]) -> dict | None:
+        if not d:
+            return None
+        name, cnt = max(d.items(), key=lambda kv: kv[1])
+        return {"name": name, "count": cnt}
+
+    iso_values.sort()
+    median_iso = iso_values[len(iso_values) // 2] if iso_values else None
+
+    busiest_month = None
+    if any(monthly):
+        m_idx = max(range(12), key=lambda i: monthly[i])
+        busiest_month = {"month": m_idx + 1, "count": monthly[m_idx]}
+
+    # 年度代表作：兼顾浏览量与不同地点多样性，取最多 8 张
+    ranked = sorted(photos, key=lambda p: (-(p.views or 0), -(p.id or 0)))
+    highlights: list[Photo] = []
+    used_locs: dict[str, int] = {}
+    for p in ranked:
+        if len(highlights) >= 8:
+            break
+        loc_key = (p.location_name or "").strip() or f"_id_{p.id}"
+        if used_locs.get(loc_key, 0) < 2:
+            highlights.append(p)
+            used_locs[loc_key] = used_locs.get(loc_key, 0) + 1
+    if len(highlights) < 8:
+        chosen = {p.id for p in highlights}
+        for p in ranked:
+            if len(highlights) >= 8:
+                break
+            if p.id not in chosen:
+                highlights.append(p)
+
+    return {
+        "available_years": years_set,
+        "selected_year": selected_year if selected_year is not None else "all",
+        "summary": {
+            "total_photos": len(photos),
+            "active_days": len(active_days),
+            "cities_count": len(city_counts),
+            "total_distance_km": int(round(total_km)),
+            "total_views": total_views,
+            "busiest_month": busiest_month,
+        },
+        "monthly": [{"month": i + 1, "count": monthly[i]} for i in range(12)],
+        "hourly": hourly,
+        "time_of_day": time_bands,
+        "signature": {
+            "top_camera": _top_entry(cam_counts),
+            "top_lens": _top_entry(lens_counts),
+            "top_focal": _top_entry(focal_counts),
+            "top_aperture": _top_entry(aperture_counts),
+            "median_iso": median_iso,
+        },
+        "top_cities": [
+            {"name": name, "count": cnt}
+            for name, cnt in sorted(city_counts.items(), key=lambda kv: -kv[1])[:6]
+        ],
+        "extremes": extremes,
+        "highlights": [_brief_photo(p) for p in highlights],
+    }

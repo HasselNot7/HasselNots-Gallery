@@ -697,10 +697,11 @@ def get_photo_context(
 def get_photo_canvas_source(
     photo_id: int,
     token: str = Query(""),
+    thumb: bool = Query(False),
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    """Same-origin image stream for client-side Canvas EXIF frame export.
+    """Same-origin image stream for client-side Canvas EXIF frame export, histogram & contact sheet.
 
     Avoids cross-origin canvas taint when R2 custom domain does not emit CORS
     headers, and transcodes HEIC/TIFF originals to JPEG so browsers can draw them.
@@ -713,11 +714,12 @@ def get_photo_canvas_source(
         if user is None or not user.is_admin:
             raise HTTPException(status_code=404, detail="Photo not found")
 
-    if storage.is_remote(photo.file_path):
+    target_path = (photo.thumbnail_path or photo.file_path) if thumb else photo.file_path
+    if storage.is_remote(target_path):
         client = storage.get_client()
         if client is None:
             raise HTTPException(status_code=404, detail="Storage unavailable")
-        key = photo.file_path[len(storage.R2_PREFIX):]
+        key = target_path[len(storage.R2_PREFIX):]
         try:
             obj = client.get_object(Bucket=storage.BUCKET, Key=key)
             raw = obj["Body"].read()
@@ -725,7 +727,7 @@ def get_photo_canvas_source(
             raise HTTPException(status_code=404, detail="File not found")
         ext = os.path.splitext(key)[1].lower()
     else:
-        path = _resolve_path(photo.file_path)
+        path = _resolve_path(target_path)
         if not os.path.exists(path):
             raise HTTPException(status_code=404, detail="File not found")
         with open(path, "rb") as f:

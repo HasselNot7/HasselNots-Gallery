@@ -4,6 +4,7 @@ import { fetchAlbums, fetchAlbumPhotos } from "@/lib/api-server";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import AlbumGrid from "@/components/AlbumGrid";
+import ContactSheetButton from "@/components/ContactSheetModal";
 import { StageFade } from "@/components/MotionPrimitives";
 
 function formatShortMonth(iso: string) {
@@ -79,12 +80,15 @@ export default async function AlbumPage({ params }: { params: Promise<{ slug: st
                   </p>
                 )}
               </div>
-              <span
-                className="shrink-0 text-xs uppercase tracking-[0.18em] text-outline tabular-nums"
-                style={{ fontFamily: "var(--font-display)" }}
-              >
-                {String(photos.length).padStart(2, "0")} FRAMES
-              </span>
+              <div className="flex shrink-0 items-center gap-3">
+                <ContactSheetButton albumTitle={album.title} photos={photos} />
+                <span
+                  className="text-xs uppercase tracking-[0.18em] text-outline tabular-nums"
+                  style={{ fontFamily: "var(--font-display)" }}
+                >
+                  {String(photos.length).padStart(2, "0")} FRAMES
+                </span>
+              </div>
             </div>
 
             {(dateRange || locations.length > 0 || primaryCamera) && (

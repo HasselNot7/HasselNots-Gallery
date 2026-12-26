@@ -107,9 +107,12 @@ export function getPhotoImageUrl(id: number, thumb: boolean = false, token?: str
   return token ? `${base}?token=${encodeURIComponent(token)}` : base;
 }
 
-export function getPhotoCanvasSourceUrl(id: number, token?: string): string {
-  const base = `${API_BASE}/api/photos/${id}/canvas-source`;
-  return token ? `${base}?token=${encodeURIComponent(token)}` : base;
+export function getPhotoCanvasSourceUrl(id: number, token?: string, thumb = false): string {
+  const params = new URLSearchParams();
+  if (token) params.set("token", token);
+  if (thumb) params.set("thumb", "1");
+  const qs = params.toString();
+  return `${API_BASE}/api/photos/${id}/canvas-source${qs ? `?${qs}` : ""}`;
 }
 
 export function resolvePhotoUrl(

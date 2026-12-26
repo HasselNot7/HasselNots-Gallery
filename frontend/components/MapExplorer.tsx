@@ -99,6 +99,7 @@ export default function MapExplorer({
   const [lightbox, setLightbox] = useState<{ photos: LightboxPhoto[]; index: number } | null>(null);
   const [immersive, setImmersive] = useState(false);
   const [immersiveSidebar, setImmersiveSidebar] = useState(false);
+  const [journeyOpen, setJourneyOpen] = useState(false);
 
   // 沉浸模式锁住外层滚动条，并支持按 Esc 退出（灯箱或地图弹窗打开时优先让给它们）
   useEffect(() => {
@@ -109,6 +110,10 @@ export default function MapExplorer({
       if (e.key !== "Escape" || lightbox) return;
       if (document.querySelector(".leaflet-popup")) return;
       if (document.querySelector('.scheme-select-shadow[data-hide="false"]')) return;
+      if (journeyOpen) {
+        setJourneyOpen(false);
+        return;
+      }
       if (immersiveSidebar) {
         setImmersiveSidebar(false);
         return;
@@ -120,7 +125,7 @@ export default function MapExplorer({
       document.body.style.overflow = prevOverflow;
       window.removeEventListener("keydown", onKey);
     };
-  }, [immersive, immersiveSidebar, lightbox]);
+  }, [immersive, immersiveSidebar, journeyOpen, lightbox]);
   const rows = useRef<Record<string, HTMLButtonElement | null>>({});
   // 桌面端列表的内滚容器（移动端它是 display:contents，量不出滚动，见下面的 effect）
   const listScroller = useRef<HTMLDivElement>(null);
@@ -711,6 +716,22 @@ export default function MapExplorer({
                 </span>
                 <span>{immersive ? "退出沉浸" : "沉浸"}</span>
               </button>
+              {locations.length >= 2 && (
+                <button
+                  type="button"
+                  onClick={() => setJourneyOpen((v) => !v)}
+                  aria-pressed={journeyOpen}
+                  aria-label={journeyOpen ? "退出轨迹回放" : "时间轨迹回放"}
+                  className={`inline-flex h-10 items-center gap-1.5 rounded-full border px-3 text-xs backdrop-blur-md shadow-lg transition-colors cursor-pointer md:h-9 ${
+                    journeyOpen
+                      ? "border-tertiary bg-tertiary text-white"
+                      : "border-primary/15 bg-surface/92 text-primary hover:bg-surface"
+                  }`}
+                >
+                  <span aria-hidden className="material-symbols-outlined text-[16px]">route</span>
+                  <span>轨迹</span>
+                </button>
+              )}
               {immersive && (
                 <button
                   type="button"
@@ -742,6 +763,8 @@ export default function MapExplorer({
               focusRequest={focus}
               keyboardEnabled={!lightbox}
               onSelectLocation={selectFromMap}
+              journeyOpen={journeyOpen}
+              onJourneyOpenChange={setJourneyOpen}
             />
           </div>
 
@@ -785,7 +808,23 @@ export default function MapExplorer({
                     <h2 className="text-label-caps text-outline">地点</h2>
                     <span className="text-metadata-sm text-outline font-mono">{locations.length}</span>
                   </div>
-                  {immersive && (
+                  {locations.length >= 2 && (
+                <button
+                  type="button"
+                  onClick={() => setJourneyOpen((v) => !v)}
+                  aria-pressed={journeyOpen}
+                  aria-label={journeyOpen ? "退出轨迹回放" : "时间轨迹回放"}
+                  className={`inline-flex h-10 items-center gap-1.5 rounded-full border px-3 text-xs backdrop-blur-md shadow-lg transition-colors cursor-pointer md:h-9 ${
+                    journeyOpen
+                      ? "border-tertiary bg-tertiary text-white"
+                      : "border-primary/15 bg-surface/92 text-primary hover:bg-surface"
+                  }`}
+                >
+                  <span aria-hidden className="material-symbols-outlined text-[16px]">route</span>
+                  <span>轨迹</span>
+                </button>
+              )}
+              {immersive && (
                     <button
                       type="button"
                       onClick={() => setImmersiveSidebar(false)}

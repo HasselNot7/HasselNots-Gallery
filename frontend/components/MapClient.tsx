@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import type { Marker } from "leaflet";
 import { Button, SearchField, Spinner } from "@heroui/react";
 import { attachLayerSwitcher, resolveLayerIndex } from "@/lib/mapLayers";
@@ -86,6 +87,99 @@ const formatDateSpan = (photos: MapMarker[]) => {
   return y1 === y2 ? `${first.replace("-", ".")} – ${last.slice(5)}` : `${y1} — ${y2}`;
 };
 
+interface JourneyStop {
+  name: string;
+  lat: number;
+  lng: number;
+  date: string;
+  count: number;
+  cover: MapMarker;
+  cumulativeKm: number;
+}
+
+function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+/** 按拍摄时间顺序生成旅程站点（连续同城或 15km 内相邻点合并为一站，保留跨城折返轨迹） */
+function buildJourneyStops(markers: MapMarker[]): JourneyStop[] {
+  const sorted = [...markers].sort((a, b) => {
+    const ta = a.shoot_time || "";
+    const tb = b.shoot_time || "";
+    if (ta && tb && ta !== tb) return ta.localeCompare(tb);
+    if (ta && !tb) return -1;
+    if (!ta && tb) return 1;
+    return a.id - b.id;
+  });
+
+  const stops: JourneyStop[] = [];
+  for (const m of sorted) {
+    const loc = (m.location || "").trim() || formatCoord(m.latitude, m.longitude);
+    const prev = stops[stops.length - 1];
+    if (
+      prev &&
+      (prev.name === loc || haversineKm(prev.lat, prev.lng, m.latitude, m.longitude) < 15)
+    ) {
+      const nextCount = prev.count + 1;
+      prev.lat = (prev.lat * prev.count + m.latitude) / nextCount;
+      prev.lng = (prev.lng * prev.count + m.longitude) / nextCount;
+      prev.count = nextCount;
+      continue;
+    }
+    const km = prev ? prev.cumulativeKm + haversineKm(prev.lat, prev.lng, m.latitude, m.longitude) : 0;
+    stops.push({
+      name: loc,
+      lat: m.latitude,
+      lng: m.longitude,
+      date: m.shoot_time ? m.shoot_time.slice(0, 10) : "",
+      count: 1,
+      cover: m,
+      cumulativeKm: Math.round(km),
+    });
+  }
+  return stops;
+}
+
+/** 生成两点之间的柔和二次贝塞尔航线弧点（用于地图轨迹可视化） */
+function curvedArcPoints(
+  a: [number, number],
+  b: [number, number],
+  segments = 28
+): [number, number][] {
+  const [lat1, lng1] = a;
+  const [lat2, lng2] = b;
+  const dLat = lat2 - lat1;
+  const dLng = lng2 - lng1;
+  const dist = Math.hypot(dLat, dLng);
+  if (dist < 0.01) return [a, b];
+  // 垂直方向抬起弧度（向北微拱，视觉最像航线图）
+  const bulge = Math.min(dist * 0.22, 6.5);
+  let nx = -dLng / dist;
+  let ny = dLat / dist;
+  if (nx < 0) {
+    nx = -nx;
+    ny = -ny;
+  }
+  const cLat = (lat1 + lat2) / 2 + nx * bulge;
+  const cLng = (lng1 + lng2) / 2 + ny * bulge;
+  const pts: [number, number][] = [];
+  for (let i = 0; i <= segments; i++) {
+    const t = i / segments;
+    const u = 1 - t;
+    pts.push([
+      u * u * lat1 + 2 * u * t * cLat + t * t * lat2,
+      u * u * lng1 + 2 * u * t * cLng + t * t * lng2,
+    ]);
+  }
+  return pts;
+}
+
 export default function MapClient({
   markers,
   center,
@@ -94,6 +188,8 @@ export default function MapClient({
   focusRequest,
   keyboardEnabled = true,
   onSelectLocation,
+  journeyOpen = false,
+  onJourneyOpenChange,
 }: {
   markers: MapMarker[];
   center: [number, number];
@@ -104,6 +200,9 @@ export default function MapClient({
   keyboardEnabled?: boolean;
   /** 地图只会传 null（点跨地点聚合体时清除选中）；传地点名 = 选中该地点，由列表侧驱动 */
   onSelectLocation?: (location: string | null) => void;
+  /** 是否开启时间轨迹回放 */
+  journeyOpen?: boolean;
+  onJourneyOpenChange?: (open: boolean) => void;
 }) {
   const mapRef = useRef<any>(null);
   const LRef = useRef<typeof import("leaflet") | null>(null);
@@ -140,6 +239,100 @@ export default function MapClient({
   const [zoomInfo, setZoomInfo] = useState({ z: 0, min: 0, max: 0 });
   const markerScaleRef = useRef(1.0);
   const clusterRadiusRef = useRef(60);
+  const journeyLayerRef = useRef<any>(null);
+  const [datumTick, setDatumTick] = useState(0);
+
+  const journeyStops = useMemo(() => buildJourneyStops(markers), [markers]);
+  const [journeyState, setJourneyState] = useState<{
+    index: number;
+    playing: boolean;
+  }>({ index: 0, playing: true });
+  const journeyIdx =
+    journeyStops.length > 0 ? Math.min(journeyState.index, journeyStops.length - 1) : 0;
+  const journeyPlaying = journeyOpen && journeyState.playing;
+
+  // 自动前进定时器（关闭时在清理/再次打开由按钮控制状态，避免 effect 内同步 setState）
+  useEffect(() => {
+    if (!journeyOpen || !journeyPlaying || journeyStops.length < 2) return;
+    if (journeyIdx >= journeyStops.length - 1) return;
+    const timer = window.setTimeout(() => {
+      setJourneyState((s) => {
+        const next = Math.min(journeyStops.length - 1, s.index + 1);
+        return { index: next, playing: next < journeyStops.length - 1 };
+      });
+    }, 3200);
+    return () => window.clearTimeout(timer);
+  }, [journeyOpen, journeyPlaying, journeyIdx, journeyStops.length]);
+
+  // 绘制弧线轨迹 + 飞行到当前站点
+  useEffect(() => {
+    const map = mapRef.current;
+    const L = LRef.current;
+    if (journeyLayerRef.current && map) {
+      map.removeLayer(journeyLayerRef.current);
+      journeyLayerRef.current = null;
+    }
+    if (!journeyOpen || !map || !L || journeyStops.length < 2) return;
+
+    const group = L.layerGroup().addTo(map);
+    journeyLayerRef.current = group;
+
+    const projected = journeyStops.map((s) => fromWgs(s.lat, s.lng, datumRef.current));
+
+    // 全程虚线底轨
+    for (let i = 0; i < projected.length - 1; i++) {
+      const arc = curvedArcPoints(projected[i], projected[i + 1]);
+      L.polyline(arc, {
+        color: "#141414",
+        weight: 1.5,
+        opacity: 0.28,
+        dashArray: "4 6",
+        interactive: false,
+      }).addTo(group);
+    }
+
+    // 已走过路段：朱砂实线弧线
+    for (let i = 0; i < journeyIdx; i++) {
+      const arc = curvedArcPoints(projected[i], projected[i + 1]);
+      L.polyline(arc, {
+        color: "#d3542e",
+        weight: 2.6,
+        opacity: 0.9,
+        interactive: false,
+      }).addTo(group);
+    }
+
+    // 当前站点光晕信标
+    const curPt = projected[journeyIdx];
+    if (curPt) {
+      L.circleMarker(curPt, {
+        radius: 13,
+        color: "#d3542e",
+        weight: 2,
+        fillColor: "#d3542e",
+        fillOpacity: 0.18,
+        interactive: false,
+      }).addTo(group);
+      L.circleMarker(curPt, {
+        radius: 5.5,
+        color: "#ffffff",
+        weight: 2,
+        fillColor: "#d3542e",
+        fillOpacity: 1,
+        interactive: false,
+      }).addTo(group);
+
+      const targetZoom = Math.min(Math.max(map.getZoom(), 6), 10);
+      map.flyTo(curPt, targetZoom, { duration: 1.15 });
+    }
+
+    return () => {
+      if (journeyLayerRef.current && mapRef.current) {
+        mapRef.current.removeLayer(journeyLayerRef.current);
+        journeyLayerRef.current = null;
+      }
+    };
+  }, [journeyOpen, journeyIdx, journeyStops, datumTick]);
 
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -321,6 +514,7 @@ export default function MapClient({
         const [wLat, wLng] = toWgs(c.lat, c.lng, prev);
         map.setView(fromWgs(wLat, wLng, next), map.getZoom(), { animate: false });
         render();
+        setDatumTick((t) => t + 1);
       };
       attachLayerSwitcher(
         map,
@@ -729,6 +923,117 @@ export default function MapClient({
           </div>
         )}
       </div>
+
+      {/* 时间轨迹回放悬浮 HUD */}
+      {journeyOpen && journeyStops.length >= 2 && (() => {
+        const stop = journeyStops[journeyIdx];
+        const pct = ((journeyIdx + 1) / journeyStops.length) * 100;
+        const atEnd = journeyIdx >= journeyStops.length - 1;
+        return (
+          <div className="absolute bottom-16 left-3 right-3 z-[640] mx-auto max-w-[440px] rounded-2xl border border-primary/14 bg-surface/94 p-2.5 shadow-[0_18px_44px_-10px_rgba(20,20,20,0.24)] backdrop-blur-xl md:bottom-4 md:left-1/2 md:right-auto md:w-[430px] md:-translate-x-1/2">
+            <div className="flex items-center gap-3">
+              <Link
+                href={`/photo/${stop.cover.id}`}
+                className="relative h-14 w-[74px] shrink-0 overflow-hidden rounded-xl border border-primary/10 bg-surface-container"
+              >
+                <img
+                  src={stop.cover.thumbnail}
+                  alt={stop.name}
+                  className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
+                />
+                <span className="absolute bottom-1 right-1 rounded bg-primary/80 px-1 py-0.5 font-mono text-[9px] leading-none text-white">
+                  {stop.count}
+                </span>
+              </Link>
+
+              <div className="min-w-0 flex-1">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="truncate text-xs font-medium text-primary">{stop.name}</span>
+                  <span className="shrink-0 font-mono text-[10px] tabular-nums text-outline">
+                    {String(journeyIdx + 1).padStart(2, "0")} / {String(journeyStops.length).padStart(2, "0")}
+                  </span>
+                </div>
+                <div className="mt-0.5 flex items-center gap-2 font-mono text-[10.5px] tabular-nums text-on-surface-variant">
+                  {stop.date && <span>{stop.date}</span>}
+                  {stop.cumulativeKm > 0 && (
+                    <>
+                      <span className="text-outline/50">·</span>
+                      <span>{stop.cumulativeKm.toLocaleString()} km</span>
+                    </>
+                  )}
+                </div>
+
+                {/* 可点击进度轨 */}
+                <div className="mt-2 flex items-center gap-1">
+                  <div className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-primary/10">
+                    <div
+                      className="h-full rounded-full bg-tertiary transition-all duration-500"
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex shrink-0 items-center gap-1">
+                <button
+                  type="button"
+                  disabled={journeyIdx <= 0}
+                  onClick={() =>
+                    setJourneyState((s) => ({
+                      ...s,
+                      index: Math.max(0, journeyIdx - 1),
+                      playing: false,
+                    }))
+                  }
+                  aria-label="上一站"
+                  className="flex h-7 w-7 items-center justify-center rounded-full border border-border-subtle bg-surface text-primary transition-colors hover:bg-primary/5 disabled:opacity-35 cursor-pointer"
+                >
+                  <span aria-hidden className="material-symbols-outlined text-[15px]">skip_previous</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (atEnd) {
+                      setJourneyState((s) => ({ ...s, index: 0, playing: true }));
+                    } else {
+                      setJourneyState((s) => ({ ...s, playing: !s.playing }));
+                    }
+                  }}
+                  aria-label={journeyPlaying ? "暂停" : "播放"}
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-white transition-opacity hover:opacity-90 cursor-pointer"
+                >
+                  <span aria-hidden className="material-symbols-outlined text-[17px]">
+                    {journeyPlaying ? "pause" : atEnd ? "replay" : "play_arrow"}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  disabled={atEnd}
+                  onClick={() =>
+                    setJourneyState((s) => ({
+                      ...s,
+                      index: Math.min(journeyStops.length - 1, journeyIdx + 1),
+                      playing: false,
+                    }))
+                  }
+                  aria-label="下一站"
+                  className="flex h-7 w-7 items-center justify-center rounded-full border border-border-subtle bg-surface text-primary transition-colors hover:bg-primary/5 disabled:opacity-35 cursor-pointer"
+                >
+                  <span aria-hidden className="material-symbols-outlined text-[15px]">skip_next</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onJourneyOpenChange?.(false)}
+                  aria-label="退出轨迹回放"
+                  className="flex h-7 w-7 items-center justify-center rounded-full text-outline transition-colors hover:bg-primary/8 hover:text-primary cursor-pointer"
+                >
+                  <span aria-hidden className="material-symbols-outlined text-[15px]">close</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

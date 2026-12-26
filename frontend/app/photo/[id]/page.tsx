@@ -12,6 +12,7 @@ import PhotoTitleEditable from "@/components/PhotoTitleEditable";
 import CommentSection from "@/components/CommentSection";
 import PhotoLightbox from "@/components/PhotoLightbox";
 import ProgressivePhoto from "@/components/ProgressivePhoto";
+import PhotoHistogram from "@/components/PhotoHistogram";
 import { StageFade } from "@/components/MotionPrimitives";
 import { LensBlueprint } from "@/components/LensBlueprints";
 import type { Metadata } from "next";
@@ -373,6 +374,8 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
           {photo.altitude != null && <SpecRow icon="altitude" label="Altitude" v={`${Number(photo.altitude).toFixed(1)} m`} />}
           {coordText && <SpecRow icon="my_location" label="Coordinates" v={coordText} />}
         </div>
+        <Separator />
+        <PhotoHistogram photoId={photo.id} />
         {hasGearPlate && (
           <>
             <Separator />
@@ -462,6 +465,8 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
           </div>
           {renderGearPlate("wide")}
         </div>
+        <Separator />
+        <PhotoHistogram photoId={photo.id} />
       </section>
     </Card>
   );
