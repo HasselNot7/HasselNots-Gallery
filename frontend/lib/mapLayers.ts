@@ -405,7 +405,7 @@ const LAYER_STYLE = `
     padding: 10px 3px 3px;
     background: linear-gradient(to top, rgba(16, 16, 16, 0.80) 0%, rgba(16, 16, 16, 0.34) 60%, transparent 100%);
     color: #ffffff;
-    font-family: system-ui, -apple-system, 'PingFang SC', 'Noto Sans SC', sans-serif;
+    font-family: var(--font-sans, "JetBrains Mono", "Noto Serif SC", sans-serif);
     font-size: 9.5px;
     font-weight: 500;
     letter-spacing: 0.01em;
@@ -470,7 +470,7 @@ const LAYER_STYLE = `
     align-items: center;
     gap: 6px;
     padding: 0 2px;
-    font-family: system-ui, -apple-system, 'PingFang SC', 'Noto Sans SC', sans-serif;
+    font-family: var(--font-sans, "JetBrains Mono", "Noto Serif SC", sans-serif);
     font-size: 10px;
     font-weight: 500;
     letter-spacing: 0.08em;
@@ -542,7 +542,7 @@ const LAYER_STYLE = `
   }
   .scheme-btn-name {
     width: 100%;
-    font-family: system-ui, -apple-system, 'PingFang SC', 'Noto Sans SC', sans-serif;
+    font-family: var(--font-sans, "JetBrains Mono", "Noto Serif SC", sans-serif);
     font-size: 10.5px;
     font-weight: 400;
     line-height: 1.2;
