@@ -103,11 +103,11 @@ function normalizeBins(raw: Uint32Array): number[] {
   return smooth.map((v) => Math.min(1, v / peak));
 }
 
-function areaPath(values: number[], width: number, height: number): string {
+function curvePath(values: number[], width: number, height: number): string {
   if (!values.length) return "";
   const step = width / (values.length - 1);
   const pts = values.map((v, i) => [i * step, height - v * (height - 4) - 1] as const);
-  let d = `M 0 ${height} L ${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+  let d = `M ${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
   for (let i = 1; i < pts.length; i++) {
     const [x0, y0] = pts[i - 1];
     const [x1, y1] = pts[i];
@@ -116,8 +116,14 @@ function areaPath(values: number[], width: number, height: number): string {
     d += ` Q ${x0.toFixed(1)} ${y0.toFixed(1)} ${mx} ${my}`;
   }
   const last = pts[pts.length - 1];
-  d += ` L ${last[0].toFixed(1)} ${last[1].toFixed(1)} L ${width} ${height} Z`;
+  d += ` L ${last[0].toFixed(1)} ${last[1].toFixed(1)}`;
   return d;
+}
+
+function areaPath(values: number[], width: number, height: number): string {
+  const top = curvePath(values, width, height);
+  if (!top) return "";
+  return `M 0 ${height} L ${top.slice(2)} L ${width} ${height} Z`;
 }
 
 export default function PhotoHistogram({
@@ -261,23 +267,31 @@ export default function PhotoHistogram({
             aria-label={mode === "rgb" ? "RGB 直方图" : "亮度直方图"}
           >
             {/* 25% / 50% / 75% 曝光分度细线 */}
-            <line x1="64" y1="0" x2="64" y2="64" stroke="rgba(20,20,20,0.07)" strokeWidth="1" strokeDasharray="2 2" />
-            <line x1="128" y1="0" x2="128" y2="64" stroke="rgba(20,20,20,0.09)" strokeWidth="1" strokeDasharray="2 2" />
-            <line x1="192" y1="0" x2="192" y2="64" stroke="rgba(20,20,20,0.07)" strokeWidth="1" strokeDasharray="2 2" />
+            <line x1="64" y1="0" x2="64" y2="64" stroke="rgba(20,20,20,0.08)" strokeWidth="1" strokeDasharray="2 2" vectorEffect="non-scaling-stroke" />
+            <line x1="128" y1="0" x2="128" y2="64" stroke="rgba(20,20,20,0.10)" strokeWidth="1" strokeDasharray="2 2" vectorEffect="non-scaling-stroke" />
+            <line x1="192" y1="0" x2="192" y2="64" stroke="rgba(20,20,20,0.08)" strokeWidth="1" strokeDasharray="2 2" vectorEffect="non-scaling-stroke" />
 
             {mode === "rgb" ? (
               <g style={{ mixBlendMode: "multiply" }}>
-                <path d={areaPath(data.r, 256, 64)} fill="rgba(217, 83, 79, 0.34)" stroke="rgba(217, 83, 79, 0.72)" strokeWidth="0.9" />
-                <path d={areaPath(data.g, 256, 64)} fill="rgba(66, 165, 108, 0.34)" stroke="rgba(66, 165, 108, 0.72)" strokeWidth="0.9" />
-                <path d={areaPath(data.b, 256, 64)} fill="rgba(72, 132, 206, 0.34)" stroke="rgba(72, 132, 206, 0.72)" strokeWidth="0.9" />
+                <path d={areaPath(data.r, 256, 64)} fill="rgba(217, 83, 79, 0.34)" stroke="none" />
+                <path d={areaPath(data.g, 256, 64)} fill="rgba(66, 165, 108, 0.34)" stroke="none" />
+                <path d={areaPath(data.b, 256, 64)} fill="rgba(72, 132, 206, 0.34)" stroke="none" />
+                <path d={curvePath(data.r, 256, 64)} fill="none" stroke="rgba(217, 83, 79, 0.78)" strokeWidth="1.1" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+                <path d={curvePath(data.g, 256, 64)} fill="none" stroke="rgba(66, 165, 108, 0.78)" strokeWidth="1.1" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+                <path d={curvePath(data.b, 256, 64)} fill="none" stroke="rgba(72, 132, 206, 0.78)" strokeWidth="1.1" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
               </g>
             ) : (
-              <path
-                d={areaPath(data.l, 256, 64)}
-                fill="rgba(20, 20, 20, 0.16)"
-                stroke="rgba(20, 20, 20, 0.78)"
-                strokeWidth="1.1"
-              />
+              <g>
+                <path d={areaPath(data.l, 256, 64)} fill="rgba(20, 20, 20, 0.16)" stroke="none" />
+                <path
+                  d={curvePath(data.l, 256, 64)}
+                  fill="none"
+                  stroke="rgba(20, 20, 20, 0.78)"
+                  strokeWidth="1.2"
+                  strokeLinejoin="round"
+                  vectorEffect="non-scaling-stroke"
+                />
+              </g>
             )}
           </svg>
         </div>
