@@ -86,7 +86,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
           <header className="mb-10 border-b border-border-subtle pb-7">
             <h1
               className="text-2xl md:text-4xl text-primary leading-tight mb-4"
-              style={{ fontFamily: "var(--font-display)", fontWeight: 400 }}
+              style={{ fontFamily: "var(--font-display)", fontWeight: 600 }}
             >
               {article.title}
             </h1>

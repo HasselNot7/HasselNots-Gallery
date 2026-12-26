@@ -70,7 +70,7 @@ export default async function BlogPage() {
 
                         <h2
                           className="text-xl text-primary transition-opacity group-hover:opacity-75 md:text-2xl"
-                          style={{ fontFamily: "var(--font-display)", fontWeight: 400 }}
+                          style={{ fontFamily: "var(--font-display)", fontWeight: 600 }}
                         >
                           {a.title}
                         </h2>

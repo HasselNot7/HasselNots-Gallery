@@ -114,7 +114,7 @@ export default function HomeShowcase({
                         <div className="min-w-0">
                           <h3
                             className="truncate text-[16px] text-primary transition-opacity group-hover:opacity-70"
-                            style={{ fontFamily: "var(--font-display)" }}
+                            style={{ fontFamily: "var(--font-display)", fontWeight: 500 }}
                           >
                             {displayTitle}
                           </h3>

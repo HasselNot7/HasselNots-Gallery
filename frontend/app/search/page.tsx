@@ -489,7 +489,7 @@ function SearchContent() {
                         <div className="min-w-0 flex-1">
                           <h3
                             className="truncate text-[16px] text-primary"
-                            style={{ fontFamily: "var(--font-display)" }}
+                            style={{ fontFamily: "var(--font-display)", fontWeight: 500 }}
                           >
                             {alb.title}
                           </h3>
@@ -577,7 +577,7 @@ function SearchContent() {
                           <div className="flex flex-wrap items-baseline justify-between gap-2">
                             <h3
                               className="text-lg text-primary"
-                              style={{ fontFamily: "var(--font-display)" }}
+                              style={{ fontFamily: "var(--font-display)", fontWeight: 600 }}
                             >
                               {a.title}
                             </h3>

@@ -70,7 +70,7 @@ export default async function AlbumPage({ params }: { params: Promise<{ slug: st
               <div className="min-w-0">
                 <h1
                   className="text-2xl md:text-4xl text-primary tracking-[0.02em]"
-                  style={{ fontFamily: "var(--font-display)", fontWeight: 400 }}
+                  style={{ fontFamily: "var(--font-display)", fontWeight: 600 }}
                 >
                   {album.title}
                 </h1>

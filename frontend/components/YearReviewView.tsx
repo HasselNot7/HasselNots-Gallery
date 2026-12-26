@@ -6,6 +6,7 @@ import { motion } from "motion/react";
 import { Skeleton } from "@heroui/react";
 import { StageFade } from "@/components/MotionPrimitives";
 import YearReviewCuratorModal, { type YearReviewCuration } from "@/components/YearReviewCuratorModal";
+import YearPosterModal from "@/components/YearPosterModal";
 import { getAuthServerSnapshot, getAuthSnapshot, subscribeAuth } from "@/lib/api";
 import { useSiteConfig } from "@/lib/site-config";
 
@@ -138,7 +139,7 @@ function EditorialSection({
           <div>
             <h2
               className="text-[19px] leading-snug tracking-[0.04em] text-primary md:text-[21px]"
-              style={{ fontFamily: "'Noto Serif SC', serif", fontWeight: 500 }}
+              style={{ fontFamily: "'Noto Serif SC', serif", fontWeight: 600 }}
             >
               {title}
             </h2>
@@ -381,6 +382,7 @@ export default function YearReviewView({
   const [data, setData] = useState<YearReviewData | null>(initialData);
   const [loading, setLoading] = useState(!initialData);
   const [curatorOpen, setCuratorOpen] = useState(false);
+  const [posterOpen, setPosterOpen] = useState(false);
   const skippedInitialRef = useRef(Boolean(initialData));
 
   const loadYear = useCallback((target: string) => {
@@ -495,7 +497,15 @@ export default function YearReviewView({
           </h1>
 
           <div className="mt-7 flex flex-col items-center justify-between gap-3 md:mt-10 md:flex-row md:items-end">
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setPosterOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-white/80 px-3 py-1 text-[11px] text-on-surface-variant backdrop-blur-sm transition-colors hover:border-primary/40 hover:text-primary cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[14px]">download</span>
+                <span>导出海报</span>
+              </button>
               {authed && (
                 <button
                   type="button"
@@ -539,7 +549,7 @@ export default function YearReviewView({
                 <div>
                   <div
                     className="text-lg tracking-[0.03em] text-primary transition-colors group-hover:text-tertiary md:text-xl"
-                    style={{ fontFamily: "var(--font-display)" }}
+                    style={{ fontFamily: "var(--font-display)", fontWeight: 500 }}
                   >
                     {heroFrame.title || "Untitled"}
                   </div>
@@ -897,6 +907,15 @@ export default function YearReviewView({
         </EditorialSection>
       )}
       </div>
+
+      {posterOpen && (
+        <YearPosterModal
+          isOpen={posterOpen}
+          data={data}
+          masthead={customMasthead || defaultMasthead}
+          onClose={() => setPosterOpen(false)}
+        />
+      )}
 
       {authed && curatorOpen && (
         <YearReviewCuratorModal

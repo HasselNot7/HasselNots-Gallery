@@ -75,7 +75,7 @@ export default async function AlbumsPage() {
                         </span>
                         <h2
                           className="truncate text-[18px] text-primary transition-opacity group-hover:opacity-70"
-                          style={{ fontFamily: "var(--font-display)" }}
+                          style={{ fontFamily: "var(--font-display)", fontWeight: 600 }}
                         >
                           {album.title}
                         </h2>

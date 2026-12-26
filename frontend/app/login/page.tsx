@@ -34,7 +34,7 @@ export default function LoginPage() {
               </div>
               <h1
                 className="text-2xl text-primary"
-                style={{ fontFamily: "var(--font-display)", fontWeight: 400 }}
+                style={{ fontFamily: "var(--font-display)", fontWeight: 600 }}
               >
                 管理登录
               </h1>
