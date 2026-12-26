@@ -3336,6 +3336,7 @@ export function LensBlueprint({
   showDimensions = false,
   variant = 1,
   orientation = "auto",
+  horizontalSize = "sm",
   className = "",
 }: {
   brand?: string;
@@ -3346,6 +3347,7 @@ export function LensBlueprint({
   variant?: 0 | 1 | 2;
   /** "horizontal" 会把竖构图镜头顺时针旋转 90° 横放（卡口在左、前组在右），适合扁长信息卡片 */
   orientation?: "auto" | "horizontal";
+  horizontalSize?: "sm" | "md";
   className?: string;
 }) {
   const b = brand.toLowerCase();
@@ -3375,7 +3377,11 @@ export function LensBlueprint({
           showDimensions={showDimensions}
           variant={variant}
           orientation="auto"
-          className="h-[176px] w-[58px] shrink-0 rotate-90"
+          className={
+            horizontalSize === "md"
+              ? "h-[228px] w-[76px] shrink-0 rotate-90"
+              : "h-[176px] w-[58px] shrink-0 rotate-90"
+          }
         />
       </div>
     );

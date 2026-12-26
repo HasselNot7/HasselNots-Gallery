@@ -209,10 +209,14 @@ export default function PhotoHistogram({
   if (!data) {
     return (
       <div className="flex flex-col gap-2">
-        <div className="h-[54px] w-full animate-pulse rounded-lg bg-primary/[0.04]" />
+        <div
+          className={`w-full animate-pulse rounded-lg bg-primary/[0.04] ${
+            layout === "horizontal" ? "h-[54px]" : "h-[70px]"
+          }`}
+        />
         <div className="grid grid-cols-5 gap-1.5">
           {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="h-4 animate-pulse rounded-md bg-primary/[0.04]" />
+            <div key={i} className="h-5 animate-pulse rounded-md bg-primary/[0.04]" />
           ))}
         </div>
       </div>
@@ -259,10 +263,10 @@ export default function PhotoHistogram({
         }
       >
         {/* 光学曝光直方图 */}
-        <div className="overflow-hidden rounded-lg border border-border-subtle/80 bg-surface px-1.5 pt-1 pb-0">
+        <div className="overflow-hidden rounded-lg border border-border-subtle/80 bg-surface px-1.5 pt-1.5 pb-0">
           <svg
             viewBox="0 0 256 64"
-            className={`block w-full ${layout === "horizontal" ? "h-[52px]" : "h-[50px]"}`}
+            className={`block w-full ${layout === "horizontal" ? "h-[52px]" : "h-[68px]"}`}
             preserveAspectRatio="none"
             aria-label={mode === "rgb" ? "RGB 直方图" : "亮度直方图"}
           >
@@ -311,7 +315,7 @@ export default function PhotoHistogram({
                 >
                   <span
                     className={`block w-full rounded-[4px] shadow-[inset_0_0_0_1px_rgba(20,20,20,0.08)] ${
-                      layout === "horizontal" ? "h-6" : "h-4"
+                      layout === "horizontal" ? "h-6" : "h-5"
                     }`}
                     style={{ backgroundColor: hex }}
                   />

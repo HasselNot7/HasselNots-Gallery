@@ -90,7 +90,7 @@ function ExifTile({
       <Link
         href={href}
         title={`筛选 ${text} 拍摄的作品`}
-        className="group flex items-baseline justify-between gap-3 rounded-xl border border-border-subtle bg-surface px-3.5 py-2 transition-colors hover:border-primary/40 hover:bg-primary/[0.03]"
+        className="group flex items-baseline justify-between gap-3 rounded-xl border border-border-subtle bg-surface px-3.5 py-2.5 transition-colors hover:border-primary/40 hover:bg-primary/[0.03]"
       >
         <div className="flex min-w-0 flex-1 items-baseline justify-between gap-3">{content}</div>
         <span
@@ -106,7 +106,7 @@ function ExifTile({
   return (
     <div
       className={`flex items-baseline justify-between gap-2 rounded-xl border border-border-subtle bg-surface ${
-        compact ? "px-3 py-1.5" : "px-3.5 py-2"
+        compact ? "px-3 py-2" : "px-3.5 py-2.5"
       }`}
     >
       {content}
@@ -237,12 +237,13 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
   /** 独立无遮挡的实拍镜头 CAD 工程蓝图展示栏（横置排布，收紧卡片高度同时放大蓝图细节） */
   const renderGearPlate = (variant: "compact" | "wide") => {
     if (!hasDedicatedLens) return null;
-    const cellHeight = variant === "wide" ? "h-[79px]" : "h-[62px]";
+    const isWide = variant === "wide";
+    const cellHeight = isWide ? "h-[86px]" : "min-h-[84px] flex-1";
     return (
       <Link
         href={`/gallery?lens=${encodeURIComponent(photo.lens_model)}`}
         title={`查看 ${photo.lens_model} 拍摄的作品`}
-        className={`group flex w-full items-center justify-center overflow-hidden rounded-xl border border-border-subtle/80 bg-surface/85 px-4 py-1 text-primary/68 transition-all duration-300 hover:border-primary/40 hover:text-primary ${cellHeight}`}
+        className={`group flex w-full items-center justify-center overflow-hidden rounded-xl border border-border-subtle/80 bg-surface/85 px-4 py-2 text-primary/68 transition-all duration-300 hover:border-primary/40 hover:text-primary ${cellHeight}`}
       >
         <LensBlueprint
           brand={photo.lens_make || ""}
@@ -250,7 +251,10 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
           focal={photo.focal_length || ""}
           aperture={photo.aperture || ""}
           orientation="horizontal"
-          className="h-full w-full max-w-[200px] transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+          horizontalSize={isWide ? "sm" : "md"}
+          className={`h-full w-full transition-transform duration-500 ease-out group-hover:scale-[1.03] ${
+            isWide ? "max-w-[200px]" : "max-w-[260px]"
+          }`}
         />
       </Link>
     );
@@ -323,11 +327,11 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
 
   const sideInfoCard = (
     <Card
-      className={`gap-4 rounded-2xl border border-border-subtle bg-surface p-4 shadow-none md:p-5 ${
+      className={`gap-5 rounded-2xl border border-border-subtle bg-surface p-5 shadow-none md:p-6 ${
         layoutMode === "portrait" ? "lg:flex-1" : ""
       }`}
     >
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2.5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
             <PhotoTitleEditable
@@ -346,11 +350,11 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
       )}
 
       <section
-        className={`flex flex-col gap-2.5 rounded-xl border border-border-subtle bg-[#f8f7f3]/80 p-3 ${
-          layoutMode === "portrait" ? "lg:flex-1 lg:justify-between" : ""
+        className={`flex flex-col gap-3.5 rounded-xl border border-border-subtle bg-[#f8f7f3]/80 p-4 ${
+          layoutMode === "portrait" ? "lg:flex-1" : ""
         }`}
       >
-        <header className="flex items-center justify-between gap-2 border-b border-border-subtle/80 pb-2">
+        <header className="flex items-center justify-between gap-2 border-b border-border-subtle/80 pb-2.5">
           <div className="flex min-w-0 items-center gap-2">
             <span className="material-symbols-outlined text-on-surface-variant" style={{ fontSize: 15 }}>
               tune
@@ -367,7 +371,7 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
         {(deviceFields.length > 0 || exposureFields.length > 0) && (
           <div className="relative z-10 flex flex-col gap-2">
             {deviceFields.length > 0 && (
-              <div className="flex flex-col gap-1.5">
+              <div className="flex flex-col gap-2">
                 {deviceFields.map((f) => (
                   <ExifTile key={f.label} icon={f.icon} label={f.label} prefix={f.prefix} value={f.value} href={f.href} />
                 ))}
@@ -375,7 +379,7 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
             )}
 
             {exposureFields.length > 0 && (
-              <div className="grid grid-cols-2 gap-1.5">
+              <div className="grid grid-cols-2 gap-2">
                 {exposureFields.map((f) => (
                   <ExifTile
                     key={f.label}
@@ -391,18 +395,18 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
           </div>
         )}
 
-        <div className="flex flex-col gap-1 border-t border-border-subtle/80 pt-2.5">
+        <div className="flex flex-col gap-1.5 border-t border-border-subtle/80 pt-3">
           <SpecRow icon="aspect_ratio" label="Dimensions" v={`${photo.image_width} × ${photo.image_height} px · ${megapixels} MP`} />
           {photo.altitude != null && <SpecRow icon="altitude" label="Altitude" v={`${Number(photo.altitude).toFixed(1)} m`} />}
           {coordText && <SpecRow icon="my_location" label="Coordinates" v={coordText} />}
         </div>
 
-        <div className="border-t border-border-subtle/80 pt-2.5">
+        <div className="border-t border-border-subtle/80 pt-3">
           <PhotoHistogram photoId={photo.id} />
         </div>
 
         {hasGearPlate && (
-          <div className="border-t border-border-subtle/80 pt-2.5">
+          <div className="flex flex-1 flex-col border-t border-border-subtle/80 pt-3">
             {renderGearPlate("compact")}
           </div>
         )}
