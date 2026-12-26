@@ -554,6 +554,27 @@
   letter-spacing: 0.05em;
   color: var(--color-outline);
 }
+.mp-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mp-zoom {
+  padding: 2px 7px;
+  border-radius: 9999px;
+  border: 1px solid rgba(20, 20, 20, 0.14);
+  background: var(--color-surface);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.4;
+  color: var(--color-on-surface-variant);
+  cursor: pointer;
+  transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease;
+}
+.mp-zoom:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
 .mp-all {
   font-family: var(--font-mono);
   font-size: 10.5px;

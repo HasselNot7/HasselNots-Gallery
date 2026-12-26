@@ -361,12 +361,37 @@ export default function MapClient({
         Array.from(centroid, ([name, c]) => [name, [c.lat / c.n, c.lng / c.n]] as [string, [number, number]])
       );
 
+      const popupClusters = new WeakMap<object, Cluster<MapMarker>>();
+
+      const clusterHasSpread = (c: Cluster<MapMarker>) => {
+        if (c.photos.length <= 1) return false;
+        let minLat = Infinity, maxLat = -Infinity, minLng = Infinity, maxLng = -Infinity;
+        for (const p of c.photos) {
+          if (p.latitude < minLat) minLat = p.latitude;
+          if (p.latitude > maxLat) maxLat = p.latitude;
+          if (p.longitude < minLng) minLng = p.longitude;
+          if (p.longitude > maxLng) maxLng = p.longitude;
+        }
+        return maxLat - minLat > 0.0005 || maxLng - minLng > 0.0005;
+      };
+
+      const dominantName = (c: Cluster<MapMarker>) => {
+        if (c.names.length <= 1) return c.names[0] ?? "未标注地点";
+        const counts = new Map<string, number>();
+        for (const p of c.photos) {
+          const n = p.location?.trim();
+          if (n) counts.set(n, (counts.get(n) || 0) + 1);
+        }
+        const top = Array.from(counts.entries()).sort((a, b) => b[1] - a[1])[0]?.[0] ?? c.names[0];
+        return `${top} 等 ${c.names.length} 处`;
+      };
+
       const popupHtml = (c: Cluster<MapMarker>) => {
         // 弹窗里报 GPS 原始坐标，不跟着底图基准走：换张底图不该改变一个地点的经纬度
         const n = c.photos.length || 1;
         const wLat = c.photos.reduce((s, p) => s + p.latitude, 0) / n;
         const wLng = c.photos.reduce((s, p) => s + p.longitude, 0) / n;
-        const locName = c.names[0] ?? "未标注地点";
+        const locName = dominantName(c);
         const coordStr = formatCoord(wLat, wLng);
 
         // 单张照片：16:10 宽幅画册封面 + 底部标题/EXIF 细字
@@ -410,7 +435,10 @@ export default function MapClient({
           })
           .join("");
         const span = formatDateSpan(c.photos);
-        const galleryHref = c.names[0] ? `/gallery?location=${encodeURIComponent(c.names[0])}` : "/gallery";
+        const canExpand = clusterHasSpread(c);
+        const galleryHref = c.names.length === 1 && c.names[0]
+          ? `/gallery?location=${encodeURIComponent(c.names[0])}`
+          : "";
 
         return `<div class="mp mp--grid">
           <div class="mp-head">
@@ -426,21 +454,18 @@ export default function MapClient({
           </div>
           <div class="mp-foot">
             <span class="mp-span">${esc(span)}</span>
-            <a class="mp-all" href="${galleryHref}">全部 ${c.count} 张 ↗</a>
+            <div class="mp-actions">
+              ${canExpand ? `<button type="button" class="mp-zoom" data-mp-zoom="1">展开</button>` : ""}
+              ${galleryHref ? `<a class="mp-all" href="${galleryHref}">全部 ${c.count} 张 ↗</a>` : ""}
+            </div>
           </div>
         </div>`;
       };
 
       /**
-       * 按当前 zoom 重画标记。聚合只是视觉合并、不代表数据合并，因此点击分两种：
-       * - 簇内所有点同属一个 location_name -> 只弹该坐标的照片。不回写列表选中：
-       *   簇是「该地点在这个坐标上的那几张」，列表行是「该地点全部照片」，两者数量
-       *   常常不等（北京 17 张里这个簇只占 12），点亮一行会让用户以为数字对不上；
-       *   桌面端还会顺带把列表滚过去。选中只由列表 → 地图单向驱动。
-       * - 簇跨多个 location_name -> 放大到簇范围（至少一级），并清除选中与强调态，
-       *   因为视野已经离开原选中地点，列表再高亮它会造成 UI 与视野错位
-       * 重建一律走 markersByName 注册表（不另起 layerGroup），否则 zoomend 之后
-       * applyEmphasis() 会操作已销毁的 marker 而静默失效。
+       * 按当前 zoom 重画标记。
+       * 无论单地点还是跨地点聚合簇，点击一律直接弹出照片画册（免去反复点开再点开）；
+       * 若簇内包含多个分散坐标，弹窗底栏提供「展开」按钮按需放大拆分。
        */
       const render = () => {
         markersByName.current.forEach((list) => list.forEach((e) => map.removeLayer(e.marker)));
@@ -465,31 +490,17 @@ export default function MapClient({
             else markersByName.current.set(n, [entry]);
           });
 
-          if (c.names.length <= 1) {
-            // 不传 maxHeight：Leaflet 一旦启用它就会给内容加 .leaflet-popup-scrolled 的第二层滚动，
-            // 与内层 .mp-list 叠成两层两条滚动条。
-            // 顶部留 64px：搜索浮层盖在地图上方，弹窗右上角的 ✕ 会落到它下面 ——
-            // .leaflet-map-pane 带 transform 自成层叠上下文，弹窗的 z-700 出不去那个上下文，
-            // 压不过搜索层的 z-600，只能靠 autoPan 把弹窗整体推离顶部。
-            marker.bindPopup(popupHtml(c), {
-              maxWidth: 304,
-              autoPanPaddingTopLeft: [16, 64],
-              autoPanPaddingBottomRight: [16, 16],
-            });
-          } else {
-            marker.on("click", () => {
-              selectRef.current?.(null);
-              const b = L.latLngBounds(
-                c.photos.map(
-                  (p) => fromWgs(p.latitude, p.longitude, datumRef.current) as [number, number]
-                )
-              );
-              // 至少放大一级；上限 +3 级，避免退化边界（同坐标多地点）一步跳到最大缩放
-              const fit = map.getBoundsZoom(b);
-              const target = Math.min(zoom + 3, map.getMaxZoom(), Math.max(zoom + 1, fit));
-              map.flyTo(b.getCenter(), target, { duration: 0.8 });
-            });
-          }
+          // 不传 maxHeight：Leaflet 一旦启用它就会给内容加 .leaflet-popup-scrolled 的第二层滚动，
+          // 与内层 .mp-list 叠成两层两条滚动条。
+          // 顶部留 64px：搜索浮层盖在地图上方，弹窗右上角的 ✕ 会落到它下面 ——
+          // 靠 autoPan 把弹窗整体推离顶部。
+          marker.bindPopup(popupHtml(c), {
+            maxWidth: 304,
+            autoPanPaddingTopLeft: [16, 64],
+            autoPanPaddingBottomRight: [16, 16],
+          });
+          const popup = marker.getPopup();
+          if (popup) popupClusters.set(popup, c);
         });
 
         applyEmphasis();
@@ -498,10 +509,10 @@ export default function MapClient({
       map.on("zoomend", render);
 
       /*
-       * 底部渐隐：滚到底必须消失，否则用户以为下面还有内容。
-       * 监听成对挂在 popupopen / popupclose 上 —— 挂在别处会每次开弹窗叠一个监听器。
+       * 底部渐隐与「展开」放大按钮：成对挂在 popupopen / popupclose 上，防止监听器泄漏。
        */
       let fade: { root: HTMLElement; list: HTMLElement } | null = null;
+      let zoomCleanup: (() => void) | null = null;
       const syncFade = () => {
         if (!fade) return;
         const atBottom = fade.list.scrollTop + fade.list.clientHeight >= fade.list.scrollHeight - 1;
@@ -510,14 +521,36 @@ export default function MapClient({
       map.on("popupopen", (e: { popup: { getElement(): HTMLElement | null } }) => {
         const root = e.popup.getElement()?.querySelector<HTMLElement>(".mp");
         const list = root?.querySelector<HTMLElement>(".mp-list");
-        if (!root || !list) return;
-        fade = { root, list };
-        list.addEventListener("scroll", syncFade);
-        syncFade();
+        if (root && list) {
+          fade = { root, list };
+          list.addEventListener("scroll", syncFade);
+          syncFade();
+        }
+        const zoomBtn = root?.querySelector<HTMLButtonElement>("[data-mp-zoom]");
+        const cluster = popupClusters.get(e.popup);
+        if (zoomBtn && cluster) {
+          const onExpand = () => {
+            map.closePopup();
+            selectRef.current?.(null);
+            const b = L.latLngBounds(
+              cluster.photos.map(
+                (p) => fromWgs(p.latitude, p.longitude, datumRef.current) as [number, number]
+              )
+            );
+            const curZoom = map.getZoom();
+            const fit = map.getBoundsZoom(b);
+            const target = Math.min(curZoom + 3, map.getMaxZoom(), Math.max(curZoom + 1, fit));
+            map.flyTo(b.getCenter(), target, { duration: 0.8 });
+          };
+          zoomBtn.addEventListener("click", onExpand);
+          zoomCleanup = () => zoomBtn.removeEventListener("click", onExpand);
+        }
       });
       map.on("popupclose", () => {
         fade?.list.removeEventListener("scroll", syncFade);
         fade = null;
+        zoomCleanup?.();
+        zoomCleanup = null;
       });
 
       // Leaflet 的 ESC 只在焦点落在地图容器/代理元素上才生效，而点完标记焦点停在 marker
