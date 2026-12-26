@@ -108,7 +108,7 @@ export default function Navbar({
           </div>
         </div>
 
-        <div className="hidden md:flex items-center gap-8">
+        <div className="hidden md:flex items-center gap-7">
           {links.map((link) => {
             const active = isActiveLink(link.href);
             return (
@@ -116,7 +116,7 @@ export default function Navbar({
                 key={link.href}
                 href={link.href}
                 style={navFontStyle}
-                className={`relative text-label-caps text-[15px] pb-1 transition-colors ${
+                className={`relative inline-flex h-8 items-center text-label-caps text-[15px] leading-none transition-colors ${
                   lightOnDark
                     ? active
                       ? "text-white"
@@ -131,7 +131,7 @@ export default function Navbar({
                   <motion.span
                     layoutId="nav-active-underline"
                     transition={{ type: "spring", stiffness: 420, damping: 36 }}
-                    className={`pointer-events-none absolute inset-x-0 bottom-0 h-[1.5px] ${
+                    className={`pointer-events-none absolute inset-x-0 bottom-[2px] h-[1.5px] ${
                       lightOnDark ? "bg-white" : "bg-primary"
                     }`}
                   />
@@ -140,49 +140,51 @@ export default function Navbar({
             );
           })}
 
-          <button
-            type="button"
-            onClick={() => {
-              if (pathname === "/search") return;
-              triggerCommandPalette();
-            }}
-            title="搜索 (⌘K)"
-            aria-label="打开快捷搜索面板"
-            className={`flex items-center justify-center w-9 h-9 transition-colors cursor-pointer ${
-              lightOnDark
-                ? pathname === "/search"
-                  ? "text-white"
-                  : "text-white/75 hover:text-white"
-                : pathname === "/search"
-                  ? "text-primary"
-                  : "text-on-surface-variant hover:text-primary"
-            }`}
-          >
-            <span className="material-symbols-outlined text-[22px]">search</span>
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                if (pathname === "/search") return;
+                triggerCommandPalette();
+              }}
+              title="搜索 (⌘K)"
+              aria-label="打开快捷搜索面板"
+              className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors cursor-pointer ${
+                lightOnDark
+                  ? pathname === "/search"
+                    ? "text-white"
+                    : "text-white/75 hover:text-white hover:bg-white/10"
+                  : pathname === "/search"
+                    ? "text-primary"
+                    : "text-on-surface-variant hover:text-primary hover:bg-primary/[0.06]"
+              }`}
+            >
+              <span className="material-symbols-outlined text-[20px] leading-none">search</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={toggleTheme}
-            title={isDark ? "切换浅色模式" : "切换深色模式"}
-            aria-label={isDark ? "切换浅色模式" : "切换深色模式"}
-            className={`flex items-center justify-center w-9 h-9 rounded-full transition-colors cursor-pointer ${
-              lightOnDark
-                ? "text-white/75 hover:text-white hover:bg-white/10"
-                : "text-on-surface-variant hover:text-primary hover:bg-primary/[0.06]"
-            }`}
-          >
-            <span className="material-symbols-outlined text-[20px]">
-              {isDark ? "light_mode" : "dark_mode"}
-            </span>
-          </button>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              title={isDark ? "切换浅色模式" : "切换深色模式"}
+              aria-label={isDark ? "切换浅色模式" : "切换深色模式"}
+              className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors cursor-pointer ${
+                lightOnDark
+                  ? "text-white/75 hover:text-white hover:bg-white/10"
+                  : "text-on-surface-variant hover:text-primary hover:bg-primary/[0.06]"
+              }`}
+            >
+              <span className="material-symbols-outlined text-[19px] leading-none">
+                {isDark ? "light_mode" : "dark_mode"}
+              </span>
+            </button>
+          </div>
 
           {authed && (
             <Button
               variant={lightOnDark ? "outline" : "primary"}
               size="sm"
               style={navFontStyle}
-              className={lightOnDark ? "border-white/30 bg-white/10 text-white hover:bg-white/20" : undefined}
+              className={`h-8 leading-none ${lightOnDark ? "border-white/30 bg-white/10 text-white hover:bg-white/20" : ""}`}
               onPress={handleLogout}
             >
               退出登录
