@@ -219,6 +219,61 @@ export const TILE_LAYERS: TileLayerDef[] = [
 /** 站点默认底图解析不到时的兜底图层名 */
 export const FALLBACK_LAYER_NAME = "Hybrid";
 
+const DEFAULT_SAT_ORDER = ["Hybrid", "OSM Hybrid", "Bing Hybrid", "Bing Satellite", "Satellite"];
+const DEFAULT_VEC_ORDER = ["Gaode", "Bing", "Streets", "Light", "Voyager", "Dark"];
+
+export interface OrderedTileLayerEntry {
+  def: TileLayerDef;
+  /** 在 getEffectiveTileLayers 中的原始下标（供 localStorage 记忆使用，不受排序影响） */
+  index: number;
+}
+
+/**
+ * 按后台配置的 map_layer_order 将图层分为「卫星影像」与「矢量地图」两组并排序。
+ * 未在自定义序列里的图层按内置默认顺序接在末尾，保证新增图层与自定义 XYZ 图层不会丢。
+ */
+export function getGroupedOrderedTileLayers(
+  config?: Partial<MapConfig> | null
+): { satellite: OrderedTileLayerEntry[]; vector: OrderedTileLayerEntry[] } {
+  const effective = getEffectiveTileLayers(config);
+  const customNames = (config?.map_layer_order || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const rankMap = new Map<string, number>();
+  customNames.forEach((name, idx) => {
+    if (!rankMap.has(name)) rankMap.set(name, idx);
+  });
+
+  const sortGroup = (
+    entries: OrderedTileLayerEntry[],
+    defaultOrder: string[]
+  ): OrderedTileLayerEntry[] =>
+    [...entries].sort((a, b) => {
+      const ra = rankMap.get(a.def.name);
+      const rb = rankMap.get(b.def.name);
+      if (ra !== undefined && rb !== undefined) return ra - rb;
+      if (ra !== undefined) return -1;
+      if (rb !== undefined) return 1;
+      const da = defaultOrder.indexOf(a.def.name);
+      const db = defaultOrder.indexOf(b.def.name);
+      if (da !== db) return (da < 0 ? 999 : da) - (db < 0 ? 999 : db);
+      return a.index - b.index;
+    });
+
+  const all: OrderedTileLayerEntry[] = effective.map((def, index) => ({ def, index }));
+  return {
+    satellite: sortGroup(
+      all.filter(({ def }) => def.category === "satellite"),
+      DEFAULT_SAT_ORDER
+    ),
+    vector: sortGroup(
+      all.filter(({ def }) => def.category !== "satellite"),
+      DEFAULT_VEC_ORDER
+    ),
+  };
+}
+
 /**
  * 返回运行时有效的完整图层列表：9 个内置图层 +（若后台配置了合法的自定义 XYZ 地址）追加自定义图层。
  * 追加在末尾以保证既有访客 localStorage 中保存的图层下标不发生错位。
@@ -755,29 +810,12 @@ export function attachLayerSwitcher(
   const list = document.createElement("div");
   list.className = "scheme-btn-list";
 
-  // 按「卫星影像 / 矢量地图」分组展示，同时每个按钮仍绑定原始数组下标，保持 localStorage 兼容
-  const satIndices = activeDefs
-    .map((d, idx) => ({ d, idx }))
-    .filter(({ d }) => d.category === "satellite")
-    .sort((a, b) => {
-      const order = ["Hybrid", "OSM Hybrid", "Bing Hybrid", "Bing Satellite", "Satellite"];
-      const ia = order.indexOf(a.d.name);
-      const ib = order.indexOf(b.d.name);
-      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
-    });
-  const vecIndices = activeDefs
-    .map((d, idx) => ({ d, idx }))
-    .filter(({ d }) => d.category !== "satellite")
-    .sort((a, b) => {
-      const order = ["Gaode", "Bing", "Streets", "Light", "Voyager", "Dark"];
-      const ia = order.indexOf(a.d.name);
-      const ib = order.indexOf(b.d.name);
-      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
-    });
+  // 按「卫星影像 / 矢量地图」分组并套用后台自定义排序；每个按钮仍绑定原始数组下标，保持 localStorage 兼容
+  const { satellite: satEntries, vector: vecEntries } = getGroupedOrderedTileLayers(config);
 
   const checkSvg = `<svg width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.3 5 8.8 9.5 3.5"/></svg>`;
 
-  const buildGroup = (title: string, entries: { d: TileLayerDef; idx: number }[]) => {
+  const buildGroup = (title: string, entries: OrderedTileLayerEntry[]) => {
     if (!entries.length) return;
     const group = document.createElement("div");
     group.className = "scheme-group";
@@ -787,7 +825,7 @@ export function attachLayerSwitcher(
     const grid = document.createElement("div");
     grid.className = "scheme-group-grid";
 
-    entries.forEach(({ d: def, idx: i }) => {
+    entries.forEach(({ def, index: i }) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "scheme-btn";
@@ -841,8 +879,8 @@ export function attachLayerSwitcher(
     list.appendChild(group);
   };
 
-  buildGroup("卫星影像", satIndices);
-  buildGroup("矢量地图", vecIndices);
+  buildGroup("卫星影像", satEntries);
+  buildGroup("矢量地图", vecEntries);
   shadow.appendChild(list);
 
   const onKeyDown = (e: KeyboardEvent) => {

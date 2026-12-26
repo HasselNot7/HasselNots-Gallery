@@ -87,4 +87,6 @@ DEFAULTS = {
     # 足迹地图标记点外观与聚合密度：scale 0.7~1.5，radius 0~120px（0 = 关闭像素聚合）
     "map_marker_scale": "1.0",
     "map_cluster_radius": "60",
+    # 地图底图展示排序（逗号分隔的图层 name 列表；留空使用内置默认顺序）
+    "map_layer_order": "",
 }

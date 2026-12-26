@@ -363,3 +363,4 @@ class SettingsUpdate(BaseModel):
     reverse_geocode_provider: Optional[str] = None
     map_marker_scale: Optional[str] = None
     map_cluster_radius: Optional[str] = None
+    map_layer_order: Optional[str] = None

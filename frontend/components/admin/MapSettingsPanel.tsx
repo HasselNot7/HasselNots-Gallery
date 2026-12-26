@@ -20,6 +20,7 @@ import {
   buildPreviewTileUrls,
   FALLBACK_LAYER_NAME,
   getEffectiveTileLayers,
+  getGroupedOrderedTileLayers,
   schemeThumb,
   type TileLayerDef,
 } from "@/lib/mapLayers";
@@ -343,6 +344,7 @@ export default function MapSettingsPanel({
     await applyMarkerPreset(markerScale, clusterRadius);
   };
   const effectiveLayers = useMemo(() => getEffectiveTileLayers(cfg), [cfg]);
+  const groupedLayers = useMemo(() => getGroupedOrderedTileLayers(cfg), [cfg]);
   const savedLayer = cfg.default_map_layer;
   const layerKnown = effectiveLayers.some((l) => l.name === savedLayer);
   const activeLayerDef =
@@ -351,6 +353,49 @@ export default function MapSettingsPanel({
     effectiveLayers[0];
 
   const [probeSeed, setProbeSeed] = useState(0);
+  const [draggingLayer, setDraggingLayer] = useState<{
+    group: "satellite" | "vector";
+    name: string;
+  } | null>(null);
+  const [dragOverLayer, setDragOverLayer] = useState<string | null>(null);
+
+  const commitGroupOrder = async (
+    group: "satellite" | "vector",
+    nextGroupNames: string[],
+  ) => {
+    const satNames =
+      group === "satellite"
+        ? nextGroupNames
+        : groupedLayers.satellite.map((e) => e.def.name);
+    const vecNames =
+      group === "vector"
+        ? nextGroupNames
+        : groupedLayers.vector.map((e) => e.def.name);
+    await saveMapSetting({ map_layer_order: [...satNames, ...vecNames].join(",") });
+  };
+
+  const moveLayerInGroup = (
+    group: "satellite" | "vector",
+    fromIdx: number,
+    toIdx: number,
+  ) => {
+    const list = (group === "satellite" ? groupedLayers.satellite : groupedLayers.vector).map(
+      (e) => e.def.name,
+    );
+    if (
+      fromIdx < 0 ||
+      toIdx < 0 ||
+      fromIdx >= list.length ||
+      toIdx >= list.length ||
+      fromIdx === toIdx
+    ) {
+      return;
+    }
+    const next = [...list];
+    const [item] = next.splice(fromIdx, 1);
+    next.splice(toIdx, 0, item);
+    void commitGroupOrder(group, next);
+  };
 
   // 自定义 XYZ 图层本地草稿状态（仅在用户修改时维护，未修改时回显已保存值）
   const [customDraft, setCustomDraft] = useState<{
@@ -544,7 +589,7 @@ export default function MapSettingsPanel({
                   <span>
                     当前默认底图：
                     <strong className="font-medium text-primary">
-                      {layerKnown ? savedLayer : savedLayer || "（空）"}
+                      {layerKnown ? activeLayerDef?.label || savedLayer : savedLayer || "（空）"}
                     </strong>
                     {savedLayer && !layerKnown && (
                       <span className="text-[var(--danger)]">
@@ -552,58 +597,195 @@ export default function MapSettingsPanel({
                       </span>
                     )}
                   </span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] text-outline">拖拽或点箭头可排序</span>
+                    {Boolean((cfg.map_layer_order || "").trim()) && (
+                      <button
+                        type="button"
+                        disabled={mapCfgSaving}
+                        onClick={() => saveMapSetting({ map_layer_order: "" })}
+                        className="rounded-full border border-border-subtle px-2 py-0.5 text-[11px] text-on-surface-variant transition-colors hover:border-primary/40 hover:text-primary cursor-pointer"
+                      >
+                        恢复默认顺序
+                      </button>
+                    )}
+                  </div>
                 </div>
 
-                <RadioGroup
-                  aria-label="默认底图"
-                  className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 **:data-[slot=radio]:mt-0"
-                  isDisabled={mapCfgSaving}
-                  value={savedLayer}
-                  onChange={(v) => v !== savedLayer && saveMapSetting({ default_map_layer: String(v) })}
-                >
-                  {effectiveLayers.map((def) => {
-                    const isCustom = Boolean(cfg.custom_tile_url && def.url === cfg.custom_tile_url.trim());
-                    return (
-                      <Radio key={def.name} value={def.name} className="w-full">
-                        <Radio.Content className="group relative flex w-full flex-col items-center gap-1.5 rounded-xl border border-border-subtle bg-surface p-2 pb-2.5 opacity-80 transition-all hover:opacity-100 data-[hovered=true]:border-primary/45 data-[selected=true]:border-primary data-[selected=true]:bg-[#f8f7f3]/70 data-[selected=true]:opacity-100 data-[selected=true]:ring-2 data-[selected=true]:ring-primary/70 data-[selected=true]:ring-offset-1 data-[selected=true]:ring-offset-surface">
-                          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg border border-border-subtle/70">
-                            <img src={schemeThumb(def.thumb)} alt="" className="h-full w-full object-cover" />
-                            <span className="absolute bottom-1 left-1 rounded bg-primary/75 px-1.5 py-0.5 font-mono text-[9px] leading-none text-white">
-                              {(def.datum || "wgs84") === "gcj02" ? "GCJ" : "WGS"}
-                            </span>
-                            {def.needsKey && (
-                              <span
-                                className={`absolute right-1 top-1 rounded px-1.5 py-0.5 font-mono text-[9px] leading-none ${
-                                  cartoConfigured
-                                    ? "bg-white/85 text-primary"
-                                    : "bg-tertiary text-white"
-                                }`}
+                <div className="space-y-4">
+                  {(
+                    [
+                      { key: "satellite", title: "卫星影像", items: groupedLayers.satellite },
+                      { key: "vector", title: "矢量地图", items: groupedLayers.vector },
+                    ] as const
+                  ).map(({ key: groupKey, title: groupTitle, items }) => (
+                    <div key={groupKey} className="space-y-2">
+                      <div className="flex items-center gap-2 text-[11px] text-outline">
+                        <span>{groupTitle}</span>
+                        <span className="h-px flex-1 bg-border-subtle/70" />
+                      </div>
+                      <div
+                        role="radiogroup"
+                        aria-label={groupTitle}
+                        className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5"
+                      >
+                        {items.map(({ def }, idx) => {
+                          const selected = def.name === savedLayer;
+                          const isCustom = Boolean(
+                            cfg.custom_tile_url && def.url === cfg.custom_tile_url.trim(),
+                          );
+                          const isDragging =
+                            draggingLayer?.group === groupKey && draggingLayer.name === def.name;
+                          const isOver =
+                            dragOverLayer === def.name &&
+                            draggingLayer?.group === groupKey &&
+                            draggingLayer.name !== def.name;
+
+                          return (
+                            <div
+                              key={def.name}
+                              draggable={!mapCfgSaving}
+                              onDragStart={(e) => {
+                                setDraggingLayer({ group: groupKey, name: def.name });
+                                e.dataTransfer.effectAllowed = "move";
+                                e.dataTransfer.setData("text/plain", def.name);
+                              }}
+                              onDragOver={(e) => {
+                                if (draggingLayer?.group !== groupKey) return;
+                                e.preventDefault();
+                                e.dataTransfer.dropEffect = "move";
+                                if (dragOverLayer !== def.name) setDragOverLayer(def.name);
+                              }}
+                              onDragLeave={() => {
+                                if (dragOverLayer === def.name) setDragOverLayer(null);
+                              }}
+                              onDrop={(e) => {
+                                e.preventDefault();
+                                if (draggingLayer && draggingLayer.group === groupKey) {
+                                  const fromIdx = items.findIndex(
+                                    (item) => item.def.name === draggingLayer.name,
+                                  );
+                                  moveLayerInGroup(groupKey, fromIdx, idx);
+                                }
+                                setDraggingLayer(null);
+                                setDragOverLayer(null);
+                              }}
+                              onDragEnd={() => {
+                                setDraggingLayer(null);
+                                setDragOverLayer(null);
+                              }}
+                              className={[
+                                "group relative flex flex-col rounded-xl border bg-surface p-2 pb-2 transition-all",
+                                selected
+                                  ? "border-primary bg-[#f8f7f3]/75 ring-2 ring-primary/70 ring-offset-1 ring-offset-surface"
+                                  : "border-border-subtle opacity-85 hover:border-primary/45 hover:opacity-100",
+                                isDragging ? "scale-95 opacity-40" : "",
+                                isOver ? "border-tertiary ring-2 ring-tertiary/60" : "",
+                              ].join(" ")}
+                            >
+                              <button
+                                type="button"
+                                role="radio"
+                                aria-checked={selected}
+                                disabled={mapCfgSaving}
+                                onClick={() =>
+                                  def.name !== savedLayer &&
+                                  saveMapSetting({ default_map_layer: def.name })
+                                }
+                                className="flex w-full flex-col items-center gap-1.5 text-left cursor-pointer"
                               >
-                                KEY
-                              </span>
-                            )}
-                            {isCustom && (
-                              <span className="absolute right-1 top-1 rounded bg-primary px-1.5 py-0.5 font-mono text-[9px] leading-none text-white">
-                                XYZ
-                              </span>
-                            )}
-                          </div>
-                          <span className="w-full truncate text-center text-[11.5px] leading-tight text-on-surface-variant group-data-[selected=true]:font-medium group-data-[selected=true]:text-primary">
-                            {def.name}
-                          </span>
-                          <span
-                            aria-hidden
-                            className="absolute -right-1.5 -top-1.5 hidden h-[18px] w-[18px] items-center justify-center rounded-full bg-primary text-white shadow-sm group-data-[selected=true]:flex"
-                          >
-                            <span className="material-symbols-outlined" style={{ fontSize: 12 }}>
-                              check
-                            </span>
-                          </span>
-                        </Radio.Content>
-                      </Radio>
-                    );
-                  })}
-                </RadioGroup>
+                                <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg border border-border-subtle/70">
+                                  <img
+                                    src={schemeThumb(def.thumb)}
+                                    alt=""
+                                    draggable={false}
+                                    className="h-full w-full object-cover"
+                                  />
+                                  <span className="absolute bottom-1 left-1 rounded bg-primary/75 px-1.5 py-0.5 font-mono text-[9px] leading-none text-white">
+                                    {(def.datum || "wgs84") === "gcj02" ? "GCJ" : "WGS"}
+                                  </span>
+                                  {def.needsKey && (
+                                    <span
+                                      className={`absolute right-1 top-1 rounded px-1.5 py-0.5 font-mono text-[9px] leading-none ${
+                                        cartoConfigured
+                                          ? "bg-white/85 text-primary"
+                                          : "bg-tertiary text-white"
+                                      }`}
+                                    >
+                                      KEY
+                                    </span>
+                                  )}
+                                  {isCustom && (
+                                    <span className="absolute right-1 top-1 rounded bg-primary px-1.5 py-0.5 font-mono text-[9px] leading-none text-white">
+                                      XYZ
+                                    </span>
+                                  )}
+                                </div>
+                                <span
+                                  className={`w-full truncate text-center text-[11.5px] leading-tight ${
+                                    selected ? "font-medium text-primary" : "text-on-surface-variant"
+                                  }`}
+                                >
+                                  {def.label || def.name}
+                                </span>
+                              </button>
+
+                              {/* 排序微调按钮（支持触屏与精确移动） */}
+                              <div className="mt-1.5 flex items-center justify-between border-t border-border-subtle/60 pt-1 text-outline">
+                                <button
+                                  type="button"
+                                  disabled={mapCfgSaving || idx === 0}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    moveLayerInGroup(groupKey, idx, idx - 1);
+                                  }}
+                                  aria-label={`将${def.label || def.name}前移`}
+                                  className="flex h-5 w-6 items-center justify-center rounded transition-colors hover:bg-primary/10 hover:text-primary disabled:opacity-25 cursor-pointer disabled:cursor-not-allowed"
+                                >
+                                  <span aria-hidden className="material-symbols-outlined text-[14px]">
+                                    chevron_left
+                                  </span>
+                                </button>
+                                <span
+                                  aria-hidden
+                                  className="material-symbols-outlined text-[13px] opacity-40 cursor-grab active:cursor-grabbing"
+                                  title="拖拽排序"
+                                >
+                                  drag_indicator
+                                </span>
+                                <button
+                                  type="button"
+                                  disabled={mapCfgSaving || idx === items.length - 1}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    moveLayerInGroup(groupKey, idx, idx + 1);
+                                  }}
+                                  aria-label={`将${def.label || def.name}后移`}
+                                  className="flex h-5 w-6 items-center justify-center rounded transition-colors hover:bg-primary/10 hover:text-primary disabled:opacity-25 cursor-pointer disabled:cursor-not-allowed"
+                                >
+                                  <span aria-hidden className="material-symbols-outlined text-[14px]">
+                                    chevron_right
+                                  </span>
+                                </button>
+                              </div>
+
+                              {selected && (
+                                <span
+                                  aria-hidden
+                                  className="pointer-events-none absolute -right-1.5 -top-1.5 flex h-[18px] w-[18px] items-center justify-center rounded-full bg-primary text-white shadow-sm"
+                                >
+                                  <span className="material-symbols-outlined" style={{ fontSize: 12 }}>
+                                    check
+                                  </span>
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
 
               <div className="lg:col-span-4">

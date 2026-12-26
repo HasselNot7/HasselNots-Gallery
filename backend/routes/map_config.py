@@ -37,6 +37,7 @@ def get_map_config(db: Session = Depends(get_db)):
             "reverse_geocode_provider": get_setting(db, "reverse_geocode_provider") or DEFAULTS["reverse_geocode_provider"],
             "map_marker_scale": get_setting(db, "map_marker_scale") or DEFAULTS["map_marker_scale"],
             "map_cluster_radius": get_setting(db, "map_cluster_radius") or DEFAULTS["map_cluster_radius"],
+            "map_layer_order": get_setting(db, "map_layer_order"),
         },
         headers={"Cache-Control": "public, max-age=60"},
     )

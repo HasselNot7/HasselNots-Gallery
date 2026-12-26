@@ -19,6 +19,8 @@ export interface MapConfig {
   map_marker_scale: string;
   /** 地图邻近聚合网格边长像素（0 ~ 120，0 = 不聚合，默认 60） */
   map_cluster_radius: string;
+  /** 底图选择器排序（逗号分隔图层名，留空走默认顺序） */
+  map_layer_order: string;
 }
 
 /**
@@ -39,6 +41,7 @@ export const DEFAULT_MAP_CONFIG: MapConfig = {
   reverse_geocode_provider: "global",
   map_marker_scale: "1.0",
   map_cluster_radius: "60",
+  map_layer_order: "",
 };
 
 let cached: MapConfig | null = null;
