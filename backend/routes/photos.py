@@ -1047,12 +1047,19 @@ def update_photo(
         photo.shutter_speed = payload.shutter_speed
     if payload.iso is not None and payload.iso != "":
         photo.iso = payload.iso
-    if payload.latitude is not None:
+    fields_set = payload.model_fields_set
+    if "latitude" in fields_set:
         photo.latitude = payload.latitude
-    if payload.longitude is not None:
+    if "longitude" in fields_set:
         photo.longitude = payload.longitude
-    if payload.location_name is not None:
-        photo.location_name = payload.location_name
+    if "location_name" in fields_set:
+        photo.location_name = (payload.location_name or "").strip()
+    if (
+        photo.latitude is not None
+        and photo.longitude is not None
+        and not (photo.location_name or "").strip()
+    ):
+        photo.location_name = _reverse_geocode(photo.latitude, photo.longitude)
     if payload.album_id is not None:
         photo.album_id = payload.album_id
     photo.updated_at = datetime.datetime.utcnow()

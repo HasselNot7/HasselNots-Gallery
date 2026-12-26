@@ -3799,7 +3799,7 @@ export default function AdminPage() {
                 ...prev,
                 latitude: latitude != null ? String(latitude) : "",
                 longitude: longitude != null ? String(longitude) : "",
-                location_name: latitude == null ? "" : location_name || prev.location_name,
+                location_name: latitude == null ? "" : location_name,
               }));
               setEditLocationOpen(false);
             }}
