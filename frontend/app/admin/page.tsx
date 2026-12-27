@@ -3721,13 +3721,13 @@ export default function AdminPage() {
                 <Modal.Body className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div className="space-y-1.5">
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="flex h-6 items-center justify-between gap-2">
                         <span className="text-label-caps text-outline">标题</span>
                         <button
                           type="button"
                           disabled={editAiLoading}
                           onClick={() => void handleEditAiSuggest()}
-                          className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-surface-container-low px-2 py-0.5 text-[11px] text-primary transition-colors hover:border-primary/45 disabled:opacity-50 cursor-pointer"
+                          className="inline-flex h-6 items-center gap-1 rounded-full border border-border-subtle bg-surface-container-low px-2 text-[11px] leading-none text-primary transition-colors hover:border-primary/45 disabled:opacity-50 cursor-pointer"
                         >
                           {editAiLoading ? (
                             <Spinner size="sm" />
@@ -3741,13 +3741,15 @@ export default function AdminPage() {
                         aria-label="标题"
                         value={editForm.title || ""}
                         onChange={(e) => setEditForm({ ...editForm, title: e.target.value })}
-                        className="w-full"
+                        className="h-10 w-full"
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <label htmlFor="edit-photo-album" className="block text-label-caps text-outline">
-                        相册
-                      </label>
+                      <div className="flex h-6 items-center">
+                        <label htmlFor="edit-photo-album" className="text-label-caps text-outline">
+                          相册
+                        </label>
+                      </div>
                       <div className="relative">
                         <select
                           id="edit-photo-album"

@@ -1865,11 +1865,11 @@ export default function SiteSettingsPanel({
         );
       })()}
 
-      {/* 07 · AI 识图智能起标题 */}
+      {/* 07 · AI 标题 */}
       {show("ai") && (
         <CollapsibleModule
           index="07"
-          title="AI 识图起标题"
+          title="AI 标题"
           expanded={isExpanded("ai")}
           onToggle={() => toggleModule("ai")}
           summary={<span className="font-mono text-[11px]">VISION + EXIF</span>}

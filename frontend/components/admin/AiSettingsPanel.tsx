@@ -235,7 +235,7 @@ export default function AiSettingsPanel() {
       {/* 2. API Key 与 Base URL */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div className="space-y-2">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex h-5 items-center justify-between gap-2">
             <span className="text-xs font-medium text-primary">API Key</span>
             {config.api_key_configured && (
               <button
@@ -261,7 +261,9 @@ export default function AiSettingsPanel() {
         </div>
 
         <div className="space-y-2">
-          <span className="text-xs font-medium text-primary">API Base URL</span>
+          <div className="flex h-5 items-center">
+            <span className="text-xs font-medium text-primary">API Base URL</span>
+          </div>
           <TextField value={baseUrl} onChange={setBaseUrl}>
             <Label className="sr-only">API Base URL</Label>
             <Input
@@ -353,11 +355,13 @@ export default function AiSettingsPanel() {
         )}
       </div>
 
-      {/* 4. 标题风格、简短描述开关与自定义提示词 */}
+      {/* 4. 标题风格、简短描述开关与自定义提示词（左右双行严格等高对齐） */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div className="space-y-2">
-          <span className="text-xs font-medium text-primary">标题风格</span>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="flex h-5 items-center">
+            <span className="text-xs font-medium text-primary">标题风格</span>
+          </div>
+          <div className="grid grid-cols-2 gap-2.5">
             {styles.map((s) => {
               const active = titleStyle === s.id;
               return (
@@ -365,7 +369,7 @@ export default function AiSettingsPanel() {
                   key={s.id}
                   type="button"
                   onClick={() => setTitleStyle(s.id)}
-                  className={`rounded-xl border px-3 py-2 text-xs font-medium transition-all cursor-pointer ${
+                  className={`flex h-10 items-center justify-center rounded-xl border px-3 text-xs font-medium transition-all cursor-pointer ${
                     active
                       ? "border-primary bg-primary text-on-primary shadow-sm"
                       : "border-border-subtle bg-surface text-on-surface-variant hover:border-primary/40 hover:text-primary"
@@ -378,22 +382,30 @@ export default function AiSettingsPanel() {
           </div>
         </div>
 
-        <div className="flex flex-col justify-between gap-3">
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-border-subtle bg-surface-container-low/45 px-3.5 py-2.5">
-            <span className="text-xs font-medium text-primary">同时生成一句简短描述</span>
-            <Switch isSelected={genDesc} onChange={setGenDesc} aria-label="同时生成一句简短描述">
-              <Switch.Content>
-                <Switch.Control>
-                  <Switch.Thumb />
-                </Switch.Control>
-              </Switch.Content>
-            </Switch>
+        <div className="space-y-2">
+          <div className="flex h-5 items-center">
+            <span className="text-xs font-medium text-primary">输出选项</span>
           </div>
+          <div className="flex flex-col gap-2.5">
+            <div className="flex h-10 items-center justify-between gap-3 rounded-xl border border-border-subtle bg-surface-container-low/45 px-3.5">
+              <span className="text-xs font-medium text-primary">同时生成一句简短描述</span>
+              <Switch isSelected={genDesc} onChange={setGenDesc} aria-label="同时生成一句简短描述">
+                <Switch.Content>
+                  <Switch.Control>
+                    <Switch.Thumb />
+                  </Switch.Control>
+                </Switch.Content>
+              </Switch>
+            </div>
 
-          <TextField value={customPrompt} onChange={setCustomPrompt}>
-            <Label className="text-xs font-medium text-primary">自定义偏好（可选）</Label>
-            <Input placeholder="例：少用地名，多关注光影和构图" className="text-xs" />
-          </TextField>
+            <TextField value={customPrompt} onChange={setCustomPrompt} className="w-full">
+              <Label className="sr-only">自定义偏好（可选）</Label>
+              <Input
+                placeholder="自定义偏好（可选）：少用地名，多关注光影和构图"
+                className="h-10 text-xs"
+              />
+            </TextField>
+          </div>
         </div>
       </div>
 

@@ -218,7 +218,7 @@ def _http_request(
 
 def _read_photo_bytes(photo: Photo) -> bytes | None:
     """读取照片缩略图（优先）或原图字节，兼容 R2 与本地存储。"""
-    candidates = [photo.thumbnail_path, photo.filepath]
+    candidates = [photo.thumbnail_path, photo.file_path]
     for path in candidates:
         if not path:
             continue
