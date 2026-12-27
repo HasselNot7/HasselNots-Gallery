@@ -315,8 +315,9 @@ def _clean_title(s: str) -> str:
 
 
 def _parse_ai_response(content: str, include_desc: bool) -> tuple[list[str], str]:
-    # 剔除推理模型可能输出的 <think>...</think>
-    text = re.sub(r"<think>[\s\S]*?</think>", "", content or "", flags=re.IGNORECASE).strip()
+    # 剔除推理模型可能输出的 <think>...</think>（含未闭合尾部）
+    text = re.sub(r"<think>[\s\S]*?</think>", "", content or "", flags=re.IGNORECASE)
+    text = re.sub(r"<think>[\s\S]*$", "", text, flags=re.IGNORECASE).strip()
     # 剔除 markdown 代码块围栏
     fence = re.search(r"```(?:json)?\s*([\s\S]*?)```", text, flags=re.IGNORECASE)
     if fence:
@@ -365,44 +366,73 @@ def _call_chat_completion(
     api_key: str,
     model: str,
     messages: list[dict],
-    max_tokens: int = 320,
-    timeout: float = 45.0,
+    max_tokens: int = 2048,
+    timeout: float = 55.0,
+    allow_reasoning_only: bool = False,
 ) -> tuple[str, int]:
     url = _chat_completions_url(base_url)
     headers = {
         "Authorization": f"Bearer {api_key}",
         "Content-Type": "application/json",
     }
-    payload = {
-        "model": model,
-        "messages": messages,
-        "temperature": 0.75,
-        "max_tokens": max_tokens,
-    }
-    t0 = time.monotonic()
-    try:
-        status, raw_body = _http_request(url, method="POST", headers=headers, json_body=payload, timeout=timeout)
-    except Exception as e:
-        raise HTTPException(status_code=502, detail=f"连接模型接口失败：{type(e).__name__}: {e}")
-    ms = int((time.monotonic() - t0) * 1000)
-    raw_text = raw_body.decode("utf-8", errors="replace")
+
+    def _send(token_limit: int, use_completion_key: bool = False) -> tuple[int, str, int]:
+        payload: dict = {
+            "model": model,
+            "messages": messages,
+            "temperature": 0.75,
+        }
+        payload["max_completion_tokens" if use_completion_key else "max_tokens"] = token_limit
+        t0 = time.monotonic()
+        try:
+            st, raw_body = _http_request(url, method="POST", headers=headers, json_body=payload, timeout=timeout)
+        except Exception as e:
+            raise HTTPException(status_code=422, detail=f"连接模型接口失败：{type(e).__name__}: {e}")
+        return st, raw_body.decode("utf-8", errors="replace"), int((time.monotonic() - t0) * 1000)
+
+    use_completion_key = False
+    token_limit = max_tokens
+    status, raw_text, ms = _send(token_limit, use_completion_key)
+
+    # 兼容要求 max_completion_tokens 的模型接口（如部分 OpenAI 推理系列）
+    if status == 400 and "max_completion_tokens" in raw_text.lower():
+        use_completion_key = True
+        status, raw_text, ms = _send(token_limit, use_completion_key)
+
     if status >= 400:
-        raise HTTPException(status_code=502, detail=f"模型接口报错 ({status})：{_extract_error_msg(status, raw_text)}")
-    try:
-        data = json.loads(raw_text)
-    except Exception:
-        raise HTTPException(status_code=502, detail="模型接口返回的不是有效 JSON")
-    choices = data.get("choices") or []
-    if not choices:
-        raise HTTPException(status_code=502, detail="模型未返回有效内容")
-    msg = choices[0].get("message") or {}
-    content = msg.get("content")
-    if isinstance(content, list):
-        content = "\n".join(
-            part.get("text", "") for part in content if isinstance(part, dict) and part.get("type") == "text"
-        )
-    if not isinstance(content, str) or not content.strip():
-        raise HTTPException(status_code=502, detail="模型返回内容为空")
+        raise HTTPException(status_code=422, detail=f"模型接口报错 ({status})：{_extract_error_msg(status, raw_text)}")
+
+    def _extract_choice(text: str) -> tuple[str, str, str]:
+        try:
+            data = json.loads(text)
+        except Exception:
+            raise HTTPException(status_code=422, detail="模型接口返回的不是有效 JSON")
+        choices = data.get("choices") or []
+        if not choices:
+            raise HTTPException(status_code=422, detail="模型未返回有效内容")
+        ch = choices[0] or {}
+        msg = ch.get("message") or {}
+        content = msg.get("content")
+        if isinstance(content, list):
+            content = "\n".join(
+                part.get("text", "") for part in content if isinstance(part, dict) and part.get("type") == "text"
+            )
+        reasoning = msg.get("reasoning_content") or ""
+        return (content if isinstance(content, str) else ""), (reasoning if isinstance(reasoning, str) else ""), str(ch.get("finish_reason") or "")
+
+    content, reasoning, finish_reason = _extract_choice(raw_text)
+
+    # 推理模型在思考阶段耗尽 max_tokens 时 content 可能为空，自动放宽一次上限重试
+    if not content.strip() and finish_reason == "length" and token_limit < 4096:
+        status, raw_text, ms = _send(4096, use_completion_key)
+        if status >= 400:
+            raise HTTPException(status_code=422, detail=f"模型接口报错 ({status})：{_extract_error_msg(status, raw_text)}")
+        content, reasoning, finish_reason = _extract_choice(raw_text)
+
+    if not content.strip():
+        if allow_reasoning_only and reasoning.strip():
+            return reasoning.strip(), ms
+        raise HTTPException(status_code=422, detail="模型返回内容为空（推理思考过长被截断，请重试）")
     return content, ms
 
 
@@ -479,8 +509,9 @@ def test_ai_connection(
             api_key=api_key,
             model=model,
             messages=[{"role": "user", "content": "Reply with OK"}],
-            max_tokens=16,
-            timeout=20.0,
+            max_tokens=512,
+            timeout=25.0,
+            allow_reasoning_only=True,
         )
         return {"ok": True, "latency_ms": ms, "model": model, "provider": pid, "detail": f"连接成功（{model} · {ms}ms）"}
     except HTTPException as e:
@@ -512,7 +543,7 @@ def list_provider_models(
         )
         raw_text = raw_body.decode("utf-8", errors="replace")
         if status >= 400:
-            raise HTTPException(status_code=502, detail=f"拉取模型列表失败 ({status})：{_extract_error_msg(status, raw_text)}")
+            raise HTTPException(status_code=422, detail=f"拉取模型列表失败 ({status})：{_extract_error_msg(status, raw_text)}")
         data = json.loads(raw_text)
         raw = data.get("data") if isinstance(data, dict) else (data if isinstance(data, list) else [])
         ids: list[str] = []
@@ -525,7 +556,7 @@ def list_provider_models(
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=502, detail=f"拉取模型列表失败：{type(e).__name__}")
+        raise HTTPException(status_code=422, detail=f"拉取模型列表失败：{type(e).__name__}")
 
 
 @router.post("/suggest-title")
@@ -602,7 +633,7 @@ def suggest_photo_title(
         ]
 
     try:
-        raw_out, ms = _call_chat_completion(base_url, api_key, model, messages, max_tokens=360, timeout=50.0)
+        raw_out, ms = _call_chat_completion(base_url, api_key, model, messages, max_tokens=2048, timeout=55.0)
     except HTTPException as e:
         # 若用户填写了纯文本模型导致 image_url 报 4xx，自动降级为 EXIF 纯文本重试
         if vision_uri and any(k in str(e.detail).lower() for k in ("image", "vision", "multimodal", "content", "400", "422")):
@@ -611,13 +642,13 @@ def suggest_photo_title(
                 {"role": "system", "content": sys_prompt},
                 {"role": "user", "content": user_text},
             ]
-            raw_out, ms = _call_chat_completion(base_url, api_key, model, fallback_msgs, max_tokens=360, timeout=45.0)
+            raw_out, ms = _call_chat_completion(base_url, api_key, model, fallback_msgs, max_tokens=2048, timeout=50.0)
         else:
             raise
 
     titles, description = _parse_ai_response(raw_out, include_desc)
     if not titles:
-        raise HTTPException(status_code=502, detail="未能从模型输出中解析出候选标题")
+        raise HTTPException(status_code=422, detail="未能从模型输出中解析出候选标题")
 
     applied = False
     if payload.apply:
