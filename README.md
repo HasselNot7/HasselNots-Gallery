@@ -12,8 +12,8 @@
 
 ## 动态演示
 
-### 深浅模式切换 & `⌘K` 全局命令面板
-任意页面按下 `⌘K`（或点击顶栏搜索）就能原位呼出毛玻璃面板，实时搜照片、相册、笔记、城市和镜头，也可以一键随机看一张作品。
+### 深浅模式切换 & `Ctrl+K` / `⌘K` 全局命令面板
+任意页面按下 `Ctrl+K`（macOS 为 `⌘K`）或点击顶栏搜索，就能原位呼出毛玻璃面板，实时搜照片、相册、笔记、城市和镜头，也可以一键随机看一张作品。
 
 ![深浅色切换与命令面板](docs/screenshots/demo-theme-cmdk.gif)
 
@@ -55,7 +55,7 @@
 - **首页**：标题采用描边逐字显影动效，右侧轮播精选画幅，背景的 WebGL 光斑和内容页水墨波纹都可以在后台开关或换配色。
 - **图库（`/gallery`）**：按最短列自动平衡的瀑布流，桌面端左侧是一枚可拖拽、可滚轮拨动的电影镜头对焦刻度环，移动端自动变为底部横向滑条；返回图库时会自动恢复浏览进度和滚动位置。
 - **灯箱与放映**：支持滚轮/双击缩放、拖曳看细节、底部缩略胶片条快切，以及 5s / 8s / 12s 节奏切换的暗房幻灯片放映。
-- **全站检索（`⌘K` & `/search`）**：原位命令面板 + 完整搜索页，同时搜照片、相册、笔记、拍摄地、机身与镜头。
+- **全站检索（`Ctrl+K` / `⌘K` & `/search`）**：原位命令面板 + 完整搜索页，同时搜照片、相册、笔记、拍摄地、机身与镜头。
 
 ### 照片详情与暗房小工具
 - **自适应排版**：根据画幅比例自动分流——宽幅/横图走全宽影院图版，竖图和方图则与右侧信息卡严格等高对齐。
@@ -186,7 +186,7 @@ cd frontend && npm run build && systemctl restart gallery-frontend
 **HasselNot's Gallery** is a minimalist photography portfolio and journal built with **Next.js 16** and **FastAPI**, inspired by Sigma's print monographs.
 
 - **Light & Darkroom Themes**: Warm archival paper and darkroom carbon modes, plus OS-adaptive auto mode — all configurable in `/admin` with zero flash on load.
-- **Gallery & Viewing**: Balanced masonry with a rotary cinema focus-ring timeline, zoomable lightbox with filmstrip, full-screen darkroom slideshow, and an in-place `⌘K` command palette.
+- **Gallery & Viewing**: Balanced masonry with a rotary cinema focus-ring timeline, zoomable lightbox with filmstrip, full-screen darkroom slideshow, and an in-place `Ctrl+K` / `⌘K` command palette.
 - **Photo Detail**: Aspect-ratio-aware layouts, real-time RGB/luminance histogram & 5-color palette, lens CAD blueprints, related works strip, EXIF studio frame exporter, and contact sheet generator.
 - **Equipment & Optical Bench**: Interactive Snell's-law ray-tracing optical bench with live iris stops, patent-style SVG camera/lens blueprints, and shooting analytics.
 - **Footprints, Visitors & Yearbook**: Leaflet + OSM hybrid footprints map with immersive mode and journey playback, privacy-first city-level visitor map, and a customizable annual yearbook (`/year`) with PNG poster export.

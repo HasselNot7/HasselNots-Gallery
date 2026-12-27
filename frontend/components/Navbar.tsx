@@ -8,7 +8,7 @@ import { motion } from "motion/react";
 import { Button, Drawer } from "@heroui/react";
 import { useOverlayState } from "@heroui/react";
 import { ScrollProgressRail } from "@/components/MotionPrimitives";
-import { triggerCommandPalette } from "@/components/CommandPalette";
+import { triggerCommandPalette, useShortcutLabel } from "@/components/CommandPalette";
 import { useTheme } from "@/lib/theme";
 import {
   subscribeAuth,
@@ -43,6 +43,7 @@ export default function Navbar({
   const router = useRouter();
   const { site_name, show_scroll_progress, scroll_progress_color, show_theme_toggle } = useSiteConfig();
   const { isDark, toggleTheme } = useTheme();
+  const shortcut = useShortcutLabel();
   const showThemeBtn = show_theme_toggle !== "false";
   const authed = useSyncExternalStore(subscribeAuth, getAuthSnapshot, getAuthServerSnapshot);
   const drawerState = useOverlayState();
@@ -148,7 +149,7 @@ export default function Navbar({
                 if (pathname === "/search") return;
                 triggerCommandPalette();
               }}
-              title="搜索 (⌘K)"
+              title={`搜索 (${shortcut})`}
               aria-label="打开快捷搜索面板"
               className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors cursor-pointer ${
                 lightOnDark

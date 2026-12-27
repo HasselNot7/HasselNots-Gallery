@@ -48,6 +48,21 @@ interface PaletteAction {
 
 export const OPEN_COMMAND_PALETTE_EVENT = "gallery:open-command-palette";
 
+const noopSubscribe = () => () => {};
+function getClientShortcutLabel(): string {
+  if (typeof navigator === "undefined") return "Ctrl+K";
+  const ua = `${navigator.platform || ""} ${navigator.userAgent || ""}`;
+  return /Mac|iPhone|iPad|iPod/i.test(ua) ? "⌘K" : "Ctrl+K";
+}
+function getServerShortcutLabel(): string {
+  return "Ctrl+K";
+}
+
+/** 自动识别系统：macOS 显示 ⌘K，Windows / Linux 显示 Ctrl+K（无 SSR 水合差异） */
+export function useShortcutLabel(): string {
+  return useSyncExternalStore(noopSubscribe, getClientShortcutLabel, getServerShortcutLabel);
+}
+
 export function triggerCommandPalette() {
   if (typeof window !== "undefined") {
     window.dispatchEvent(new CustomEvent(OPEN_COMMAND_PALETTE_EVENT));
@@ -69,6 +84,7 @@ export default function CommandPalette() {
   const router = useRouter();
   const pathname = usePathname();
   const authed = useSyncExternalStore(subscribeAuth, getAuthSnapshot, getAuthServerSnapshot);
+  const shortcut = useShortcutLabel();
 
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -497,7 +513,7 @@ export default function CommandPalette() {
                 <span>↵ 打开</span>
                 <span>ESC 关闭</span>
               </div>
-              <span>⌘K</span>
+              <span>{shortcut}</span>
             </div>
           </motion.div>
         </motion.div>

@@ -8,6 +8,7 @@ import { Chip, Spinner } from "@heroui/react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { OPTICAL_EASE, SpotlightSurface, StageFade } from "@/components/MotionPrimitives";
+import { useShortcutLabel } from "@/components/CommandPalette";
 import { resolvePhotoUrl } from "@/lib/api-server";
 
 const RECENT_KEY = "gallery_recent_searches";
@@ -87,6 +88,7 @@ function SearchContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const reduced = useReducedMotion();
+  const shortcut = useShortcutLabel();
   const inputRef = useRef<HTMLInputElement>(null);
   const initialQ = searchParams.get("q") || "";
   const [q, setQ] = useState(initialQ);
@@ -263,7 +265,7 @@ function SearchContent() {
                   className="hidden sm:inline-flex items-center rounded-lg border border-border-subtle bg-surface-container-low px-2 py-0.5 text-[10px] tracking-[0.06em] text-outline"
                   style={{ fontFamily: "var(--font-sigma)", fontWeight: 500 }}
                 >
-                  {q ? "ESC" : "⌘K"}
+                  {q ? "ESC" : shortcut}
                 </kbd>
               </div>
             </div>

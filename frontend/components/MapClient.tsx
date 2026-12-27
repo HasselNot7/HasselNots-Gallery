@@ -676,46 +676,82 @@ export default function MapClient({
        * 无论单地点还是跨地点聚合簇，点击一律直接弹出照片画册（免去反复点开再点开）；
        * 若簇内包含多个分散坐标，弹窗底栏提供「展开」按钮按需放大拆分。
        */
-      const render = () => {
-        markersByName.current.forEach((list) => list.forEach((e) => map.removeLayer(e.marker)));
-        markersByName.current = new Map();
+      const renderedByKey = new Map<string, RegisteredMarker>();
 
+      const clusterKey = (c: Cluster<MapMarker>) =>
+        c.photos
+          .map((p) => p.id)
+          .sort((a, b) => a - b)
+          .join(",");
+
+      const render = () => {
         const zoom = map.getZoom();
         // 聚合按屏幕距离合并，喂给它的必须是当前基准下的落点，否则在高德图上簇会错开
         const plotted = basePoints.map((p) => {
           const [la, ln] = fromWgs(p.lat, p.lng, datumRef.current);
           return { ...p, lat: la, lng: ln };
         });
-        clusterBasePoints(
+        const clusters = clusterBasePoints(
           (la, ln, z) => map.project([la, ln], z),
           plotted,
           zoom,
           clusterRadiusRef.current
-        ).forEach((c) => {
-          const marker = L.marker([c.lat, c.lng], { icon: L.divIcon(iconSpec(c.color, c.count, "none")) }).addTo(map);
-          // 点开弹窗后再点一次关，浏览器算 dblclick，地图于是缩放一级。Leaflet 在
-          // _fireDOMEvent 里见到 originalEvent._stopped 就不再往地图冒，doubleClickZoom
-          // 收不到事件；弹窗容器 Leaflet 自己已经挡过 dblclick，只有 marker 没挡。
-          marker.on("dblclick", L.DomEvent.stopPropagation);
-          const entry: RegisteredMarker = { marker, color: c.color, count: c.count, names: c.names, emphasis: "none" };
-          c.names.forEach((n) => {
-            const list = markersByName.current.get(n);
-            if (list) list.push(entry);
-            else markersByName.current.set(n, [entry]);
-          });
+        );
 
-          // 不传 maxHeight：Leaflet 一旦启用它就会给内容加 .leaflet-popup-scrolled 的第二层滚动，
-          // 与内层 .mp-list 叠成两层两条滚动条。
-          // 顶部留 64px：搜索浮层盖在地图上方，弹窗右上角的 ✕ 会落到它下面 ——
-          // 靠 autoPan 把弹窗整体推离顶部。
-          marker.bindPopup(popupHtml(c), {
-            maxWidth: 304,
-            autoPanPaddingTopLeft: [16, 64],
-            autoPanPaddingBottomRight: [16, 16],
+        const nextByKey = new Map<string, RegisteredMarker>();
+        const nextByName = new Map<string, RegisteredMarker[]>();
+
+        clusters.forEach((c) => {
+          const key = clusterKey(c);
+          const reused = renderedByKey.get(key);
+          let entry: RegisteredMarker;
+
+          if (reused) {
+            // 簇成员未变化时复用原 Marker：缩放或切换坐标系时已打开的弹出框保持不关闭、不闪烁
+            reused.marker.setLatLng([c.lat, c.lng]);
+            const popup = reused.marker.getPopup();
+            if (popup) popupClusters.set(popup, c);
+            entry = reused;
+          } else {
+            const marker = L.marker([c.lat, c.lng], {
+              icon: L.divIcon(iconSpec(c.color, c.count, "none")),
+            }).addTo(map);
+            // 点开弹窗后再点一次关，浏览器算 dblclick，地图于是缩放一级。Leaflet 在
+            // _fireDOMEvent 里见到 originalEvent._stopped 就不再往地图冒，doubleClickZoom
+            // 收不到事件；弹窗容器 Leaflet 自己已经挡过 dblclick，只有 marker 没挡。
+            marker.on("dblclick", L.DomEvent.stopPropagation);
+
+            // 不传 maxHeight：Leaflet 一旦启用它就会给内容加 .leaflet-popup-scrolled 的第二层滚动，
+            // 与内层 .mp-list 叠成两层两条滚动条。
+            // 顶部留 64px：搜索浮层盖在地图上方，弹窗右上角的 ✕ 会落到它下面 ——
+            // 靠 autoPan 把弹窗整体推离顶部。
+            marker.bindPopup(popupHtml(c), {
+              maxWidth: 304,
+              autoPanPaddingTopLeft: [16, 64],
+              autoPanPaddingBottomRight: [16, 16],
+            });
+            const popup = marker.getPopup();
+            if (popup) popupClusters.set(popup, c);
+            entry = { marker, color: c.color, count: c.count, names: c.names, emphasis: "none" };
+          }
+
+          nextByKey.set(key, entry);
+          c.names.forEach((n) => {
+            const list = nextByName.get(n);
+            if (list) list.push(entry);
+            else nextByName.set(n, [entry]);
           });
-          const popup = marker.getPopup();
-          if (popup) popupClusters.set(popup, c);
         });
+
+        // 仅移除已被合并或拆分的旧标记
+        renderedByKey.forEach((entry, key) => {
+          if (!nextByKey.has(key)) {
+            map.removeLayer(entry.marker);
+          }
+        });
+        renderedByKey.clear();
+        nextByKey.forEach((entry, key) => renderedByKey.set(key, entry));
+        markersByName.current = nextByName;
 
         applyEmphasis();
       };
