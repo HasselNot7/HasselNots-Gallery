@@ -460,7 +460,7 @@
   max-width: calc(100vw - 36px);
 }
 .mp--portrait {
-  width: 224px;
+  width: 244px;
 }
 .mp--square {
   width: 264px;
@@ -553,6 +553,14 @@
 }
 .mp-hero-text {
   min-width: 0;
+  flex: 1;
+}
+.mp-hero-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
 }
 .mp-hero-title {
   font-size: 13px;
@@ -562,14 +570,21 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.mp-hero-date {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.03em;
+  color: var(--color-outline);
+}
 .mp-hero-exif {
   margin-top: 2px;
   font-family: var(--font-mono);
   font-size: 10px;
+  line-height: 1.45;
   color: var(--color-outline);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  word-break: break-word;
 }
 .mp-arrow {
   flex: none;

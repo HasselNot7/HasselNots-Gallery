@@ -619,8 +619,8 @@ export default function MapClient({
           const m = c.photos[0];
           const label = rowLabel(m, 0);
           const dateStr = m.shoot_time ? m.shoot_time.slice(0, 10) : "";
+          const dateBadge = dateStr && label !== dateStr ? dateStr.replace(/-/g, ".") : "";
           const exif = formatExifLine(m);
-          const sub = [label !== dateStr ? dateStr : "", exif].filter(Boolean).join(" · ");
           const rawRatio = m.width && m.height && m.height > 0 ? m.width / m.height : 1.5;
           const clampedRatio = Math.max(0.66, Math.min(2.35, rawRatio));
           const shapeClass =
@@ -644,8 +644,11 @@ export default function MapClient({
               </div>
               <div class="mp-hero-meta">
                 <div class="mp-hero-text">
-                  <div class="mp-hero-title">${esc(label)}</div>
-                  ${sub ? `<div class="mp-hero-exif">${esc(sub)}</div>` : ""}
+                  <div class="mp-hero-top">
+                    <span class="mp-hero-title">${esc(label)}</span>
+                    ${dateBadge ? `<span class="mp-hero-date">${esc(dateBadge)}</span>` : ""}
+                  </div>
+                  ${exif ? `<div class="mp-hero-exif">${esc(exif)}</div>` : ""}
                 </div>
                 <span class="mp-arrow" aria-hidden="true">↗</span>
               </div>
