@@ -526,9 +526,10 @@
   color: inherit;
 }
 .mp-hero-frame {
+  width: calc(100% - 20px);
   margin: 10px 10px 0;
   aspect-ratio: 3 / 2;
-  max-height: min(310px, 44svh);
+  max-height: min(336px, 48svh);
   border-radius: 10px;
   overflow: hidden;
   background: var(--color-surface-container);
