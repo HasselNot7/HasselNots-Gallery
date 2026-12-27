@@ -88,7 +88,15 @@ export default function LocationPicker({
       if (disposed || !containerRef.current) return;
       const el = containerRef.current;
       const start: [number, number] = initialRef.current ?? [35.8617, 104.1954]; // China default
-      map = L.map(el).setView(start, initialRef.current ? 12 : 5);
+      map = L.map(el, {
+        minZoom: 2,
+        worldCopyJump: true,
+        maxBounds: [
+          [-85, -Infinity],
+          [85, Infinity],
+        ],
+        maxBoundsViscosity: 0.9,
+      }).setView(start, initialRef.current ? 12 : 5);
       mapRef.current = map;
       /**
        * 换底图时把视野与选点一起搬到位：两者存的都必须是同一块地面的 WGS-84 坐标，

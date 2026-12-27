@@ -491,7 +491,16 @@ export default function MapClient({
         ? Math.min(140, Math.max(0, rawRadius))
         : 60;
 
-      map = L.map("leaflet-map", { zoomControl: false }).setView(
+      map = L.map("leaflet-map", {
+        zoomControl: false,
+        minZoom: 2,
+        worldCopyJump: true,
+        maxBounds: [
+          [-85, -Infinity],
+          [85, Infinity],
+        ],
+        maxBoundsViscosity: 0.9,
+      }).setView(
         center,
         markers.length === 1 ? 12 : 5
       );
