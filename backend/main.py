@@ -5,7 +5,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 import envfile
 from database import engine, Base
-from routes import auth, photos, settings, articles, albums, comments, services, stats, search, secrets, map_config, gear, geocode
+from routes import auth, photos, settings, articles, albums, comments, services, stats, search, secrets, map_config, gear, geocode, ai
 
 Base.metadata.create_all(bind=engine)
 
@@ -77,6 +77,7 @@ app.include_router(geocode.router)
 app.include_router(stats.router)
 app.include_router(search.router)
 app.include_router(gear.router)
+app.include_router(ai.router)
 
 
 @app.get("/api/health")

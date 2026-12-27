@@ -94,4 +94,12 @@ DEFAULTS = {
     "map_layer_order": "",
     # 年度摄影年鉴自定义策展配置（JSON：brand + per-year title / cover_photo_id / highlight_ids）
     "year_review_config": "{}",
+    # AI 智能起标题配置（仅 admin-only /api/ai/* 读取，绝不进入公开 /api/settings）
+    "ai_provider": "openai",
+    "ai_base_url": "",
+    "ai_model": "",
+    "ai_api_key": "",
+    "ai_title_style": "editorial",
+    "ai_custom_prompt": "",
+    "ai_generate_description": "true",
 }

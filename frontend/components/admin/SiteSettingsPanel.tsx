@@ -17,16 +17,17 @@ import {
   normalizeFootprintsMode,
   parseBlueprintOpacity,
 } from "@/components/HomeIndexBlueprints";
+import AiSettingsPanel from "@/components/admin/AiSettingsPanel";
 
 const ShaderHeroBackground = dynamic(() => import("@/components/ShaderHeroBackground"), {
   ssr: false,
 });
 
-type ModuleId = "identity" | "hero" | "shader" | "water" | "blueprints" | "features";
+type ModuleId = "identity" | "hero" | "shader" | "water" | "blueprints" | "features" | "ai";
 type SectionFilter = "all" | ModuleId;
 type PresetCategory = "all" | "dark" | "light" | "film";
 
-const ALL_MODULES: ModuleId[] = ["identity", "hero", "shader", "water", "blueprints", "features"];
+const ALL_MODULES: ModuleId[] = ["identity", "hero", "shader", "water", "blueprints", "features", "ai"];
 
 const SECTION_TABS: { id: SectionFilter; label: string; icon: string }[] = [
   { id: "all", label: "全部", icon: "grid_view" },
@@ -36,6 +37,7 @@ const SECTION_TABS: { id: SectionFilter; label: string; icon: string }[] = [
   { id: "water", label: "水波背景", icon: "water" },
   { id: "blueprints", label: "索引蓝图", icon: "architecture" },
   { id: "features", label: "功能开关", icon: "tune" },
+  { id: "ai", label: "AI 标题", icon: "auto_awesome" },
 ];
 
 const LANDMARK_COMBO_PRESETS: { name: string; keys: LandmarkKey[] }[] = [
@@ -362,6 +364,7 @@ export default function SiteSettingsPanel({
     water: false,
     blueprints: false,
     features: false,
+    ai: false,
   });
   const [presetCategory, setPresetCategory] = useState<PresetCategory>("all");
   const [advancedColors, setAdvancedColors] = useState(false);
@@ -399,6 +402,7 @@ export default function SiteSettingsPanel({
       water: nextVal,
       blueprints: nextVal,
       features: nextVal,
+      ai: nextVal,
     });
   };
 
@@ -1860,6 +1864,19 @@ export default function SiteSettingsPanel({
         </CollapsibleModule>
         );
       })()}
+
+      {/* 07 · AI 识图智能起标题 */}
+      {show("ai") && (
+        <CollapsibleModule
+          index="07"
+          title="AI 识图起标题"
+          expanded={isExpanded("ai")}
+          onToggle={() => toggleModule("ai")}
+          summary={<span className="font-mono text-[11px]">VISION + EXIF</span>}
+        >
+          <AiSettingsPanel />
+        </CollapsibleModule>
+      )}
 
       {/* 底部吸附保存条 */}
       <div className="sticky bottom-4 z-30 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/15 bg-surface/92 px-5 py-3 shadow-[0_12px_32px_rgba(20,20,20,0.16)] backdrop-blur-md">

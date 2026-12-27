@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { Spinner } from "@heroui/react";
 import {
   getAuthServerSnapshot,
@@ -10,10 +11,17 @@ import {
   subscribeAuth,
 } from "@/lib/api";
 
+interface AiSuggestion {
+  titles: string[];
+  description: string;
+  model: string;
+  vision_used: boolean;
+}
+
 /**
  * 照片详情页标题：
  * - 普通访客仅渲染原生 h1；
- * - 管理员登录态在标题旁呈现极简编辑图标，点击（或双击标题）即可原位修改，Enter 保存、Esc 取消。
+ * - 管理员登录态在标题旁呈现极简编辑图标与 AI 起标题按钮，支持双击原位改名或一键识图起名。
  */
 export default function PhotoTitleEditable({
   photoId,
@@ -36,10 +44,23 @@ export default function PhotoTitleEditable({
   const [draft, setDraft] = useState(initialTitle);
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<"saved" | "error" | null>(null);
+
+  const [aiOpen, setAiOpen] = useState(false);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState("");
+  const [aiData, setAiData] = useState<AiSuggestion | null>(null);
+  const [applyDesc, setApplyDesc] = useState(true);
+
   const inputRef = useRef<HTMLInputElement>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const title = override && override.photoId === photoId ? override.value : initialTitle;
+
+  useEffect(() => {
+    if (override && override.photoId === photoId && override.value) {
+      document.title = override.value;
+    }
+  }, [override, photoId]);
 
   useEffect(() => {
     return () => {
@@ -47,9 +68,16 @@ export default function PhotoTitleEditable({
     };
   }, []);
 
+  const flashSaved = () => {
+    setFeedback("saved");
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => setFeedback(null), 1800);
+  };
+
   const openEdit = () => {
     setDraft(title);
     setFeedback(null);
+    setAiOpen(false);
     setEditing(true);
     requestAnimationFrame(() => {
       inputRef.current?.focus();
@@ -63,35 +91,70 @@ export default function PhotoTitleEditable({
     setFeedback(null);
   };
 
-  const save = async () => {
-    const nextTitle = draft.trim();
-    if (nextTitle === title) {
-      setEditing(false);
-      return;
-    }
+  const patchPhoto = async (nextTitle: string, nextDesc?: string) => {
     setSaving(true);
     setFeedback(null);
     try {
+      const body: Record<string, string> = { title: nextTitle };
+      if (nextDesc !== undefined) body.description = nextDesc;
       const res = await fetch(`/api/photos/${photoId}`, {
         method: "PATCH",
         headers: {
           Authorization: `Bearer ${getToken()}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ title: nextTitle }),
+        body: JSON.stringify(body),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       setOverride({ photoId, value: nextTitle });
       setEditing(false);
-      setFeedback("saved");
-      if (nextTitle) document.title = nextTitle;
+      setAiOpen(false);
       router.refresh();
-      if (timerRef.current) clearTimeout(timerRef.current);
-      timerRef.current = setTimeout(() => setFeedback(null), 1800);
+      flashSaved();
     } catch {
       setFeedback("error");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const save = async () => {
+    const nextTitle = draft.trim();
+    if (nextTitle === title) {
+      setEditing(false);
+      return;
+    }
+    await patchPhoto(nextTitle);
+  };
+
+  const runAiSuggest = async () => {
+    setAiOpen(true);
+    setAiLoading(true);
+    setAiError("");
+    try {
+      const res = await fetch("/api/ai/suggest-title", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${getToken()}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ photo_id: photoId }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        throw new Error(data?.detail || `HTTP ${res.status}`);
+      }
+      setAiData({
+        titles: Array.isArray(data?.titles) ? data.titles : [],
+        description: typeof data?.description === "string" ? data.description : "",
+        model: data?.model || "",
+        vision_used: Boolean(data?.vision_used),
+      });
+    } catch (e) {
+      setAiError(e instanceof Error ? e.message : "生成失败");
+      setAiData(null);
+    } finally {
+      setAiLoading(false);
     }
   };
 
@@ -152,28 +215,129 @@ export default function PhotoTitleEditable({
   }
 
   return (
-    <div className="group flex items-start gap-2 min-w-0">
-      <h1
-        onDoubleClick={authed ? openEdit : undefined}
-        title={authed ? "双击或点击右侧图标修改标题" : undefined}
-        className={`min-w-0 break-words ${authed ? "cursor-text" : ""} ${className || ""}`}
-        style={{ fontFamily: "var(--font-display)", fontWeight: 600 }}
-      >
-        {title || "Untitled"}
-      </h1>
-      {authed && (
-        <button
-          type="button"
-          onClick={openEdit}
-          aria-label="修改照片标题"
-          title="修改照片标题"
-          className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-outline/75 transition-all duration-200 hover:bg-primary/[0.07] hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary cursor-pointer"
+    <div className="min-w-0">
+      <div className="group flex items-start gap-1.5 min-w-0">
+        <h1
+          onDoubleClick={authed ? openEdit : undefined}
+          title={authed ? "双击或点击右侧图标修改标题" : undefined}
+          className={`min-w-0 break-words ${authed ? "cursor-text" : ""} ${className || ""}`}
+          style={{ fontFamily: "var(--font-display)", fontWeight: 600 }}
         >
-          <span className="material-symbols-outlined text-[16px]">edit</span>
-        </button>
-      )}
-      {feedback === "saved" && (
-        <span className="mt-1.5 shrink-0 text-[11px] text-primary/70">已保存</span>
+          {title || "Untitled"}
+        </h1>
+        {authed && (
+          <div className="mt-0.5 flex shrink-0 items-center gap-0.5">
+            <button
+              type="button"
+              onClick={openEdit}
+              aria-label="修改照片标题"
+              title="修改照片标题"
+              className="flex h-7 w-7 items-center justify-center rounded-full text-outline/75 transition-all duration-200 hover:bg-primary/[0.07] hover:text-primary cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[16px]">edit</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void runAiSuggest()}
+              disabled={aiLoading || saving}
+              aria-label="AI 识图起标题"
+              title="AI 识图起标题"
+              className={`flex h-7 w-7 items-center justify-center rounded-full transition-all duration-200 cursor-pointer ${
+                aiOpen
+                  ? "bg-primary text-on-primary"
+                  : "text-outline/75 hover:bg-primary/[0.07] hover:text-primary"
+              }`}
+            >
+              {aiLoading ? (
+                <Spinner size="sm" color="current" />
+              ) : (
+                <span className="material-symbols-outlined text-[16px]">auto_awesome</span>
+              )}
+            </button>
+          </div>
+        )}
+        {feedback === "saved" && (
+          <span className="mt-1.5 shrink-0 text-[11px] text-primary/70">已保存</span>
+        )}
+      </div>
+
+      {authed && aiOpen && (
+        <div className="mt-2.5 rounded-xl border border-border-subtle bg-surface-paper/95 p-3 shadow-sm">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-[11px] font-mono text-outline">
+              <span className="material-symbols-outlined text-[14px] text-tertiary">auto_awesome</span>
+              <span>AI 候选</span>
+              {aiData?.model && <span className="opacity-75">· {aiData.model}</span>}
+            </div>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                disabled={aiLoading || saving}
+                onClick={() => void runAiSuggest()}
+                className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-surface px-2 py-0.5 text-[10.5px] text-on-surface-variant hover:border-primary/40 hover:text-primary disabled:opacity-45 cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[13px]">refresh</span>
+                换一批
+              </button>
+              <button
+                type="button"
+                onClick={() => setAiOpen(false)}
+                aria-label="关闭"
+                className="flex h-6 w-6 items-center justify-center rounded-full text-outline hover:bg-primary/8 hover:text-primary cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[15px]">close</span>
+              </button>
+            </div>
+          </div>
+
+          {aiLoading ? (
+            <div className="flex items-center gap-2 py-2 text-xs text-outline">
+              <Spinner size="sm" />
+              <span>正在识图与读取 EXIF…</span>
+            </div>
+          ) : aiError ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--danger)]">
+              <span>{aiError}</span>
+              <Link href="/admin" className="text-primary underline underline-offset-4">
+                前往后台配置 ↗
+              </Link>
+            </div>
+          ) : aiData && aiData.titles.length > 0 ? (
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap gap-1.5">
+                {aiData.titles.map((cand) => (
+                  <button
+                    key={cand}
+                    type="button"
+                    disabled={saving}
+                    onClick={() =>
+                      void patchPhoto(
+                        cand,
+                        applyDesc && aiData.description ? aiData.description : undefined,
+                      )
+                    }
+                    className="rounded-full border border-border-subtle bg-surface px-3 py-1 text-xs text-primary transition-colors hover:border-primary hover:bg-primary hover:text-on-primary disabled:opacity-50 cursor-pointer"
+                    style={{ fontFamily: "var(--font-display)", fontWeight: 500 }}
+                  >
+                    {cand}
+                  </button>
+                ))}
+              </div>
+
+              {aiData.description && (
+                <label className="flex items-start gap-2 rounded-lg border border-border-subtle/70 bg-surface/75 px-2.5 py-2 text-[11.5px] leading-5 text-on-surface-variant cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={applyDesc}
+                    onChange={(e) => setApplyDesc(e.target.checked)}
+                    className="mt-1 accent-primary"
+                  />
+                  <span className="min-w-0 flex-1">{aiData.description}</span>
+                </label>
+              )}
+            </div>
+          ) : null}
+        </div>
       )}
     </div>
   );

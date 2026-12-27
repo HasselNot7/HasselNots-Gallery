@@ -32,6 +32,7 @@ import {
   SearchField,
   Select,
   Skeleton,
+  Spinner,
   Switch,
   TextField,
   TextArea,
@@ -614,6 +615,15 @@ export default function AdminPage() {
   const [editingPhoto, setEditingPhoto] = useState<Photo | null>(null);
   const [editForm, setEditForm] = useState<Record<string, string>>({});
   const [photoSaving, setPhotoSaving] = useState(false);
+  const [editAiLoading, setEditAiLoading] = useState(false);
+  const [editAiResult, setEditAiResult] = useState<{
+    titles: string[];
+    description: string;
+    model: string;
+  } | null>(null);
+  const [batchAiConfirm, setBatchAiConfirm] = useState(false);
+  const [batchAiDesc, setBatchAiDesc] = useState(false);
+  const [batchAiProgress, setBatchAiProgress] = useState<{ done: number; total: number } | null>(null);
   const photoModalState = useOverlayState({
     isOpen: !!editingPhoto,
     onOpenChange: (open) => {
@@ -1206,6 +1216,7 @@ export default function AdminPage() {
 
   const startEdit = (photo: Photo) => {
     setEditingPhoto(photo);
+    setEditAiResult(null);
     setEditForm({
       title: photo.title || "",
       description: photo.description || "",
@@ -1750,6 +1761,83 @@ export default function AdminPage() {
       }
       return next;
     });
+  };
+
+  const handleEditAiSuggest = async () => {
+    if (!editingPhoto || editAiLoading) return;
+    setEditAiLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/ai/suggest-title`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${getToken()}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ photo_id: editingPhoto.id }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(data?.detail || `HTTP ${res.status}`);
+      setEditAiResult({
+        titles: Array.isArray(data?.titles) ? data.titles : [],
+        description: typeof data?.description === "string" ? data.description : "",
+        model: data?.model || "",
+      });
+    } catch (e) {
+      toast.danger(e instanceof Error ? e.message : "AI 生成失败");
+    } finally {
+      setEditAiLoading(false);
+    }
+  };
+
+  const handleBatchAiTitles = async () => {
+    const ids = [...selected];
+    if (ids.length === 0 || batchBusy) return;
+    setBatchBusy(true);
+    setBatchAiConfirm(false);
+    setBatchAiProgress({ done: 0, total: ids.length });
+    let ok = 0;
+    let firstError = "";
+    try {
+      for (let i = 0; i < ids.length; i++) {
+        const res = await fetch(`${API_BASE}/api/ai/suggest-title`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${getToken()}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            photo_id: ids[i],
+            include_description: batchAiDesc,
+            apply: true,
+            apply_description: batchAiDesc,
+          }),
+        });
+        if (res.ok) {
+          ok += 1;
+        } else {
+          const data = await res.json().catch(() => null);
+          const msg = data?.detail || `HTTP ${res.status}`;
+          if (!firstError) firstError = msg;
+          // 未配置 Key 或 400 配置错误时立即中止，避免无意义重试
+          if (res.status === 400) break;
+        }
+        setBatchAiProgress({ done: i + 1, total: ids.length });
+      }
+      await loadPhotos();
+      if (ok > 0) {
+        setSelected(new Set());
+        toast.success(
+          ok === ids.length
+            ? `已为 ${ok} 张照片生成标题`
+            : `已生成 ${ok} / ${ids.length} 张${firstError ? `（${firstError}）` : ""}`,
+        );
+      } else {
+        toast.danger(firstError || "批量生成失败");
+      }
+    } finally {
+      setBatchAiProgress(null);
+      setBatchBusy(false);
+    }
   };
 
   const handleBatchDelete = async () => {
@@ -2460,6 +2548,35 @@ export default function AdminPage() {
                     <span className="material-symbols-outlined text-[15px]">location_on</span>
                     设置地点
                   </Button>
+                  {batchAiProgress ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-surface-container-low px-3 py-1 font-mono text-xs text-primary">
+                      <Spinner size="sm" />
+                      AI 起名 {batchAiProgress.done}/{batchAiProgress.total}
+                    </span>
+                  ) : batchAiConfirm ? (
+                    <div className="inline-flex flex-wrap items-center gap-1.5 rounded-full border border-primary/25 bg-surface-paper px-2.5 py-1">
+                      <label className="inline-flex items-center gap-1 text-[11px] text-on-surface-variant cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={batchAiDesc}
+                          onChange={(e) => setBatchAiDesc(e.target.checked)}
+                          className="accent-primary"
+                        />
+                        附带描述
+                      </label>
+                      <Button size="sm" isDisabled={batchBusy} onPress={() => void handleBatchAiTitles()}>
+                        开始 ({selected.size})
+                      </Button>
+                      <Button size="sm" variant="ghost" onPress={() => setBatchAiConfirm(false)}>
+                        取消
+                      </Button>
+                    </div>
+                  ) : (
+                    <Button size="sm" variant="secondary" isDisabled={batchBusy} onPress={() => setBatchAiConfirm(true)}>
+                      <span className="material-symbols-outlined text-[15px]">auto_awesome</span>
+                      AI 起名
+                    </Button>
+                  )}
                   {albums.length > 0 && (
                     <div className="flex items-center gap-1.5">
                       <Select
@@ -3603,11 +3720,30 @@ export default function AdminPage() {
                 </Modal.Header>
                 <Modal.Body className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    <LabeledInput
-                      label="标题"
-                      value={editForm.title || ""}
-                      onChange={(v) => setEditForm({ ...editForm, title: v })}
-                    />
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-label-caps text-outline">标题</span>
+                        <button
+                          type="button"
+                          disabled={editAiLoading}
+                          onClick={() => void handleEditAiSuggest()}
+                          className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-surface-container-low px-2 py-0.5 text-[11px] text-primary transition-colors hover:border-primary/45 disabled:opacity-50 cursor-pointer"
+                        >
+                          {editAiLoading ? (
+                            <Spinner size="sm" />
+                          ) : (
+                            <span className="material-symbols-outlined text-[13px] text-tertiary">auto_awesome</span>
+                          )}
+                          <span>{editAiLoading ? "生成中…" : "AI 起名"}</span>
+                        </button>
+                      </div>
+                      <Input
+                        aria-label="标题"
+                        value={editForm.title || ""}
+                        onChange={(e) => setEditForm({ ...editForm, title: e.target.value })}
+                        className="w-full"
+                      />
+                    </div>
                     <div className="space-y-1.5">
                       <label htmlFor="edit-photo-album" className="block text-label-caps text-outline">
                         相册
@@ -3635,6 +3771,49 @@ export default function AdminPage() {
                       </div>
                     </div>
                   </div>
+
+                  {editAiResult && editAiResult.titles.length > 0 && (
+                    <div className="rounded-xl border border-border-subtle bg-surface-paper p-3 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-[10.5px] text-outline">
+                          AI 候选{editAiResult.model ? ` · ${editAiResult.model}` : ""}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setEditAiResult(null)}
+                          className="text-[11px] text-outline hover:text-primary cursor-pointer"
+                        >
+                          收起
+                        </button>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {editAiResult.titles.map((cand) => (
+                          <button
+                            key={cand}
+                            type="button"
+                            onClick={() => setEditForm((prev) => ({ ...prev, title: cand }))}
+                            className="rounded-full border border-border-subtle bg-surface px-3 py-1 text-xs text-primary transition-colors hover:border-primary hover:bg-primary hover:text-on-primary cursor-pointer"
+                          >
+                            {cand}
+                          </button>
+                        ))}
+                      </div>
+                      {editAiResult.description && (
+                        <div className="flex items-center justify-between gap-2 rounded-lg border border-border-subtle/70 bg-surface/80 px-2.5 py-1.5 text-xs text-on-surface-variant">
+                          <span className="min-w-0 flex-1">{editAiResult.description}</span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setEditForm((prev) => ({ ...prev, description: editAiResult.description }))
+                            }
+                            className="shrink-0 rounded-full border border-border-subtle px-2 py-0.5 text-[10.5px] text-primary hover:border-primary/45 cursor-pointer"
+                          >
+                            填入描述
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <LabeledInput
