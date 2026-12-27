@@ -33,9 +33,27 @@ def _is_global_ip(raw: str) -> bool:
         return False
 
 
+def _is_loopback(raw: str) -> bool:
+    s = (raw or "").strip()
+    if s == "localhost":
+        return True
+    try:
+        return bool(ipaddress.ip_address(s).is_loopback)
+    except ValueError:
+        return False
+
+
 def extract_client_ip(request: Request) -> str:
-    """从反代头（CF / Nginx X-Real-IP / X-Forwarded-For）提取真实客户端 IP。"""
-    for header in ("cf-connecting-ip", "x-real-ip"):
+    """提取可信客户端真实 IP。
+
+    仅当直连对端是本机反代（127.0.0.1 / ::1）时才信任反代头；优先读取 Nginx
+    经 Cloudflare 可信段还原后覆写的 X-Real-IP，防止攻击者直连源站伪造 CF 头绕过限速。
+    """
+    peer = request.client.host if request.client else ""
+    if not _is_loopback(peer):
+        return peer
+
+    for header in ("x-real-ip", "cf-connecting-ip"):
         val = (request.headers.get(header) or "").strip()
         if val and _is_global_ip(val):
             return val
@@ -47,12 +65,11 @@ def extract_client_ip(request: Request) -> str:
             if candidate and _is_global_ip(candidate):
                 return candidate
 
-    # 回退到非公网的 X-Real-IP / XFF 首项 / request.client.host（便于本地调试）
     for header in ("x-real-ip", "x-forwarded-for"):
         val = (request.headers.get(header) or "").split(",")[0].strip()
         if val:
             return val
-    return request.client.host if request.client else ""
+    return peer
 
 
 def get_cached_geo(ip_hash: str) -> tuple[bool, dict[str, Any] | None]:

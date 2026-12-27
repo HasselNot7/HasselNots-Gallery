@@ -6,6 +6,7 @@ from database import get_db
 from models import Article
 from schemas import ArticleOut, ArticleCreate, ArticleUpdate
 from auth import get_current_user, require_admin
+import geoip
 import ratelimit
 
 router = APIRouter(prefix="/api/articles", tags=["articles"])
@@ -16,7 +17,7 @@ _VIEW_WINDOW = 60
 
 
 def _client_ip(request: Request) -> str:
-    return request.client.host if request.client else "unknown"
+    return geoip.extract_client_ip(request) or "unknown"
 
 
 def _slugify(text: str) -> str:

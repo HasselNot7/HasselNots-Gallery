@@ -1,13 +1,18 @@
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 from database import get_db
 from models import Photo, Article, Album
 from schemas import ArticleOut
 from routes.photos import photo_to_out
+import geoip
+import ratelimit
 import storage as r2
 
 router = APIRouter(prefix="/api/search", tags=["search"])
+
+_SEARCH_MAX = 60
+_SEARCH_WINDOW = 60
 
 
 def _album_cover_thumb(db: Session, album: Album) -> str:
@@ -31,8 +36,13 @@ def _album_cover_thumb(db: Session, album: Album) -> str:
 
 
 @router.get("/suggestions")
-def search_suggestions(db: Session = Depends(get_db)):
+def search_suggestions(request: Request, response: Response, db: Session = Depends(get_db)):
     """返回基于真实图库数据的检索建议（高频地点、机身、镜头、近期作品与归档计数）。"""
+    ip = geoip.extract_client_ip(request) or "unknown"
+    retry_after = ratelimit.check_and_record(f"search_sug:{ip}", _SEARCH_MAX, _SEARCH_WINDOW)
+    if retry_after > 0:
+        raise HTTPException(status_code=429, detail="Too many requests", headers={"Retry-After": str(retry_after)})
+    response.headers["Cache-Control"] = "public, max-age=30, stale-while-revalidate=60"
     top_locations = (
         db.query(Photo.location_name, func.count(Photo.id).label("cnt"))
         .filter(Photo.is_published == True, Photo.location_name != "", Photo.location_name.isnot(None))
@@ -82,7 +92,11 @@ def search_suggestions(db: Session = Depends(get_db)):
 
 
 @router.get("")
-def search(q: str = Query(..., min_length=1, max_length=100), db: Session = Depends(get_db)):
+def search(request: Request, q: str = Query(..., min_length=1, max_length=100), db: Session = Depends(get_db)):
+    ip = geoip.extract_client_ip(request) or "unknown"
+    retry_after = ratelimit.check_and_record(f"search:{ip}", _SEARCH_MAX, _SEARCH_WINDOW)
+    if retry_after > 0:
+        raise HTTPException(status_code=429, detail="Too many requests", headers={"Retry-After": str(retry_after)})
     like = f"%{q.strip()}%"
     photos = (
         db.query(Photo)

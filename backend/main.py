@@ -50,7 +50,13 @@ def _ensure_visit_geo_columns() -> None:
 
 _ensure_visit_geo_columns()
 
-app = FastAPI(title="Gallery API")
+_enable_docs = os.getenv("ENABLE_API_DOCS", "").lower() in ("1", "true", "yes")
+app = FastAPI(
+    title="Gallery API",
+    docs_url="/docs" if _enable_docs else None,
+    redoc_url="/redoc" if _enable_docs else None,
+    openapi_url="/openapi.json" if _enable_docs else None,
+)
 
 # 浏览器与 API 同源（Next.js rewrites 反代），默认无需 CORS；
 # 前后端分离部署时通过 CORS_ORIGINS 显式开启，例如 "https://a.com,https://b.com"

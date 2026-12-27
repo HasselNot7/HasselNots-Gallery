@@ -47,13 +47,20 @@ UPLOAD_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "uploads")
 THUMBNAIL_SIZE = (800, 800)
 MAX_UPLOAD_BYTES = 100 * 1024 * 1024
 
+import geoip
+import ratelimit
+
 # 浏览量限速：每 IP 每张照片每分钟 2 次，防止刷计数
 _VIEW_MAX = 2
 _VIEW_WINDOW = 60
+# canvas-source 代理流限速：防脚本并发从 R2 拖原图打满 VPS 出口带宽
+_CANVAS_FULL_MAX = 25
+_CANVAS_THUMB_MAX = 120
+_CANVAS_WINDOW = 60
 
 
 def _client_ip(request: Request) -> str:
-    return request.client.host if request.client else "unknown"
+    return geoip.extract_client_ip(request) or "unknown"
 
 
 def photo_media_urls(photo: Photo) -> tuple[str, str]:
@@ -770,6 +777,7 @@ def get_photo_context(
 @router.get("/{photo_id}/canvas-source")
 def get_photo_canvas_source(
     photo_id: int,
+    request: Request,
     token: str = Query(""),
     thumb: bool = Query(False),
     db: Session = Depends(get_db),
@@ -780,6 +788,18 @@ def get_photo_canvas_source(
     Avoids cross-origin canvas taint when R2 custom domain does not emit CORS
     headers, and transcodes HEIC/TIFF originals to JPEG so browsers can draw them.
     """
+    ip = _client_ip(request)
+    is_admin_req = bool(current_user and current_user.is_admin)
+    if not is_admin_req:
+        bucket = f"canvas:{'t' if thumb else 'f'}:{ip}"
+        limit = _CANVAS_THUMB_MAX if thumb else _CANVAS_FULL_MAX
+        retry_after = ratelimit.check_and_record(bucket, limit, _CANVAS_WINDOW)
+        if retry_after > 0:
+            raise HTTPException(
+                status_code=429,
+                detail="Too many requests",
+                headers={"Retry-After": str(retry_after)},
+            )
     photo = db.query(Photo).filter(Photo.id == photo_id).first()
     if not photo:
         raise HTTPException(status_code=404, detail="Photo not found")

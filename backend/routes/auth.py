@@ -1,9 +1,11 @@
+import os
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 from database import get_db
 from models import User
 from schemas import LoginRequest, Token, AdminCreate, UserOut
 from auth import verify_password, create_access_token, get_current_user, require_admin, get_password_hash
+import geoip
 import ratelimit
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -11,13 +13,14 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 # 登录限速：15 分钟窗口内最多 5 次失败，超过后锁定到窗口结束
 _LOGIN_MAX_FAILURES = 5
 _LOGIN_WINDOW = 900
-# 注册限速：成功注册每 IP 每小时最多 10 个（失败计入登录锁定）
+# 注册限速：仅在显式开启 ALLOW_PUBLIC_REGISTER=true 时生效
 _REGISTER_MAX = 10
 _REGISTER_WINDOW = 3600
+_ALLOW_PUBLIC_REGISTER = os.getenv("ALLOW_PUBLIC_REGISTER", "").lower() in ("1", "true", "yes")
 
 
 def _client_ip(request: Request) -> str:
-    return request.client.host if request.client else "unknown"
+    return geoip.extract_client_ip(request) or "unknown"
 
 
 @router.post("/login", response_model=Token)
@@ -67,6 +70,8 @@ def register(
     request: Request,
     db: Session = Depends(get_db),
 ):
+    if not _ALLOW_PUBLIC_REGISTER:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Registration is disabled")
     ip = _client_ip(request)
     reg_key = f"register:{ip}"
     lockout = ratelimit.blocked(reg_key, _REGISTER_MAX, _REGISTER_WINDOW)

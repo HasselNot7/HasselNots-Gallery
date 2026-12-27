@@ -19,13 +19,19 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy.orm import Session
 
 from database import get_db
 from routes.settings import get_setting
+import geoip
+import ratelimit
 
 router = APIRouter(prefix="/api/geocode", tags=["geocode"])
+
+_GEO_TOTAL_MAX = 60
+_GEO_EXT_MAX = 25
+_GEO_WINDOW = 60
 
 USER_AGENT = "HasselNotsGallery/1.0 (+https://hasselnot.site)"
 
@@ -729,10 +735,16 @@ def _name_match_bonus(query: str, name: str) -> float:
 
 @router.get("/search")
 def search_places(
+    request: Request,
     q: str = Query(..., min_length=1, max_length=120),
     limit: int = Query(8, ge=1, le=15),
     db: Session = Depends(get_db),
 ):
+    ip = geoip.extract_client_ip(request) or "unknown"
+    retry_after = ratelimit.check_and_record(f"geocode:{ip}", _GEO_TOTAL_MAX, _GEO_WINDOW)
+    if retry_after > 0:
+        raise HTTPException(status_code=429, detail="搜索过于频繁，请稍后再试", headers={"Retry-After": str(retry_after)})
+
     query = q.strip()
     if not query:
         return {"query": "", "amap_enabled": False, "results": []}
@@ -748,6 +760,11 @@ def search_places(
     cached = _cache_get(cache_key)
     if cached is not None:
         return {"query": query, "amap_enabled": bool(amap_key), "results": cached[:limit]}
+
+    # 缓存未命中即将并发打外部接口（含高德 Key）：按更严格的单 IP 频率限流
+    ext_retry = ratelimit.check_and_record(f"geocode_ext:{ip}", _GEO_EXT_MAX, _GEO_WINDOW)
+    if ext_retry > 0:
+        raise HTTPException(status_code=429, detail="搜索过于频繁，请稍后再试", headers={"Retry-After": str(ext_retry)})
 
     has_cjk = bool(_CJK_RE.search(query))
 
