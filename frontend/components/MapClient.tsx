@@ -644,11 +644,14 @@ export default function MapClient({
               </div>
               <div class="mp-hero-meta">
                 <div class="mp-hero-text">
-                  <div class="mp-hero-top">
-                    <span class="mp-hero-title">${esc(label)}</span>
-                    ${dateBadge ? `<span class="mp-hero-date">${esc(dateBadge)}</span>` : ""}
-                  </div>
-                  ${exif ? `<div class="mp-hero-exif">${esc(exif)}</div>` : ""}
+                  <div class="mp-hero-title">${esc(label)}</div>
+                  ${
+                    dateBadge || exif
+                      ? `<div class="mp-hero-exif">${
+                          dateBadge ? `<span class="mp-hero-date">${esc(dateBadge)}</span>` : ""
+                        }${exif ? `<span class="mp-hero-spec">${esc(exif)}</span>` : ""}</div>`
+                      : ""
+                  }
                 </div>
                 <span class="mp-arrow" aria-hidden="true">↗</span>
               </div>
