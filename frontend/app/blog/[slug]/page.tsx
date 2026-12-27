@@ -117,7 +117,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
         {coverUrl && (
           <StageFade delay={0.07} className="mb-10">
             <PhotoLightbox src={coverUrl} alt={article.title}>
-              <div className="overflow-hidden rounded-2xl border border-border-subtle bg-surface-container-low shadow-[0_8px_28px_rgba(0,0,0,0.10)]">
+              <div className="overflow-hidden rounded-2xl border border-border-subtle bg-surface-container-low shadow-[0_8px_28px_rgba(0,0,0,0.10)] dark:shadow-none">
                 <img src={coverUrl} alt={article.title} className="w-full h-auto object-cover max-h-[460px]" />
               </div>
             </PhotoLightbox>

@@ -622,6 +622,7 @@ export default function AdminPage() {
     description: string;
     model: string;
   } | null>(null);
+  const [editAiHint, setEditAiHint] = useState("");
   const editAiAbortRef = useRef<AbortController | null>(null);
   const [batchAiConfirm, setBatchAiConfirm] = useState(false);
   const [batchAiDesc, setBatchAiDesc] = useState(false);
@@ -635,6 +636,7 @@ export default function AdminPage() {
         editAiAbortRef.current?.abort();
         setEditAiLoading(false);
         setEditAiResult(null);
+        setEditAiHint("");
         setEditingPhoto(null);
       }
     },
@@ -1238,6 +1240,7 @@ export default function AdminPage() {
     setEditAiLoading(false);
     setEditingPhoto(photo);
     setEditAiResult(null);
+    setEditAiHint("");
     setEditForm({
       title: photo.title || "",
       description: photo.description || "",
@@ -1784,21 +1787,24 @@ export default function AdminPage() {
     });
   };
 
-  const handleEditAiSuggest = async () => {
+  const handleEditAiSuggest = async (hintOverride?: string) => {
     if (!editingPhoto || editAiLoading) return;
     editAiAbortRef.current?.abort();
     const ctrl = new AbortController();
     editAiAbortRef.current = ctrl;
     const targetId = editingPhoto.id;
+    const effHint = (hintOverride !== undefined ? hintOverride : editAiHint).trim();
     setEditAiLoading(true);
     try {
+      const payload: { photo_id: number; hint?: string } = { photo_id: targetId };
+      if (effHint) payload.hint = effHint;
       const res = await fetch(`${API_BASE}/api/ai/suggest-title`, {
         method: "POST",
         headers: {
           Authorization: `Bearer ${getToken()}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ photo_id: targetId }),
+        body: JSON.stringify(payload),
         signal: ctrl.signal,
       });
       const data = await res.json().catch(() => null);
@@ -3869,6 +3875,32 @@ export default function AdminPage() {
                           </button>
                         </div>
                       )}
+                      <div className="flex items-center gap-1.5 border-t border-border-subtle/70 pt-2">
+                        <input
+                          type="text"
+                          value={editAiHint}
+                          disabled={editAiLoading}
+                          onChange={(e) => setEditAiHint(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              void handleEditAiSuggest(editAiHint);
+                            }
+                          }}
+                          placeholder="补充提示（如地标、建筑名、背景故事…）"
+                          aria-label="补充 AI 提示"
+                          className="h-8 min-w-0 flex-1 rounded-lg border border-border-subtle bg-surface px-2.5 text-xs text-primary placeholder:text-outline/70 outline-none transition-colors focus:border-primary/50 disabled:opacity-50"
+                        />
+                        <button
+                          type="button"
+                          disabled={editAiLoading}
+                          onClick={() => void handleEditAiSuggest(editAiHint)}
+                          className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-border-subtle bg-surface px-2.5 text-xs text-primary transition-colors hover:border-primary hover:bg-primary hover:text-on-primary disabled:opacity-45 cursor-pointer"
+                        >
+                          <span className="material-symbols-outlined text-[14px]">auto_awesome</span>
+                          <span>重生成</span>
+                        </button>
+                      </div>
                     </div>
                   )}
 

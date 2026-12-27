@@ -141,6 +141,7 @@ class AiProbeRequest(BaseModel):
 
 class SuggestTitleRequest(BaseModel):
     photo_id: int
+    hint: Optional[str] = None
     include_description: Optional[bool] = None
     style: Optional[str] = None
     apply: bool = False
@@ -668,6 +669,7 @@ def suggest_photo_title(
         else (get_setting(db, "ai_generate_description") != "false")
     )
 
+    hint_text = (payload.hint or "").strip()[:300]
     exif_text = _build_exif_summary(photo)
 
     sys_prompt = (
@@ -676,6 +678,11 @@ def suggest_photo_title(
         "请仔细观察照片画面内容（主体、光线、构图、色彩、季节氛围），结合拍摄地点与 EXIF 信息，"
         "给出 3 个角度各不相同的候选标题（避免照抄相机文件名或生硬拼凑参数）。\n"
     )
+    if hint_text:
+        sys_prompt += (
+            "摄影师已提供关于本图的背景/地标/含义提示，请务必优先吸收其中的准确名称与意涵，"
+            "自然融入标题与描述中，但不要生硬照搬整句提示。\n"
+        )
     if include_desc:
         desc_lang = "English" if style_id == "english" else "中文"
         sys_prompt += (
@@ -689,7 +696,14 @@ def suggest_photo_title(
     else:
         sys_prompt += '严格只返回 JSON，不要输出任何额外解释：{"titles": ["标题1", "标题2", "标题3"]}'
 
-    user_text = f"拍摄信息（EXIF）：\n{exif_text}\n\n请据此为这幅作品生成 3 个候选标题" + ("与 1 句简短描述。" if include_desc else "。")
+    user_parts = []
+    if hint_text:
+        user_parts.append(f"摄影师补充提示：{hint_text}")
+    user_parts.append(f"拍摄信息（EXIF）：\n{exif_text}")
+    user_parts.append(
+        "请据此为这幅作品生成 3 个候选标题" + ("与 1 句简短描述。" if include_desc else "。")
+    )
+    user_text = "\n\n".join(user_parts)
 
     # 读取并编码缩略图（视觉模式）
     vision_uri: str | None = None

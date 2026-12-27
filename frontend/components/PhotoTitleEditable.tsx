@@ -63,6 +63,10 @@ export default function PhotoTitleEditable({
     error: string;
     data: AiSuggestion | null;
   }>({ photoId, open: false, loading: false, error: "", data: null });
+  const [aiHintState, setAiHintState] = useState<{ photoId: number; value: string }>({
+    photoId,
+    value: "",
+  });
   const [applyDesc, setApplyDesc] = useState(true);
 
   const inputRef = useRef<HTMLInputElement>(null);
@@ -80,6 +84,7 @@ export default function PhotoTitleEditable({
   const aiLoading = aiState.photoId === photoId && aiState.loading;
   const aiError = aiState.photoId === photoId ? aiState.error : "";
   const aiData = aiState.photoId === photoId ? aiState.data : null;
+  const aiHint = aiHintState.photoId === photoId ? aiHintState.value : "";
 
   useEffect(() => {
     if (titleOverride && titleOverride.photoId === photoId && titleOverride.value) {
@@ -215,20 +220,23 @@ export default function PhotoTitleEditable({
     await patchPhotoDesc(nextDesc);
   };
 
-  const runAiSuggest = async () => {
+  const runAiSuggest = async (hintOverride?: string) => {
     aiAbortRef.current?.abort();
     const ctrl = new AbortController();
     aiAbortRef.current = ctrl;
     const reqPhotoId = photoId;
+    const effHint = (hintOverride !== undefined ? hintOverride : aiHint).trim();
     setAiState({ photoId: reqPhotoId, open: true, loading: true, error: "", data: null });
     try {
+      const payload: { photo_id: number; hint?: string } = { photo_id: reqPhotoId };
+      if (effHint) payload.hint = effHint;
       const res = await fetch("/api/ai/suggest-title", {
         method: "POST",
         headers: {
           Authorization: `Bearer ${getToken()}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ photo_id: reqPhotoId }),
+        body: JSON.stringify(payload),
         signal: ctrl.signal,
       });
       const data = await res.json().catch(() => null);
@@ -456,6 +464,33 @@ export default function PhotoTitleEditable({
                 )}
               </div>
             ) : null}
+
+            <div className="mt-2.5 flex items-center gap-1.5 border-t border-border-subtle/70 pt-2.5">
+              <input
+                type="text"
+                value={aiHint}
+                disabled={aiLoading || savingTitle}
+                onChange={(e) => setAiHintState({ photoId, value: e.target.value })}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    void runAiSuggest(aiHint);
+                  }
+                }}
+                placeholder="补充提示（如地标、建筑名、背景故事…）"
+                aria-label="补充 AI 提示"
+                className="h-8 min-w-0 flex-1 rounded-lg border border-border-subtle bg-surface px-2.5 text-xs text-primary placeholder:text-outline/70 outline-none transition-colors focus:border-primary/50 disabled:opacity-50"
+              />
+              <button
+                type="button"
+                disabled={aiLoading || savingTitle}
+                onClick={() => void runAiSuggest(aiHint)}
+                className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-border-subtle bg-surface px-2.5 text-xs text-primary transition-colors hover:border-primary hover:bg-primary hover:text-on-primary disabled:opacity-45 cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[14px]">auto_awesome</span>
+                <span>生成</span>
+              </button>
+            </div>
           </div>
         )}
 
