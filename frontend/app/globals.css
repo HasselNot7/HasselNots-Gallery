@@ -693,7 +693,8 @@
   border-color: var(--color-primary);
   color: var(--color-primary);
 }
-.mp-all {
+.mp-all,
+.leaflet-container a.mp-all {
   font-family: var(--font-mono);
   font-size: 10.5px;
   letter-spacing: 0.02em;
@@ -961,14 +962,41 @@ html.dark .leaflet-popup-tip {
   border-color: rgba(255, 255, 255, 0.1);
 }
 html.dark .mp-head {
-  background: rgba(26, 26, 31, 0.92);
+  background: rgba(26, 26, 31, 0.94);
   border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+html.dark .mp-foot {
+  background: rgba(26, 26, 31, 0.94);
+  border-top-color: rgba(255, 255, 255, 0.08);
+}
+html.dark .mp-fade {
+  background: linear-gradient(to bottom, transparent, rgba(21, 21, 25, 0.94));
+}
+html.dark .mp-zoom {
+  border-color: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.07);
+  color: #ecebe7;
+}
+html.dark .mp-zoom:hover {
+  border-color: #f1f0ec;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
 }
 html.dark .mp-count {
   background: rgba(255, 255, 255, 0.09);
 }
 html.dark .mp-hero-frame {
   border-color: rgba(255, 255, 255, 0.08);
+}
+html.dark .leaflet-container .leaflet-control-attribution {
+  background: rgba(20, 20, 24, 0.78);
+  color: rgba(241, 240, 236, 0.62);
+}
+html.dark .leaflet-container .leaflet-control-attribution a {
+  color: rgba(241, 240, 236, 0.8);
+}
+html.dark .leaflet-container .leaflet-control-attribution a:hover {
+  color: #ffffff;
 }
 html.dark .leaflet-container a.leaflet-popup-close-button:hover,
 html.dark .leaflet-container a.leaflet-popup-close-button:focus {
@@ -984,38 +1012,49 @@ html.dark .leaflet-bar a:hover {
   color: #ffffff;
 }
 
-/* 地图底图切换浮层暗房样式 */
-html.dark .scheme-btn-list {
-  background: rgba(21, 21, 25, 0.92) !important;
+/* 地图底图切换浮层暗房样式（匹配 mapLayers.ts 实际类名） */
+html.dark .map-scheme .current-scheme-btn {
+  background: rgba(21, 21, 25, 0.9) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.55) !important;
+}
+html.dark .map-scheme .current-scheme-btn:hover {
+  border-color: rgba(255, 255, 255, 0.32) !important;
+}
+html.dark .scheme-select-shadow .scheme-btn-list {
+  background: rgba(21, 21, 25, 0.94) !important;
   border-color: rgba(255, 255, 255, 0.12) !important;
-  box-shadow: 0 20px 56px rgba(0, 0, 0, 0.55) !important;
+  box-shadow: 0 20px 56px rgba(0, 0, 0, 0.6) !important;
 }
 html.dark .scheme-group-title {
-  color: rgba(241, 240, 236, 0.55) !important;
+  color: rgba(241, 240, 236, 0.58) !important;
 }
 html.dark .scheme-group-title::after {
   background: rgba(255, 255, 255, 0.1) !important;
 }
-html.dark .scheme-item-label {
-  color: rgba(241, 240, 236, 0.72) !important;
+html.dark .scheme-select-shadow .scheme-btn-list .scheme-btn:hover {
+  background: rgba(255, 255, 255, 0.06) !important;
 }
-html.dark .scheme-btn.active {
-  background: rgba(255, 255, 255, 0.08) !important;
+html.dark .scheme-select-shadow .scheme-btn-list .scheme-btn[data-current="true"] {
+  background: rgba(255, 255, 255, 0.11) !important;
+  border-color: rgba(255, 255, 255, 0.22) !important;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35) !important;
 }
-html.dark .scheme-btn.active .scheme-item-label {
-  color: #f1f0ec !important;
+html.dark .scheme-btn-thumb {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12) !important;
 }
-html.dark .scheme-btn.active .scheme-thumb-wrap {
-  box-shadow: 0 0 0 2px #f1f0ec !important;
+html.dark .scheme-btn[data-current="true"] .scheme-btn-thumb {
+  box-shadow: 0 0 0 1.8px #f1f0ec !important;
 }
-html.dark .scheme-btn.active .scheme-check {
+html.dark .scheme-btn-check {
   background: #f1f0ec !important;
   color: #111113 !important;
 }
-html.dark .scheme-trigger-btn {
-  background: rgba(21, 21, 25, 0.88) !important;
-  border-color: rgba(255, 255, 255, 0.16) !important;
+html.dark .scheme-btn-name {
+  color: rgba(241, 240, 236, 0.78) !important;
+}
+html.dark .scheme-btn[data-current="true"] .scheme-btn-name {
+  color: #ffffff !important;
 }
 
 /* 笔记正文暗房阅读排版 */
