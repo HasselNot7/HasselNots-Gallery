@@ -8,6 +8,7 @@ API Key 仅存于后端 Setting 表，绝不经由公开 /api/settings 下发。
 import base64
 import io
 import json
+import logging
 import os
 import re
 import time
@@ -26,6 +27,7 @@ from database import get_db
 from models import Photo
 from routes.settings import _set, get_setting
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/ai", tags=["ai"])
 
 BACKEND_DIR = os.path.dirname(os.path.dirname(__file__))
@@ -347,9 +349,24 @@ def _parse_ai_response(content: str, include_desc: bool) -> tuple[list[str], str
         except Exception:
             pass
 
+    # JSON 轻度损坏时（如 description 里出现未转义引号或尾随逗号）用正则恢复 titles / description
+    if not titles:
+        arr_match = re.search(r'"titles?"\s*:\s*\[([^\]]+)\]', text, flags=re.IGNORECASE)
+        if arr_match:
+            for m in re.finditer(r'"([^"\\]*(?:\\.[^"\\]*)*)"', arr_match.group(1)):
+                ct = _clean_title(m.group(1).replace('\\"', '"'))
+                if ct and ct not in titles:
+                    titles.append(ct)
+        if not description and include_desc:
+            desc_match = re.search(r'"(?:description|caption)"\s*:\s*"([\s\S]+?)"\s*\}?\s*$', text, flags=re.IGNORECASE)
+            if desc_match:
+                description = desc_match.group(1).replace('\\"', '"').strip().strip("\"'“”")
+
     # 兜底按行拆分
     if not titles:
         for line in text.splitlines():
+            if line.strip().startswith(("{", "}", "[", "]")):
+                continue
             ct = _clean_title(line)
             if ct and len(ct) <= 40 and ct not in titles:
                 titles.append(ct)
@@ -648,7 +665,18 @@ def suggest_photo_title(
 
     titles, description = _parse_ai_response(raw_out, include_desc)
     if not titles:
-        raise HTTPException(status_code=422, detail="未能从模型输出中解析出候选标题")
+        logger.warning("AI suggest-title unparseable output (attempt 1): %r", raw_out[:300])
+        # 偶发格式异常时自动重试一次
+        retry_msgs = messages if vision_used else [
+            {"role": "system", "content": sys_prompt},
+            {"role": "user", "content": user_text},
+        ]
+        raw_out2, ms2 = _call_chat_completion(base_url, api_key, model, retry_msgs, max_tokens=2048, timeout=55.0)
+        ms = ms2
+        titles, description = _parse_ai_response(raw_out2, include_desc)
+        if not titles:
+            logger.warning("AI suggest-title unparseable output (attempt 2): %r", raw_out2[:300])
+            raise HTTPException(status_code=422, detail="未能从模型输出中解析出候选标题")
 
     applied = False
     if payload.apply:
