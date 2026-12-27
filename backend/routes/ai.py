@@ -7,12 +7,14 @@ API Key 仅存于后端 Setting 表，绝不经由公开 /api/settings 下发。
 
 import base64
 import io
+import ipaddress
 import json
 import logging
 import os
 import re
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from typing import Optional
 
@@ -62,7 +64,7 @@ PROVIDERS = [
         "name": "通义千问 Qwen",
         "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
         "default_model": "qwen3.8-flash",
-        "suggested_models": ["qwen3.8-flash", "qwen3.8-max", "qwen3-vl-plus"],
+        "suggested_models": ["qwen3.8-flash", "qwen3.8-max", "qwen3-vl-plus", "qwen3-vl-flash"],
         "supports_vision": True,
     },
     {
@@ -70,7 +72,7 @@ PROVIDERS = [
         "name": "智谱 GLM",
         "base_url": "https://open.bigmodel.cn/api/paas/v4",
         "default_model": "glm-4.6v-flash",
-        "suggested_models": ["glm-4.6v-flash", "glm-4.6v", "glm-5v-turbo"],
+        "suggested_models": ["glm-4.6v-flash", "glm-5v-turbo", "glm-4.6v"],
         "supports_vision": True,
     },
     {
@@ -165,6 +167,41 @@ def _resolve_runtime(
     eff_model = (model.strip() if model is not None else saved_model) or preset["default_model"]
     eff_key = (api_key.strip() if api_key is not None and api_key.strip() else saved_key)
     return pid, eff_base.rstrip("/"), eff_model, eff_key
+
+
+def _validate_base_url(base_url: str) -> str:
+    """校验 AI API Base URL 合法性，拦截非 http(s) 协议与云元数据地址。"""
+    raw = (base_url or "").strip()
+    if not raw:
+        return ""
+    parsed = urllib.parse.urlparse(raw)
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        raise HTTPException(status_code=400, detail="API Base URL 必须以 http:// 或 https:// 开头")
+    host = parsed.hostname.lower()
+    if host in ("169.254.169.254", "metadata.google.internal", "metadata.goog"):
+        raise HTTPException(status_code=400, detail="不允许访问该地址")
+    try:
+        ip = ipaddress.ip_address(host)
+        if ip.is_link_local:
+            raise HTTPException(status_code=400, detail="不允许访问链路本地元数据地址")
+    except ValueError:
+        pass
+    return raw.rstrip("/")
+
+
+def _is_local_base_url(base_url: str) -> bool:
+    """判断是否为本机/局域网自建模型接口（如 Ollama / vLLM / LM Studio），允许免 API Key。"""
+    try:
+        host = (urllib.parse.urlparse(base_url).hostname or "").lower()
+    except Exception:
+        return False
+    if host in ("localhost", "127.0.0.1", "::1", "host.docker.internal"):
+        return True
+    try:
+        ip = ipaddress.ip_address(host)
+        return ip.is_loopback or ip.is_private
+    except ValueError:
+        return False
 
 
 def _chat_completions_url(base_url: str) -> str:
@@ -387,35 +424,56 @@ def _call_chat_completion(
     timeout: float = 55.0,
     allow_reasoning_only: bool = False,
 ) -> tuple[str, int]:
-    url = _chat_completions_url(base_url)
-    headers = {
-        "Authorization": f"Bearer {api_key}",
-        "Content-Type": "application/json",
-    }
+    safe_base = _validate_base_url(base_url)
+    url = _chat_completions_url(safe_base)
+    headers = {"Content-Type": "application/json"}
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
 
-    def _send(token_limit: int, use_completion_key: bool = False) -> tuple[int, str, int]:
+    def _send(token_limit: int, use_completion_key: bool, use_temperature: bool) -> tuple[int, str, int]:
         payload: dict = {
             "model": model,
             "messages": messages,
-            "temperature": 0.75,
         }
+        if use_temperature:
+            payload["temperature"] = 0.75
         payload["max_completion_tokens" if use_completion_key else "max_tokens"] = token_limit
         t0 = time.monotonic()
         try:
             st, raw_body = _http_request(url, method="POST", headers=headers, json_body=payload, timeout=timeout)
+        except TimeoutError:
+            raise HTTPException(status_code=422, detail="连接模型接口超时，请稍后重试或检查网络")
         except Exception as e:
+            if "timed out" in str(e).lower():
+                raise HTTPException(status_code=422, detail="连接模型接口超时，请稍后重试或检查网络")
             raise HTTPException(status_code=422, detail=f"连接模型接口失败：{type(e).__name__}: {e}")
         return st, raw_body.decode("utf-8", errors="replace"), int((time.monotonic() - t0) * 1000)
 
     use_completion_key = False
+    use_temperature = True
     token_limit = max_tokens
-    status, raw_text, ms = _send(token_limit, use_completion_key)
+    status, raw_text, ms = _send(token_limit, use_completion_key, use_temperature)
 
-    # 兼容要求 max_completion_tokens 的模型接口（如部分 OpenAI 推理系列）
-    if status == 400 and "max_completion_tokens" in raw_text.lower():
-        use_completion_key = True
-        status, raw_text, ms = _send(token_limit, use_completion_key)
+    # 自动适配现代推理模型参数差异（OpenAI GPT-5/GPT-6/o 系列要求 max_completion_tokens 且禁止自定义 temperature）
+    for _ in range(2):
+        if status != 400:
+            break
+        lower = raw_text.lower()
+        retried = False
+        if not use_completion_key and ("max_completion_tokens" in lower or ("max_tokens" in lower and "unsupported" in lower)):
+            use_completion_key = True
+            retried = True
+        if use_temperature and "temperature" in lower and any(k in lower for k in ("unsupported", "only the default", "not support", "must be 1", "invalid")):
+            use_temperature = False
+            retried = True
+        if not retried:
+            break
+        status, raw_text, ms = _send(token_limit, use_completion_key, use_temperature)
 
+    if status in (401, 403):
+        raise HTTPException(status_code=422, detail=f"API Key 无效或无权限 ({status})：{_extract_error_msg(status, raw_text)}")
+    if status == 429:
+        raise HTTPException(status_code=422, detail=f"模型接口触发限流 (429)，请稍后再试：{_extract_error_msg(status, raw_text)}")
     if status >= 400:
         raise HTTPException(status_code=422, detail=f"模型接口报错 ({status})：{_extract_error_msg(status, raw_text)}")
 
@@ -441,7 +499,7 @@ def _call_chat_completion(
 
     # 推理模型在思考阶段耗尽 max_tokens 时 content 可能为空，自动放宽一次上限重试
     if not content.strip() and finish_reason == "length" and token_limit < 4096:
-        status, raw_text, ms = _send(4096, use_completion_key)
+        status, raw_text, ms = _send(4096, use_completion_key, use_temperature)
         if status >= 400:
             raise HTTPException(status_code=422, detail=f"模型接口报错 ({status})：{_extract_error_msg(status, raw_text)}")
         content, reasoning, finish_reason = _extract_choice(raw_text)
@@ -486,7 +544,8 @@ def update_ai_config(
             raise HTTPException(status_code=400, detail="未知模型服务商")
         _set(db, "ai_provider", pid)
     if payload.base_url is not None:
-        _set(db, "ai_base_url", payload.base_url.strip())
+        cleaned_url = _validate_base_url(payload.base_url)
+        _set(db, "ai_base_url", cleaned_url)
     if payload.model is not None:
         _set(db, "ai_model", payload.model.strip())
     if payload.clear_api_key:
@@ -516,9 +575,13 @@ def test_ai_connection(
     )
     if not base_url:
         return {"ok": False, "detail": "请先填写 API Base URL"}
+    try:
+        base_url = _validate_base_url(base_url)
+    except HTTPException as e:
+        return {"ok": False, "detail": str(e.detail)}
     if not model:
         return {"ok": False, "detail": "请先填写模型名称"}
-    if not api_key:
+    if not api_key and not _is_local_base_url(base_url):
         return {"ok": False, "detail": "请先填写 API Key"}
     try:
         _, ms = _call_chat_completion(
@@ -548,14 +611,16 @@ def list_provider_models(
     )
     if not base_url:
         raise HTTPException(status_code=400, detail="请先填写 API Base URL")
-    if not api_key:
+    base_url = _validate_base_url(base_url)
+    if not api_key and not _is_local_base_url(base_url):
         raise HTTPException(status_code=400, detail="请先填写 API Key")
     url = _models_url(base_url)
+    req_headers = {"Authorization": f"Bearer {api_key}"} if api_key else None
     try:
         status, raw_body = _http_request(
             url,
             method="GET",
-            headers={"Authorization": f"Bearer {api_key}"},
+            headers=req_headers,
             timeout=15.0,
         )
         raw_text = raw_body.decode("utf-8", errors="replace")
@@ -563,9 +628,12 @@ def list_provider_models(
             raise HTTPException(status_code=422, detail=f"拉取模型列表失败 ({status})：{_extract_error_msg(status, raw_text)}")
         data = json.loads(raw_text)
         raw = data.get("data") if isinstance(data, dict) else (data if isinstance(data, list) else [])
+        is_google = "googleapis.com" in base_url.lower()
         ids: list[str] = []
         for item in raw or []:
             mid = item.get("id") if isinstance(item, dict) else (item if isinstance(item, str) else "")
+            if is_google and mid.startswith("models/"):
+                mid = mid[len("models/"):]
             if mid and mid not in ids:
                 ids.append(mid)
         ids.sort()
@@ -587,8 +655,9 @@ def suggest_photo_title(
         raise HTTPException(status_code=404, detail="照片不存在")
 
     pid, base_url, model, api_key = _resolve_runtime(db)
-    if not base_url or not model or not api_key:
+    if not base_url or not model or (not api_key and not _is_local_base_url(base_url)):
         raise HTTPException(status_code=400, detail="请先在后台「站点设置 → AI 标题」配置模型与 API Key")
+    base_url = _validate_base_url(base_url)
 
     style_id = (payload.style or get_setting(db, "ai_title_style") or "editorial").strip()
     style_obj = STYLE_MAP.get(style_id, STYLES[0])
@@ -652,8 +721,12 @@ def suggest_photo_title(
     try:
         raw_out, ms = _call_chat_completion(base_url, api_key, model, messages, max_tokens=2048, timeout=55.0)
     except HTTPException as e:
-        # 若用户填写了纯文本模型导致 image_url 报 4xx，自动降级为 EXIF 纯文本重试
-        if vision_uri and any(k in str(e.detail).lower() for k in ("image", "vision", "multimodal", "content", "400", "422")):
+        # 仅当上游明确报错不支持图片/多模态内容时，才自动降级为 EXIF 纯文本重试
+        detail_low = str(e.detail).lower()
+        if vision_uri and any(
+            k in detail_low
+            for k in ("image_url", "image", "vision", "multimodal", "media", "base64", "expected a string", "content_type")
+        ):
             vision_used = False
             fallback_msgs = [
                 {"role": "system", "content": sys_prompt},

@@ -17,7 +17,7 @@ import {
   normalizeFootprintsMode,
   parseBlueprintOpacity,
 } from "@/components/HomeIndexBlueprints";
-import AiSettingsPanel from "@/components/admin/AiSettingsPanel";
+import AiSettingsPanel, { type AiSettingsPanelHandle } from "@/components/admin/AiSettingsPanel";
 
 const ShaderHeroBackground = dynamic(() => import("@/components/ShaderHeroBackground"), {
   ssr: false,
@@ -340,6 +340,7 @@ export default function SiteSettingsPanel({
   savedSettings,
   saving,
   iconUploading,
+  initialSection = "all",
   onChange,
   onSave,
   onRevert,
@@ -350,24 +351,28 @@ export default function SiteSettingsPanel({
   savedSettings: SiteSettings;
   saving: boolean;
   iconUploading: boolean;
+  initialSection?: SectionFilter;
   onChange: (next: SiteSettings) => void;
   onSave: () => void;
   onRevert: () => void;
   onIconUpload: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onIconDelete: () => void;
 }) {
-  const [section, setSection] = useState<SectionFilter>("all");
+  const [section, setSection] = useState<SectionFilter>(initialSection);
   const [openMap, setOpenMap] = useState<Record<ModuleId, boolean>>({
-    identity: true,
-    hero: false,
-    shader: false,
-    water: false,
-    blueprints: false,
-    features: false,
-    ai: false,
+    identity: initialSection === "all" || initialSection === "identity",
+    hero: initialSection === "hero",
+    shader: initialSection === "shader",
+    water: initialSection === "water",
+    blueprints: initialSection === "blueprints",
+    features: initialSection === "features",
+    ai: initialSection === "ai",
   });
   const [presetCategory, setPresetCategory] = useState<PresetCategory>("all");
   const [advancedColors, setAdvancedColors] = useState(false);
+  const [aiDirty, setAiDirty] = useState(false);
+  const [aiSavingAll, setAiSavingAll] = useState(false);
+  const aiPanelRef = useRef<AiSettingsPanelHandle>(null);
   const iconInputRef = useRef<HTMLInputElement>(null);
 
   const patch = (partial: Partial<SiteSettings>) => onChange({ ...settings, ...partial });
@@ -380,6 +385,28 @@ export default function SiteSettingsPanel({
     });
     return n;
   }, [settings, savedSettings]);
+
+  const totalChangedCount = changedCount + (aiDirty ? 1 : 0);
+  const anySaving = saving || aiSavingAll;
+
+  const handleSaveAll = async () => {
+    if (changedCount > 0) {
+      onSave();
+    }
+    if (aiDirty && aiPanelRef.current) {
+      setAiSavingAll(true);
+      try {
+        await aiPanelRef.current.save();
+      } finally {
+        setAiSavingAll(false);
+      }
+    }
+  };
+
+  const handleRevertAll = () => {
+    if (changedCount > 0) onRevert();
+    if (aiDirty) aiPanelRef.current?.revert();
+  };
 
   const isExpanded = (id: ModuleId) => (section === id ? true : openMap[id]);
   const toggleModule = (id: ModuleId) => {
@@ -520,10 +547,10 @@ export default function SiteSettingsPanel({
           </div>
 
           <div className="flex items-center gap-2">
-            {changedCount > 0 && (
+            {totalChangedCount > 0 && (
               <span className="inline-flex items-center gap-1.5 rounded-full border border-tertiary/30 bg-tertiary/10 px-3 py-1 text-xs text-primary">
                 <span className="h-1.5 w-1.5 rounded-full bg-tertiary" />
-                {changedCount} 项未保存
+                {totalChangedCount} 项未保存
               </span>
             )}
             {section === "all" && (
@@ -1874,7 +1901,7 @@ export default function SiteSettingsPanel({
           onToggle={() => toggleModule("ai")}
           summary={<span className="font-mono text-[11px]">VISION + EXIF</span>}
         >
-          <AiSettingsPanel />
+          <AiSettingsPanel ref={aiPanelRef} onDirtyChange={setAiDirty} />
         </CollapsibleModule>
       )}
 
@@ -1882,20 +1909,20 @@ export default function SiteSettingsPanel({
       <div className="sticky bottom-4 z-30 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/15 bg-surface/92 px-5 py-3 shadow-[0_12px_32px_rgba(20,20,20,0.16)] backdrop-blur-md">
         <div className="flex items-center gap-2 text-xs text-outline">
           <span
-            className={`h-2 w-2 rounded-full ${changedCount > 0 ? "bg-tertiary" : "bg-emerald-500/70"}`}
+            className={`h-2 w-2 rounded-full ${totalChangedCount > 0 ? "bg-tertiary" : "bg-emerald-500/70"}`}
           />
           <span>
-            {changedCount > 0 ? `有 ${changedCount} 项未保存更改` : "配置已同步"}
+            {totalChangedCount > 0 ? `有 ${totalChangedCount} 项未保存更改` : "配置已同步"}
           </span>
         </div>
         <div className="flex items-center gap-2">
-          {changedCount > 0 && (
-            <Button size="sm" variant="secondary" isDisabled={saving} onPress={onRevert}>
+          {totalChangedCount > 0 && (
+            <Button size="sm" variant="secondary" isDisabled={anySaving} onPress={handleRevertAll}>
               放弃更改
             </Button>
           )}
-          <Button isPending={saving} isDisabled={saving} onPress={onSave} className="px-6">
-            {saving ? "保存中..." : "保存设置"}
+          <Button isPending={anySaving} isDisabled={anySaving} onPress={() => void handleSaveAll()} className="px-6">
+            {anySaving ? "保存中..." : "保存设置"}
           </Button>
         </div>
       </div>

@@ -1,8 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useImperativeHandle, useState, type Ref } from "react";
 import { Button, Chip, Input, Label, Skeleton, Switch, TextField, toast } from "@heroui/react";
 import { getToken } from "@/lib/api";
+
+export interface AiSettingsPanelHandle {
+  save: () => Promise<boolean>;
+  revert: () => void;
+}
 
 interface AiProviderPreset {
   id: string;
@@ -31,7 +36,13 @@ interface AiConfigState {
   styles: AiStyleOption[];
 }
 
-export default function AiSettingsPanel() {
+export default function AiSettingsPanel({
+  ref,
+  onDirtyChange,
+}: {
+  ref?: Ref<AiSettingsPanelHandle>;
+  onDirtyChange?: (dirty: boolean) => void;
+} = {}) {
   const [config, setConfig] = useState<AiConfigState | null>(null);
   const [provider, setProvider] = useState("openai");
   const [baseUrl, setBaseUrl] = useState("");
@@ -82,22 +93,54 @@ export default function AiSettingsPanel() {
   const currentPreset = providers.find((p) => p.id === provider) ?? providers[0];
 
   const selectProvider = (id: string) => {
-    const prevPreset = providers.find((p) => p.id === provider);
     const nextPreset = providers.find((p) => p.id === id);
+    const knownUrls = new Set(providers.map((p) => p.base_url).filter(Boolean));
+    const knownModels = new Set(
+      providers.flatMap((p) => [p.default_model, ...p.suggested_models]).filter(Boolean),
+    );
     setProvider(id);
     setTestResult(null);
     setRemoteModels([]);
     setModelFilter("");
-    // 若当前 URL / 模型为空或等于旧服务商默认值，切过去时顺手切到新默认值
-    if (!baseUrl.trim() || baseUrl.trim() === (prevPreset?.base_url || "")) {
+    // 若当前 URL / 模型为空或属于任一内置预设，切换服务商时自动带入新默认值
+    if (!baseUrl.trim() || knownUrls.has(baseUrl.trim())) {
       setBaseUrl(nextPreset?.base_url || "");
     }
-    if (!model.trim() || model.trim() === (prevPreset?.default_model || "")) {
+    if (!model.trim() || knownModels.has(model.trim())) {
       setModel(nextPreset?.default_model || "");
     }
   };
 
-  const handleSave = async () => {
+  const isDirty = Boolean(
+    config &&
+      (provider !== (config.provider || "openai") ||
+        baseUrl.trim() !== (config.base_url || "").trim() ||
+        model.trim() !== (config.model || "").trim() ||
+        titleStyle !== (config.title_style || "editorial") ||
+        customPrompt.trim() !== (config.custom_prompt || "").trim() ||
+        genDesc !== Boolean(config.generate_description) ||
+        apiKeyDraft.trim() !== "" ||
+        clearKey),
+  );
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
+
+  const handleRevert = useCallback(() => {
+    if (!config) return;
+    setProvider(config.provider || "openai");
+    setBaseUrl(config.base_url || "");
+    setModel(config.model || "");
+    setTitleStyle(config.title_style || "editorial");
+    setCustomPrompt(config.custom_prompt || "");
+    setGenDesc(Boolean(config.generate_description));
+    setApiKeyDraft("");
+    setClearKey(false);
+    setTestResult(null);
+  }, [config]);
+
+  const handleSave = useCallback(async (): Promise<boolean> => {
     setSaving(true);
     try {
       const res = await fetch("/api/ai/config", {
@@ -123,15 +166,28 @@ export default function AiSettingsPanel() {
       }
       const data = (await res.json()) as AiConfigState;
       setConfig(data);
+      setBaseUrl(data.base_url || "");
+      setModel(data.model || "");
       setApiKeyDraft("");
       setClearKey(false);
       toast.success("AI 配置已保存");
+      return true;
     } catch (e) {
       toast.danger(e instanceof Error ? e.message : "保存失败");
+      return false;
     } finally {
       setSaving(false);
     }
-  };
+  }, [provider, baseUrl, model, apiKeyDraft, clearKey, titleStyle, customPrompt, genDesc]);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      save: handleSave,
+      revert: handleRevert,
+    }),
+    [handleSave, handleRevert],
+  );
 
   const handleTest = async () => {
     setTesting(true);
@@ -431,7 +487,8 @@ export default function AiSettingsPanel() {
           <Button size="sm" variant="secondary" isPending={testing} onPress={handleTest}>
             测试连接
           </Button>
-          <Button size="sm" isPending={saving} onPress={handleSave}>
+          <Button size="sm" isPending={saving} onPress={() => void handleSave()}>
+            {isDirty && <span className="h-1.5 w-1.5 rounded-full bg-tertiary" />}
             保存 AI 配置
           </Button>
         </div>

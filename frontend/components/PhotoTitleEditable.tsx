@@ -45,16 +45,24 @@ export default function PhotoTitleEditable({
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<"saved" | "error" | null>(null);
 
-  const [aiOpen, setAiOpen] = useState(false);
-  const [aiLoading, setAiLoading] = useState(false);
-  const [aiError, setAiError] = useState("");
-  const [aiData, setAiData] = useState<AiSuggestion | null>(null);
+  const [aiState, setAiState] = useState<{
+    photoId: number;
+    open: boolean;
+    loading: boolean;
+    error: string;
+    data: AiSuggestion | null;
+  }>({ photoId, open: false, loading: false, error: "", data: null });
   const [applyDesc, setApplyDesc] = useState(true);
 
   const inputRef = useRef<HTMLInputElement>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const aiAbortRef = useRef<AbortController | null>(null);
 
   const title = override && override.photoId === photoId ? override.value : initialTitle;
+  const aiOpen = aiState.photoId === photoId && aiState.open;
+  const aiLoading = aiState.photoId === photoId && aiState.loading;
+  const aiError = aiState.photoId === photoId ? aiState.error : "";
+  const aiData = aiState.photoId === photoId ? aiState.data : null;
 
   useEffect(() => {
     if (override && override.photoId === photoId && override.value) {
@@ -65,8 +73,9 @@ export default function PhotoTitleEditable({
   useEffect(() => {
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
+      aiAbortRef.current?.abort();
     };
-  }, []);
+  }, [photoId]);
 
   const flashSaved = () => {
     setFeedback("saved");
@@ -75,9 +84,10 @@ export default function PhotoTitleEditable({
   };
 
   const openEdit = () => {
+    aiAbortRef.current?.abort();
     setDraft(title);
     setFeedback(null);
-    setAiOpen(false);
+    setAiState({ photoId, open: false, loading: false, error: "", data: null });
     setEditing(true);
     requestAnimationFrame(() => {
       inputRef.current?.focus();
@@ -108,7 +118,7 @@ export default function PhotoTitleEditable({
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       setOverride({ photoId, value: nextTitle });
       setEditing(false);
-      setAiOpen(false);
+      setAiState({ photoId, open: false, loading: false, error: "", data: null });
       router.refresh();
       flashSaved();
     } catch {
@@ -128,9 +138,11 @@ export default function PhotoTitleEditable({
   };
 
   const runAiSuggest = async () => {
-    setAiOpen(true);
-    setAiLoading(true);
-    setAiError("");
+    aiAbortRef.current?.abort();
+    const ctrl = new AbortController();
+    aiAbortRef.current = ctrl;
+    const reqPhotoId = photoId;
+    setAiState({ photoId: reqPhotoId, open: true, loading: true, error: "", data: null });
     try {
       const res = await fetch("/api/ai/suggest-title", {
         method: "POST",
@@ -138,24 +150,44 @@ export default function PhotoTitleEditable({
           Authorization: `Bearer ${getToken()}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ photo_id: photoId }),
+        body: JSON.stringify({ photo_id: reqPhotoId }),
+        signal: ctrl.signal,
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) {
         throw new Error(data?.detail || `HTTP ${res.status}`);
       }
-      setAiData({
-        titles: Array.isArray(data?.titles) ? data.titles : [],
-        description: typeof data?.description === "string" ? data.description : "",
-        model: data?.model || "",
-        vision_used: Boolean(data?.vision_used),
+      if (ctrl.signal.aborted) return;
+      setAiState({
+        photoId: reqPhotoId,
+        open: true,
+        loading: false,
+        error: "",
+        data: {
+          titles: Array.isArray(data?.titles) ? data.titles : [],
+          description: typeof data?.description === "string" ? data.description : "",
+          model: data?.model || "",
+          vision_used: Boolean(data?.vision_used),
+        },
       });
     } catch (e) {
-      setAiError(e instanceof Error ? e.message : "生成失败");
-      setAiData(null);
-    } finally {
-      setAiLoading(false);
+      if (ctrl.signal.aborted || (e instanceof Error && e.name === "AbortError")) return;
+      setAiState({
+        photoId: reqPhotoId,
+        open: true,
+        loading: false,
+        error: e instanceof Error ? e.message : "生成失败",
+        data: null,
+      });
     }
+  };
+
+  const toggleAiPanel = () => {
+    if (aiOpen && !aiLoading) {
+      setAiState((prev) => ({ ...prev, open: false }));
+      return;
+    }
+    void runAiSuggest();
   };
 
   if (authed && editing) {
@@ -238,10 +270,10 @@ export default function PhotoTitleEditable({
             </button>
             <button
               type="button"
-              onClick={() => void runAiSuggest()}
+              onClick={toggleAiPanel}
               disabled={aiLoading || saving}
-              aria-label="AI 识图起标题"
-              title="AI 识图起标题"
+              aria-label="AI 标题"
+              title="AI 标题"
               className={`flex h-7 w-7 items-center justify-center rounded-full transition-all duration-200 cursor-pointer ${
                 aiOpen
                   ? "bg-primary text-on-primary"
@@ -268,6 +300,7 @@ export default function PhotoTitleEditable({
               <span className="material-symbols-outlined text-[14px] text-tertiary">auto_awesome</span>
               <span>AI 候选</span>
               {aiData?.model && <span className="opacity-75">· {aiData.model}</span>}
+              {aiData && !aiData.vision_used && <span className="opacity-75">· EXIF</span>}
             </div>
             <div className="flex items-center gap-1">
               <button
@@ -281,7 +314,10 @@ export default function PhotoTitleEditable({
               </button>
               <button
                 type="button"
-                onClick={() => setAiOpen(false)}
+                onClick={() => {
+                  aiAbortRef.current?.abort();
+                  setAiState({ photoId, open: false, loading: false, error: "", data: null });
+                }}
                 aria-label="关闭"
                 className="flex h-6 w-6 items-center justify-center rounded-full text-outline hover:bg-primary/8 hover:text-primary cursor-pointer"
               >
@@ -298,7 +334,7 @@ export default function PhotoTitleEditable({
           ) : aiError ? (
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--danger)]">
               <span>{aiError}</span>
-              <Link href="/admin" className="text-primary underline underline-offset-4">
+              <Link href="/admin?tab=settings&section=ai" className="text-primary underline underline-offset-4">
                 前往后台配置 ↗
               </Link>
             </div>

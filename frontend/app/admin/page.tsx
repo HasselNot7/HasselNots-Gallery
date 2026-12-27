@@ -6,6 +6,7 @@ import {
   type ReactElement,
   type RefCallback,
   useEffect,
+  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -621,13 +622,21 @@ export default function AdminPage() {
     description: string;
     model: string;
   } | null>(null);
+  const editAiAbortRef = useRef<AbortController | null>(null);
   const [batchAiConfirm, setBatchAiConfirm] = useState(false);
   const [batchAiDesc, setBatchAiDesc] = useState(false);
   const [batchAiProgress, setBatchAiProgress] = useState<{ done: number; total: number } | null>(null);
+  const batchAiCancelRef = useRef(false);
+  const batchAiAbortRef = useRef<AbortController | null>(null);
   const photoModalState = useOverlayState({
     isOpen: !!editingPhoto,
     onOpenChange: (open) => {
-      if (!open) setEditingPhoto(null);
+      if (!open) {
+        editAiAbortRef.current?.abort();
+        setEditAiLoading(false);
+        setEditAiResult(null);
+        setEditingPhoto(null);
+      }
     },
   });
 
@@ -666,6 +675,7 @@ export default function AdminPage() {
   });
 
   const [activeTab, setActiveTab] = useState<TabId>("overview");
+  const [settingsSection, setSettingsSection] = useState<"all" | "identity" | "hero" | "shader" | "water" | "blueprints" | "features" | "ai">("all");
   const navDrawerState = useOverlayState();
   const moreExpanded = useSyncExternalStore(
     prefMoreExpanded.subscribe,
@@ -791,6 +801,15 @@ export default function AdminPage() {
         clearToken();
         router.push("/login");
         return;
+      }
+      const sp = new URLSearchParams(window.location.search);
+      const qTab = sp.get("tab") as TabId | null;
+      if (qTab && ["overview", "upload", "photos", "albums", "gear", "blog", "settings", "comments", "map", "analytics", "services", "users"].includes(qTab)) {
+        setActiveTab(qTab);
+      }
+      const qSection = sp.get("section");
+      if (qSection && ["all", "identity", "hero", "shader", "water", "blueprints", "features", "ai"].includes(qSection)) {
+        setSettingsSection(qSection as "all" | "identity" | "hero" | "shader" | "water" | "blueprints" | "features" | "ai");
       }
       loadPhotos();
       loadSettings();
@@ -1215,6 +1234,8 @@ export default function AdminPage() {
   };
 
   const startEdit = (photo: Photo) => {
+    editAiAbortRef.current?.abort();
+    setEditAiLoading(false);
     setEditingPhoto(photo);
     setEditAiResult(null);
     setEditForm({
@@ -1765,6 +1786,10 @@ export default function AdminPage() {
 
   const handleEditAiSuggest = async () => {
     if (!editingPhoto || editAiLoading) return;
+    editAiAbortRef.current?.abort();
+    const ctrl = new AbortController();
+    editAiAbortRef.current = ctrl;
+    const targetId = editingPhoto.id;
     setEditAiLoading(true);
     try {
       const res = await fetch(`${API_BASE}/api/ai/suggest-title`, {
@@ -1773,25 +1798,34 @@ export default function AdminPage() {
           Authorization: `Bearer ${getToken()}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ photo_id: editingPhoto.id }),
+        body: JSON.stringify({ photo_id: targetId }),
+        signal: ctrl.signal,
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) throw new Error(data?.detail || `HTTP ${res.status}`);
+      if (ctrl.signal.aborted) return;
       setEditAiResult({
         titles: Array.isArray(data?.titles) ? data.titles : [],
         description: typeof data?.description === "string" ? data.description : "",
         model: data?.model || "",
       });
     } catch (e) {
+      if (ctrl.signal.aborted || (e instanceof Error && e.name === "AbortError")) return;
       toast.danger(e instanceof Error ? e.message : "AI 生成失败");
     } finally {
-      setEditAiLoading(false);
+      if (!ctrl.signal.aborted) setEditAiLoading(false);
     }
+  };
+
+  const handleStopBatchAi = () => {
+    batchAiCancelRef.current = true;
+    batchAiAbortRef.current?.abort();
   };
 
   const handleBatchAiTitles = async () => {
     const ids = [...selected];
     if (ids.length === 0 || batchBusy) return;
+    batchAiCancelRef.current = false;
     setBatchBusy(true);
     setBatchAiConfirm(false);
     setBatchAiProgress({ done: 0, total: ids.length });
@@ -1799,32 +1833,43 @@ export default function AdminPage() {
     let firstError = "";
     try {
       for (let i = 0; i < ids.length; i++) {
-        const res = await fetch(`${API_BASE}/api/ai/suggest-title`, {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${getToken()}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            photo_id: ids[i],
-            include_description: batchAiDesc,
-            apply: true,
-            apply_description: batchAiDesc,
-          }),
-        });
-        if (res.ok) {
-          ok += 1;
-        } else {
-          const data = await res.json().catch(() => null);
-          const msg = data?.detail || `HTTP ${res.status}`;
-          if (!firstError) firstError = msg;
-          // 未配置 Key 或 400 配置错误时立即中止，避免无意义重试
-          if (res.status === 400) break;
+        if (batchAiCancelRef.current) break;
+        const ctrl = new AbortController();
+        batchAiAbortRef.current = ctrl;
+        try {
+          const res = await fetch(`${API_BASE}/api/ai/suggest-title`, {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${getToken()}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              photo_id: ids[i],
+              include_description: batchAiDesc,
+              apply: true,
+              apply_description: batchAiDesc,
+            }),
+            signal: ctrl.signal,
+          });
+          if (res.ok) {
+            ok += 1;
+          } else {
+            const data = await res.json().catch(() => null);
+            const msg = data?.detail || `HTTP ${res.status}`;
+            if (!firstError) firstError = msg;
+            // 未配置 Key 或鉴权错误时立即中止，避免无意义重试
+            if (res.status === 400 || res.status === 401 || res.status === 403) break;
+          }
+        } catch (e) {
+          if (batchAiCancelRef.current || (e instanceof Error && e.name === "AbortError")) break;
+          if (!firstError) firstError = e instanceof Error ? e.message : "网络异常";
         }
         setBatchAiProgress({ done: i + 1, total: ids.length });
       }
       await loadPhotos();
-      if (ok > 0) {
+      if (batchAiCancelRef.current) {
+        toast.info(ok > 0 ? `已停止，已完成 ${ok} 张` : "已停止批量起名");
+      } else if (ok > 0) {
         setSelected(new Set());
         toast.success(
           ok === ids.length
@@ -1835,6 +1880,7 @@ export default function AdminPage() {
         toast.danger(firstError || "批量生成失败");
       }
     } finally {
+      batchAiAbortRef.current = null;
       setBatchAiProgress(null);
       setBatchBusy(false);
     }
@@ -2126,6 +2172,8 @@ export default function AdminPage() {
           {/* Site Settings */}
           {activeTab === "settings" && (
             <SiteSettingsPanel
+              key={settingsSection}
+              initialSection={settingsSection}
               settings={settings}
               savedSettings={savedSettings}
               saving={settingsSaving}
@@ -2552,6 +2600,13 @@ export default function AdminPage() {
                     <span className="inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-surface-container-low px-3 py-1 font-mono text-xs text-primary">
                       <Spinner size="sm" />
                       AI 起名 {batchAiProgress.done}/{batchAiProgress.total}
+                      <button
+                        type="button"
+                        onClick={handleStopBatchAi}
+                        className="ml-1 rounded-full border border-border-subtle bg-surface px-2 py-0.5 font-sans text-[10.5px] text-outline hover:border-primary/40 hover:text-primary cursor-pointer"
+                      >
+                        停止
+                      </button>
                     </span>
                   ) : batchAiConfirm ? (
                     <div className="inline-flex flex-wrap items-center gap-1.5 rounded-full border border-primary/25 bg-surface-paper px-2.5 py-1">
