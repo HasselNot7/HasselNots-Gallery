@@ -331,23 +331,14 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
         layoutMode === "portrait" ? "lg:flex-1" : ""
       }`}
     >
-      <div className="flex flex-col gap-2.5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0 flex-1">
-            <PhotoTitleEditable
-              photoId={photo.id}
-              initialTitle={photo.title || ""}
-              className="text-[22px] leading-[1.24] tracking-[-0.01em] text-primary md:text-[26px]"
-            />
-          </div>
-          <PhotoActions exifText={exifText} href={photoUrl} photo={photo} />
-        </div>
-        {metaBadges}
-      </div>
-
-      {photo.description && (
-        <p className="text-body-md break-words text-on-surface-variant">{photo.description}</p>
-      )}
+      <PhotoTitleEditable
+        photoId={photo.id}
+        initialTitle={photo.title || ""}
+        initialDescription={photo.description || ""}
+        className="text-[22px] leading-[1.24] tracking-[-0.01em] text-primary md:text-[26px]"
+        actions={<PhotoActions exifText={exifText} href={photoUrl} photo={photo} />}
+        metaBadges={metaBadges}
+      />
 
       <section
         className={`flex flex-col gap-3.5 rounded-xl border border-border-subtle bg-surface-paper/85 p-4 ${
@@ -416,23 +407,15 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
 
   const wideInfoBand = (
     <Card className="mt-6 gap-5 rounded-2xl border border-border-subtle bg-surface p-5 shadow-none md:p-7">
-      <div className="flex flex-col gap-2.5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0 flex-1">
-            <PhotoTitleEditable
-              photoId={photo.id}
-              initialTitle={photo.title || ""}
-              className="text-2xl leading-[1.2] tracking-[-0.01em] text-primary md:text-[30px]"
-            />
-          </div>
-          <PhotoActions exifText={exifText} href={photoUrl} photo={photo} />
-        </div>
-        {metaBadges}
-      </div>
-
-      {photo.description && (
-        <p className="text-body-md max-w-3xl break-words text-on-surface-variant">{photo.description}</p>
-      )}
+      <PhotoTitleEditable
+        photoId={photo.id}
+        initialTitle={photo.title || ""}
+        initialDescription={photo.description || ""}
+        className="text-2xl leading-[1.2] tracking-[-0.01em] text-primary md:text-[30px]"
+        descriptionClassName="max-w-3xl"
+        actions={<PhotoActions exifText={exifText} href={photoUrl} photo={photo} />}
+        metaBadges={metaBadges}
+      />
 
       <section className="flex flex-col gap-3 rounded-xl border border-border-subtle bg-surface-paper/85 p-4 md:p-5">
         <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-border-subtle/80 pb-3">
