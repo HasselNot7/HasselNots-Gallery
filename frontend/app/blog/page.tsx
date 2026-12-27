@@ -54,7 +54,7 @@ export default async function BlogPage() {
           <div className="flex flex-col gap-6">
             {articles.map((a, i) => (
               <Reveal key={a.id} delay={(i % 4) * 60}>
-                <SpotlightSurface className="rounded-2xl border border-border-subtle bg-surface transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_12px_30px_rgba(20,20,20,0.06)]">
+                <SpotlightSurface className="rounded-2xl border border-border-subtle bg-surface transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_12px_30px_rgba(0,0,0,0.06)]">
                   <div className="grid grid-cols-1 gap-6 p-6 md:grid-cols-12 md:p-7">
                     <div className={a.cover_photo_id ? "md:col-span-8 flex flex-col justify-between" : "md:col-span-12 flex flex-col justify-between"}>
                       <Link href={`/blog/${a.slug}`} className="group block">

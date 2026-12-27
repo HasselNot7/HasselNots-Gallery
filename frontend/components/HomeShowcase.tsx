@@ -96,7 +96,7 @@ export default function HomeShowcase({
                   <Link href={`/photo/${photo.id}`} className="group block">
                     <CurtainReveal
                       delay={(idx % 2) * 90}
-                      className={`relative w-full rounded-xl border border-border-subtle bg-surface-container-low shadow-[0_6px_18px_rgba(20,20,20,0.10),0_18px_42px_rgba(20,20,20,0.08)] max-md:shadow-[0_3px_10px_rgba(20,20,20,0.10)] transition-all duration-500 ease-out group-hover:-translate-y-1.5 group-hover:border-primary/30 group-hover:shadow-[0_12px_28px_rgba(20,20,20,0.16),0_28px_56px_rgba(20,20,20,0.14)] ${aspectClass}`}
+                      className={`relative w-full rounded-xl border border-border-subtle bg-surface-container-low shadow-[0_6px_18px_rgba(0,0,0,0.10),0_18px_42px_rgba(0,0,0,0.08)] max-md:shadow-[0_3px_10px_rgba(0,0,0,0.10)] transition-all duration-500 ease-out group-hover:-translate-y-1.5 group-hover:border-primary/30 group-hover:shadow-[0_12px_28px_rgba(0,0,0,0.16),0_28px_56px_rgba(0,0,0,0.14)] ${aspectClass}`}
                     >
                       <img
                         src={resolvePhotoUrl(photo, true)}
@@ -151,7 +151,7 @@ export default function HomeShowcase({
 
           <div className="grid grid-cols-2 gap-3.5 sm:gap-5 md:grid-cols-3">
             {/* 相册（移动端占整行，足迹与器材并排两列） */}
-            <SpotlightSurface className="col-span-2 md:col-span-1 rounded-2xl border border-border-subtle bg-surface transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_12px_30px_rgba(20,20,20,0.06)]">
+            <SpotlightSurface className="col-span-2 md:col-span-1 rounded-2xl border border-border-subtle bg-surface transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_12px_30px_rgba(0,0,0,0.06)]">
             <Link
               href="/albums"
               className="group flex h-full flex-col justify-between p-5 sm:p-7"
@@ -206,7 +206,7 @@ export default function HomeShowcase({
             </SpotlightSurface>
 
             {/* 足迹 */}
-            <SpotlightSurface className="col-span-1 rounded-2xl border border-border-subtle bg-surface transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_12px_30px_rgba(20,20,20,0.06)]">
+            <SpotlightSurface className="col-span-1 rounded-2xl border border-border-subtle bg-surface transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_12px_30px_rgba(0,0,0,0.06)]">
             <Link
               href="/map"
               className="group relative flex h-full min-h-[210px] flex-col justify-between overflow-hidden p-5 sm:min-h-[250px] sm:p-7"
@@ -247,7 +247,7 @@ export default function HomeShowcase({
             </SpotlightSurface>
 
             {/* 器材 */}
-            <SpotlightSurface className="col-span-1 rounded-2xl border border-border-subtle bg-surface transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_12px_30px_rgba(20,20,20,0.06)]">
+            <SpotlightSurface className="col-span-1 rounded-2xl border border-border-subtle bg-surface transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_12px_30px_rgba(0,0,0,0.06)]">
             <Link
               href="/equipment"
               className="group relative flex h-full min-h-[210px] flex-col justify-between overflow-hidden p-5 sm:min-h-[250px] sm:p-7"

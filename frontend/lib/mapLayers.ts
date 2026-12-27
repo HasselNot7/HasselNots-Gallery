@@ -451,7 +451,7 @@ const LAYER_STYLE = `
     background: rgba(248, 247, 243, 0.92);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
-    box-shadow: 0 6px 20px -4px rgba(20, 20, 20, 0.22), 0 1px 3px rgba(20, 20, 20, 0.08);
+    box-shadow: 0 6px 20px -4px rgba(0,0,0, 0.22), 0 1px 3px rgba(0,0,0, 0.08);
     cursor: pointer;
     box-sizing: border-box;
     transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
@@ -459,7 +459,7 @@ const LAYER_STYLE = `
   .map-scheme .current-scheme-btn:hover {
     transform: translateY(-1px) scale(1.02);
     border-color: rgba(20, 20, 20, 0.28);
-    box-shadow: 0 10px 24px -4px rgba(20, 20, 20, 0.28);
+    box-shadow: 0 10px 24px -4px rgba(0,0,0, 0.28);
   }
   .map-scheme .current-scheme-btn .current-scheme-thumb {
     position: relative;
@@ -519,8 +519,8 @@ const LAYER_STYLE = `
     border: 1px solid rgba(20, 20, 20, 0.11);
     border-radius: 16px;
     box-shadow:
-      0 20px 44px -10px rgba(20, 20, 20, 0.22),
-      0 2px 8px rgba(20, 20, 20, 0.06),
+      0 20px 44px -10px rgba(0,0,0, 0.22),
+      0 2px 8px rgba(0,0,0, 0.06),
       inset 0 1px 0 rgba(255, 255, 255, 0.75);
     box-sizing: border-box;
     display: flex;
@@ -580,7 +580,7 @@ const LAYER_STYLE = `
   .scheme-select-shadow .scheme-btn-list .scheme-btn[data-current="true"] {
     background: rgba(255, 255, 255, 0.85);
     border-color: rgba(20, 20, 20, 0.14);
-    box-shadow: 0 2px 8px rgba(20, 20, 20, 0.06);
+    box-shadow: 0 2px 8px rgba(0,0,0, 0.06);
   }
   .scheme-btn-thumb {
     position: relative;
@@ -589,7 +589,7 @@ const LAYER_STYLE = `
     border-radius: 8px;
     overflow: hidden;
     background: #e9e6de var(--thumb) center / cover no-repeat;
-    box-shadow: inset 0 0 0 1px rgba(20, 20, 20, 0.09);
+    box-shadow: inset 0 0 0 1px rgba(0,0,0, 0.09);
     transition: box-shadow 0.15s ease;
   }
   .scheme-btn[data-current="true"] .scheme-btn-thumb {

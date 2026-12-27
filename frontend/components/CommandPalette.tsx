@@ -367,7 +367,7 @@ export default function CommandPalette() {
             exit={{ opacity: 0, y: -6, scale: 0.985 }}
             transition={{ duration: 0.2, ease: OPTICAL_EASE }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[580px] overflow-hidden rounded-2xl border border-primary/14 bg-surface/95 shadow-[0_24px_70px_rgba(15,15,15,0.28)] backdrop-blur-2xl"
+            className="w-full max-w-[580px] overflow-hidden rounded-2xl border border-primary/14 bg-surface/95 shadow-[0_24px_70px_rgba(0,0,0,0.28)] backdrop-blur-2xl"
           >
             {/* 输入框 */}
             <div className="flex items-center gap-3 border-b border-border-subtle/90 px-4 py-3.5">

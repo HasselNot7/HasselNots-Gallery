@@ -122,7 +122,7 @@ const VISITOR_MAP_STYLE = `
   .visitor-popup .leaflet-popup-content-wrapper {
     border-radius: 12px;
     border: 1px solid rgba(20, 20, 20, 0.1);
-    box-shadow: 0 10px 28px rgba(20, 20, 20, 0.14);
+    box-shadow: 0 10px 28px rgba(0,0,0, 0.14);
     padding: 0;
   }
   .visitor-popup .leaflet-popup-content {

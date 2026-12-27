@@ -280,7 +280,7 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
         fullSrc={photoUrl}
         alt={photo.title}
         style={landscapeStyle}
-        className={`block max-w-full rounded-2xl border border-border-subtle/80 shadow-[0_10px_28px_rgba(15,15,15,0.14),0_26px_64px_rgba(15,15,15,0.15)] ${
+        className={`block max-w-full rounded-2xl border border-border-subtle/80 shadow-[0_10px_28px_rgba(0,0,0,0.14),0_26px_64px_rgba(0,0,0,0.15)] ${
           layoutMode === "landscape"
             ? "mx-auto h-auto max-h-[78vh] object-cover"
             : "mx-auto w-auto max-h-[min(85vh,795px)] lg:mx-0"
@@ -548,7 +548,7 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
               {context.related.map((item) => (
                 <Link key={item.id} href={`/photo/${item.id}`} className="group block">
-                  <div className="overflow-hidden rounded-xl border border-border-subtle/85 bg-surface-paper shadow-[0_4px_14px_rgba(20,20,20,0.08)] transition-all duration-400 ease-out group-hover:-translate-y-1 group-hover:border-primary/30 group-hover:shadow-[0_10px_24px_rgba(20,20,20,0.14)]">
+                  <div className="overflow-hidden rounded-xl border border-border-subtle/85 bg-surface-paper shadow-[0_4px_14px_rgba(0,0,0,0.08)] transition-all duration-400 ease-out group-hover:-translate-y-1 group-hover:border-primary/30 group-hover:shadow-[0_10px_24px_rgba(0,0,0,0.14)]">
                     <img
                       src={item.thumb_url}
                       alt={item.title}

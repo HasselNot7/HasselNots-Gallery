@@ -225,7 +225,7 @@ function SearchContent() {
             </div>
 
             {/* 磨砂圆角大检索框 */}
-            <div className="group relative flex items-center rounded-2xl border border-primary/14 bg-surface/92 px-4 py-1.5 shadow-[0_8px_30px_rgba(20,20,20,0.06)] backdrop-blur-md transition-all duration-300 focus-within:border-primary/40 focus-within:bg-surface focus-within:shadow-[0_14px_40px_rgba(20,20,20,0.10)]">
+            <div className="group relative flex items-center rounded-2xl border border-primary/14 bg-surface/92 px-4 py-1.5 shadow-[0_8px_30px_rgba(0,0,0,0.06)] backdrop-blur-md transition-all duration-300 focus-within:border-primary/40 focus-within:bg-surface focus-within:shadow-[0_14px_40px_rgba(0,0,0,0.10)]">
               <span
                 aria-hidden="true"
                 className="material-symbols-outlined mr-3 text-[22px] text-outline transition-colors duration-200 group-focus-within:text-primary"
@@ -308,7 +308,7 @@ function SearchContent() {
               (suggestions.locations.length > 0 ||
                 suggestions.cameras.length > 0 ||
                 suggestions.lenses.length > 0) && (
-                <section className="rounded-2xl border border-border-subtle/90 bg-surface/82 p-6 shadow-[0_8px_28px_rgba(20,20,20,0.04)] backdrop-blur-md md:p-8">
+                <section className="rounded-2xl border border-border-subtle/90 bg-surface/82 p-6 shadow-[0_8px_28px_rgba(0,0,0,0.04)] backdrop-blur-md md:p-8">
                   <div className="grid grid-cols-1 gap-8 md:grid-cols-3 md:gap-7">
                     {[
                       { title: "地点", icon: "location_on", items: suggestions.locations },
@@ -402,7 +402,7 @@ function SearchContent() {
               <div
                 role="tablist"
                 aria-label="结果分类筛选"
-                className="inline-flex max-w-full overflow-x-auto items-center rounded-full border border-primary/12 bg-surface/88 p-1 shadow-[0_1px_3px_rgba(20,20,20,0.04)] backdrop-blur-md"
+                className="inline-flex max-w-full overflow-x-auto items-center rounded-full border border-primary/12 bg-surface/88 p-1 shadow-[0_1px_3px_rgba(0,0,0,0.04)] backdrop-blur-md"
                 style={{ scrollbarWidth: "none" }}
               >
                 {(
@@ -472,7 +472,7 @@ function SearchContent() {
                     >
                       <Link
                         href={`/album/${alb.slug}`}
-                        className="group flex items-center gap-4 rounded-2xl border border-border-subtle bg-surface/88 p-3 shadow-[0_4px_16px_rgba(20,20,20,0.05)] backdrop-blur-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-[0_12px_28px_rgba(20,20,20,0.10)]"
+                        className="group flex items-center gap-4 rounded-2xl border border-border-subtle bg-surface/88 p-3 shadow-[0_4px_16px_rgba(0,0,0,0.05)] backdrop-blur-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-[0_12px_28px_rgba(0,0,0,0.10)]"
                       >
                         <div className="h-16 w-22 shrink-0 overflow-hidden rounded-xl border border-border-subtle bg-surface-container-low">
                           {alb.cover_thumb_url ? (
@@ -574,7 +574,7 @@ function SearchContent() {
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ duration: 0.36, delay: Math.min(i * 0.04, 0.2), ease: OPTICAL_EASE }}
                     >
-                      <SpotlightSurface className="rounded-2xl border border-border-subtle bg-surface/88 backdrop-blur-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_12px_28px_rgba(20,20,20,0.08)]">
+                      <SpotlightSurface className="rounded-2xl border border-border-subtle bg-surface/88 backdrop-blur-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_12px_28px_rgba(0,0,0,0.08)]">
                         <Link href={`/blog/${a.slug}`} className="block p-5 md:p-6">
                           <div className="flex flex-wrap items-baseline justify-between gap-2">
                             <h3

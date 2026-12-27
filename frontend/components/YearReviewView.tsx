@@ -103,10 +103,10 @@ const EXTREME_META = [
 const DIAL_STEP = 56;
 
 const HERO_PLATE_CLASS =
-  "overflow-hidden rounded-2xl border border-border-subtle/80 bg-surface-paper shadow-[0_10px_28px_rgba(15,15,15,0.12),0_22px_54px_rgba(15,15,15,0.10)] max-md:shadow-[0_4px_14px_rgba(15,15,15,0.10)] transition-all duration-500 ease-out group-hover:-translate-y-1 group-hover:border-primary/25 group-hover:shadow-[0_14px_34px_rgba(15,15,15,0.16),0_28px_64px_rgba(15,15,15,0.14)]";
+  "overflow-hidden rounded-2xl border border-border-subtle/80 bg-surface-paper shadow-[0_10px_28px_rgba(0,0,0,0.12),0_22px_54px_rgba(0,0,0,0.10)] max-md:shadow-[0_4px_14px_rgba(0,0,0,0.10)] transition-all duration-500 ease-out group-hover:-translate-y-1 group-hover:border-primary/25 group-hover:shadow-[0_14px_34px_rgba(0,0,0,0.16),0_28px_64px_rgba(0,0,0,0.14)]";
 
 const GRID_PLATE_CLASS =
-  "overflow-hidden rounded-xl border border-border-subtle/80 bg-surface-paper shadow-[0_6px_18px_rgba(20,20,20,0.10),0_16px_38px_rgba(20,20,20,0.08)] max-md:shadow-[0_3px_10px_rgba(20,20,20,0.10)] transition-all duration-500 ease-out group-hover:-translate-y-1 group-hover:border-primary/25 group-hover:shadow-[0_12px_28px_rgba(20,20,20,0.15),0_24px_50px_rgba(20,20,20,0.12)]";
+  "overflow-hidden rounded-xl border border-border-subtle/80 bg-surface-paper shadow-[0_6px_18px_rgba(0,0,0,0.10),0_16px_38px_rgba(0,0,0,0.08)] max-md:shadow-[0_3px_10px_rgba(0,0,0,0.10)] transition-all duration-500 ease-out group-hover:-translate-y-1 group-hover:border-primary/25 group-hover:shadow-[0_12px_28px_rgba(0,0,0,0.15),0_24px_50px_rgba(0,0,0,0.12)]";
 
 function formatPhotoMeta(p: ReviewPhoto): string {
   return [

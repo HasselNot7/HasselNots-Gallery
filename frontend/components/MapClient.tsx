@@ -997,7 +997,7 @@ export default function MapClient({
         const pct = ((journeyIdx + 1) / journeyStops.length) * 100;
         const atEnd = journeyIdx >= journeyStops.length - 1;
         return (
-          <div className="absolute bottom-16 left-3 right-3 z-[640] mx-auto max-w-[440px] rounded-2xl border border-primary/14 bg-surface/94 p-2.5 shadow-[0_18px_44px_-10px_rgba(20,20,20,0.24)] backdrop-blur-xl md:bottom-4 md:left-1/2 md:right-auto md:w-[430px] md:-translate-x-1/2">
+          <div className="absolute bottom-16 left-3 right-3 z-[640] mx-auto max-w-[440px] rounded-2xl border border-primary/14 bg-surface/94 p-2.5 shadow-[0_18px_44px_-10px_rgba(0,0,0,0.24)] backdrop-blur-xl md:bottom-4 md:left-1/2 md:right-auto md:w-[430px] md:-translate-x-1/2">
             <div className="flex items-center gap-3">
               <Link
                 href={`/photo/${stop.cover.id}`}

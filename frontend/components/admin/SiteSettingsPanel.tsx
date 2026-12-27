@@ -1906,7 +1906,7 @@ export default function SiteSettingsPanel({
       )}
 
       {/* 底部吸附保存条 */}
-      <div className="sticky bottom-4 z-30 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/15 bg-surface/92 px-5 py-3 shadow-[0_12px_32px_rgba(20,20,20,0.16)] backdrop-blur-md">
+      <div className="sticky bottom-4 z-30 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/15 bg-surface/92 px-5 py-3 shadow-[0_12px_32px_rgba(0,0,0,0.16)] backdrop-blur-md">
         <div className="flex items-center gap-2 text-xs text-outline">
           <span
             className={`h-2 w-2 rounded-full ${totalChangedCount > 0 ? "bg-tertiary" : "bg-emerald-500/70"}`}

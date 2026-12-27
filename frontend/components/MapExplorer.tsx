@@ -342,7 +342,7 @@ export default function MapExplorer({
               <div
                 role="group"
                 aria-label="按年份筛选"
-                className="inline-flex w-max items-center rounded-full border border-border-subtle bg-surface/90 p-1 shadow-[0_1px_3px_rgba(20,20,20,0.04)] dark:shadow-[0_1px_4px_rgba(0,0,0,0.35)] backdrop-blur-md"
+                className="inline-flex w-max items-center rounded-full border border-border-subtle bg-surface/90 p-1 shadow-[0_1px_3px_rgba(0,0,0,0.04)] dark:shadow-[0_1px_4px_rgba(0,0,0,0.35)] backdrop-blur-md"
               >
                 {/* 左侧固定锚点：全部 */}
                 <button
@@ -359,7 +359,7 @@ export default function MapExplorer({
                     <motion.span
                       layoutId="map-year-all-pill"
                       transition={{ type: "spring", stiffness: 440, damping: 34 }}
-                      className="absolute inset-0 rounded-full bg-primary shadow-[0_1px_3px_rgba(20,20,20,0.18)]"
+                      className="absolute inset-0 rounded-full bg-primary shadow-[0_1px_3px_rgba(0,0,0,0.18)]"
                     />
                   )}
                   <span className="relative z-10 flex items-center gap-1">
@@ -551,7 +551,7 @@ export default function MapExplorer({
                         <Popover.Content
                           placement="bottom end"
                           offset={10}
-                          className="z-[1500] w-[264px] sm:w-[292px] rounded-2xl border border-primary/12 bg-surface/95 p-3.5 shadow-[0_14px_38px_rgba(20,20,20,0.12)] backdrop-blur-xl"
+                          className="z-[1500] w-[264px] sm:w-[292px] rounded-2xl border border-primary/12 bg-surface/95 p-3.5 shadow-[0_14px_38px_rgba(0,0,0,0.12)] backdrop-blur-xl"
                         >
                           <Popover.Dialog className="outline-none">
                             <div className="mb-3 flex items-center justify-between gap-2 border-b border-border-subtle/80 pb-2.5">
@@ -773,7 +773,7 @@ export default function MapExplorer({
             className={
               immersive
                 ? [
-                    "absolute top-3 right-3 bottom-3 z-[660] w-[min(320px,calc(100vw-24px))] overflow-hidden rounded-2xl border border-primary/12 bg-surface/92 backdrop-blur-xl shadow-[0_20px_50px_rgba(20,20,20,0.18)]",
+                    "absolute top-3 right-3 bottom-3 z-[660] w-[min(320px,calc(100vw-24px))] overflow-hidden rounded-2xl border border-primary/12 bg-surface/92 backdrop-blur-xl shadow-[0_20px_50px_rgba(0,0,0,0.18)]",
                     "transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[transform,opacity]",
                     immersiveSidebar
                       ? "translate-x-0 opacity-100 pointer-events-auto"
@@ -831,7 +831,7 @@ export default function MapExplorer({
                       return (
                         <li
                           key={loc.name}
-                          className="group relative rounded-xl border border-border-subtle/75 bg-surface/90 p-3 shadow-[0_2px_10px_rgba(20,20,20,0.03)] transition-colors duration-300 lg:-mx-2 lg:rounded-lg lg:border-transparent lg:bg-transparent lg:px-2 lg:py-2 lg:shadow-none lg:hover:bg-primary/[0.04]"
+                          className="group relative rounded-xl border border-border-subtle/75 bg-surface/90 p-3 shadow-[0_2px_10px_rgba(0,0,0,0.03)] transition-colors duration-300 lg:-mx-2 lg:rounded-lg lg:border-transparent lg:bg-transparent lg:px-2 lg:py-2 lg:shadow-none lg:hover:bg-primary/[0.04]"
                         >
                           {isActive && (
                             <span aria-hidden className="absolute -left-[5px] top-2 bottom-2 w-[3px] rounded-full bg-primary" />

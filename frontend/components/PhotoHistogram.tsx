@@ -316,7 +316,7 @@ export default function PhotoHistogram({
                   className="group flex flex-col items-center justify-center gap-1 rounded-lg border border-border-subtle/70 bg-surface p-1 transition-all hover:-translate-y-0.5 hover:border-primary/40 cursor-pointer"
                 >
                   <span
-                    className={`block w-full rounded-[4px] shadow-[inset_0_0_0_1px_rgba(20,20,20,0.08)] ${
+                    className={`block w-full rounded-[4px] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.08)] ${
                       layout === "horizontal" ? "h-6" : "h-5"
                     }`}
                     style={{ backgroundColor: hex }}

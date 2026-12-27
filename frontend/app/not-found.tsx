@@ -22,7 +22,7 @@ export default async function NotFound() {
         <ApertureIrisBlueprint className="pointer-events-none absolute -right-14 bottom-10 hidden h-[280px] w-[280px] text-primary/[0.05] lg:block" />
 
         {/* 相机光学取景框 */}
-        <div className="relative z-10 w-full max-w-xl overflow-hidden rounded-2xl border border-border-subtle bg-surface/92 px-7 py-10 text-center shadow-[0_16px_46px_rgba(20,20,20,0.07)] backdrop-blur-md sm:px-12 sm:py-12">
+        <div className="relative z-10 w-full max-w-xl overflow-hidden rounded-2xl border border-border-subtle bg-surface/92 px-7 py-10 text-center shadow-[0_16px_46px_rgba(0,0,0,0.07)] backdrop-blur-md sm:px-12 sm:py-12">
           {/* 取景器四角对焦框线 */}
           <span aria-hidden="true" className="pointer-events-none absolute left-4 top-4 h-4 w-4 border-l-[1.5px] border-t-[1.5px] border-primary/40" />
           <span aria-hidden="true" className="pointer-events-none absolute right-4 top-4 h-4 w-4 border-r-[1.5px] border-t-[1.5px] border-primary/40" />

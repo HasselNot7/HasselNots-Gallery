@@ -421,7 +421,7 @@ export default function Lightbox({
                     thumbSrc={resolvePhotoUrl(photo, true)}
                     fullSrc={resolvePhotoUrl(photo, false)}
                     alt={photo.title}
-                    className={`max-h-[calc(100dvh-185px)] max-w-full rounded-lg object-contain ring-1 ring-black/10 shadow-[0_14px_40px_rgba(15,15,15,0.16)] ${
+                    className={`max-h-[calc(100dvh-185px)] max-w-full rounded-lg object-contain ring-1 ring-black/10 shadow-[0_14px_40px_rgba(0,0,0,0.16)] ${
                       isZoomed ? "pointer-events-none" : "cursor-zoom-in"
                     }`}
                   />

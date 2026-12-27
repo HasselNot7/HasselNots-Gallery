@@ -91,7 +91,7 @@ export default function GearCard({ gear }: { gear: GearUsage }) {
     <SpotlightSurface
       className={`h-full rounded-2xl border border-border-subtle bg-surface ${
         filterHref
-          ? "transition-all duration-300 ease-out group-hover:-translate-y-0.5 group-hover:border-primary/40 group-hover:shadow-[0_12px_28px_rgba(20,20,20,0.08)]"
+          ? "transition-all duration-300 ease-out group-hover:-translate-y-0.5 group-hover:border-primary/40 group-hover:shadow-[0_12px_28px_rgba(0,0,0,0.08)]"
           : ""
       }`}
     >

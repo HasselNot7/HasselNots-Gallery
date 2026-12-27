@@ -103,7 +103,7 @@ function MobileFocusTimeline({
   const trackX = -(displayIndex * MOBILE_STEP);
 
   return (
-    <div className="md:hidden sticky bottom-0 z-30 -mx-3 sm:-mx-4 mt-6 select-none border-t border-primary/12 bg-surface/92 backdrop-blur-xl pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgba(20,20,20,0.07)]">
+    <div className="md:hidden sticky bottom-0 z-30 -mx-3 sm:-mx-4 mt-6 select-none border-t border-primary/12 bg-surface/92 backdrop-blur-xl pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgba(0,0,0,0.07)]">
       {/* 顶部极简中央锁定读数 + 左右序号 */}
       <div
         className="flex items-center justify-between px-4 pt-1.5 pb-0.5 tabular-nums"
