@@ -238,7 +238,7 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
   const renderGearPlate = (variant: "compact" | "wide") => {
     if (!hasDedicatedLens) return null;
     const isWide = variant === "wide";
-    const cellHeight = isWide ? "h-[86px]" : "min-h-[84px] flex-1";
+    const cellHeight = isWide ? "h-[86px]" : "min-h-[68px] flex-1";
     return (
       <Link
         href={`/gallery?lens=${encodeURIComponent(photo.lens_model)}`}
@@ -290,7 +290,7 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
   );
 
   const metaBadges = (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-metadata-sm text-on-surface-variant">
+    <>
       {shootDate && (
         <span className="flex items-center gap-1.5 whitespace-nowrap">
           <span className="material-symbols-outlined text-outline" style={{ fontSize: 14 }}>
@@ -322,13 +322,13 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
           <span className="truncate max-w-[200px]">{context.album.title}</span>
         </Link>
       )}
-    </div>
+    </>
   );
 
   const sideInfoCard = (
     <Card
-      className={`gap-5 rounded-2xl border border-border-subtle bg-surface p-5 shadow-none md:p-6 ${
-        layoutMode === "portrait" ? "lg:flex-1" : ""
+      className={`gap-3.5 rounded-2xl border border-border-subtle bg-surface p-5 shadow-none ${
+        layoutMode === "portrait" ? "lg:flex-1" : "md:p-6"
       }`}
     >
       <PhotoTitleEditable
@@ -338,14 +338,15 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
         className="text-[22px] leading-[1.24] tracking-[-0.01em] text-primary md:text-[26px]"
         actions={<PhotoActions exifText={exifText} href={photoUrl} photo={photo} />}
         metaBadges={metaBadges}
+        compact={layoutMode === "portrait"}
       />
 
       <section
-        className={`flex flex-col gap-3.5 rounded-xl border border-border-subtle bg-surface-paper/85 p-4 ${
-          layoutMode === "portrait" ? "lg:flex-1" : ""
+        className={`flex flex-col gap-2.5 rounded-xl border border-border-subtle bg-surface-paper/85 p-3.5 ${
+          layoutMode === "portrait" ? "lg:flex-1" : "p-4"
         }`}
       >
-        <header className="flex items-center justify-between gap-2 border-b border-border-subtle/80 pb-2.5">
+        <header className="flex items-center justify-between gap-2 border-b border-border-subtle/80 pb-2">
           <div className="flex min-w-0 items-center gap-2">
             <span className="material-symbols-outlined text-on-surface-variant" style={{ fontSize: 15 }}>
               tune
@@ -360,9 +361,9 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
         </header>
 
         {(deviceFields.length > 0 || exposureFields.length > 0) && (
-          <div className="relative z-10 flex flex-col gap-2">
+          <div className="relative z-10 flex flex-col gap-1.5">
             {deviceFields.length > 0 && (
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-1.5">
                 {deviceFields.map((f) => (
                   <ExifTile key={f.label} icon={f.icon} label={f.label} prefix={f.prefix} value={f.value} href={f.href} />
                 ))}
@@ -370,7 +371,7 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
             )}
 
             {exposureFields.length > 0 && (
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-1.5">
                 {exposureFields.map((f) => (
                   <ExifTile
                     key={f.label}
@@ -386,18 +387,18 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
           </div>
         )}
 
-        <div className="flex flex-col gap-1.5 border-t border-border-subtle/80 pt-3">
+        <div className="flex flex-col gap-1 border-t border-border-subtle/80 pt-2.5">
           <SpecRow icon="aspect_ratio" label="Dimensions" v={`${photo.image_width} × ${photo.image_height} px · ${megapixels} MP`} />
           {photo.altitude != null && <SpecRow icon="altitude" label="Altitude" v={`${Number(photo.altitude).toFixed(1)} m`} />}
           {coordText && <SpecRow icon="my_location" label="Coordinates" v={coordText} />}
         </div>
 
-        <div className="border-t border-border-subtle/80 pt-3">
+        <div className="border-t border-border-subtle/80 pt-2.5">
           <PhotoHistogram photoId={photo.id} />
         </div>
 
         {hasGearPlate && (
-          <div className="flex flex-1 flex-col border-t border-border-subtle/80 pt-3">
+          <div className="flex flex-1 flex-col border-t border-border-subtle/80 pt-2.5">
             {renderGearPlate("compact")}
           </div>
         )}

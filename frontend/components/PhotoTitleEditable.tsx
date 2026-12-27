@@ -31,6 +31,7 @@ export default function PhotoTitleEditable({
   descriptionClassName,
   actions,
   metaBadges,
+  compact = false,
 }: {
   photoId: number;
   initialTitle: string;
@@ -39,6 +40,7 @@ export default function PhotoTitleEditable({
   descriptionClassName?: string;
   actions?: ReactNode;
   metaBadges?: ReactNode;
+  compact?: boolean;
 }) {
   const router = useRouter();
   const authed = useSyncExternalStore(
@@ -277,8 +279,8 @@ export default function PhotoTitleEditable({
   };
 
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-2.5">
+    <div className={`flex flex-col ${compact ? "gap-3" : "gap-5"}`}>
+      <div className={`flex flex-col ${compact ? "gap-2" : "gap-2.5"}`}>
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
             {authed && isEditingTitle ? (
@@ -494,20 +496,19 @@ export default function PhotoTitleEditable({
           </div>
         )}
 
-        {metaBadges}
-
-        {authed && !description && !isEditingDesc && (
-          <div>
+        <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-metadata-sm text-on-surface-variant">
+          {metaBadges}
+          {authed && !description && !isEditingDesc && (
             <button
               type="button"
               onClick={openEditDesc}
-              className="inline-flex items-center gap-1 text-xs text-outline/65 transition-colors hover:text-primary cursor-pointer"
+              className="inline-flex w-fit items-center gap-1 rounded-full border border-dashed border-border-subtle px-2 py-0.5 text-[11px] text-outline/80 transition-colors hover:border-primary/40 hover:text-primary cursor-pointer"
             >
-              <span className="material-symbols-outlined text-[14px]">edit_note</span>
+              <span className="material-symbols-outlined text-[13px]">edit_note</span>
               <span>添加描述</span>
             </button>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
       {/* 照片描述：普通访客仅看文案；管理员可原位双击或点击铅笔修改 */}
