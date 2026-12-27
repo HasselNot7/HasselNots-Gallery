@@ -1,231 +1,203 @@
-# HasselNot's Gallery — Photography Portfolio
+# HasselNot's Gallery
 
-个人摄影作品集与博客 / Personal photography portfolio & blog
+一个安静、克制的个人摄影作品集与笔记网站，基于 **Next.js 16 + FastAPI** 搭建。
 
-基于 Next.js 16 + FastAPI 的个人摄影作品网站与博客。采用适马刊物风极简黑白与暖纸（`#f8f7f3`）配色，配以克制的 Ember（`#d3542e`）光学点缀与统一阻尼动效；内容页支持可选水墨波纹 WebGL 背景，完整覆盖照片画廊、主题相册、拍摄足迹与全球访客地图、器材与高复刻光学 CAD 工程蓝图、EXIF 展框导出、博客笔记、全站检索、管理后台及 Cloudflare R2 对象存储。
+> 在线预览：[hasselnot.site](https://hasselnot.site)
 
-Built with Next.js 16 + FastAPI. Designed with a minimalist Sigma-inspired monochrome & warm-paper (`#f8f7f3`) aesthetic, subtle Ember (`#d3542e`) optical accents, and unified GPU-composited motion. Features a photo gallery, themed albums, photo footprints & global visitor world map, equipment analytics with high-fidelity SVG optical CAD blueprints, EXIF studio frame exporter, markdown journal, full-site search, admin studio, and Cloudflare R2 storage.
+写这个项目的初衷很简单：社交媒体太吵，压缩也狠，我想给自己的照片找一个像实体摄影画册一样的地方。整体视觉参考了适马（Sigma）的纸质刊物和器材画册——默认是温和的暖纸白，也可以一键切到暗房碳黑，或者在后台设为跟随手机系统自适应。
 
-> 站点名、Hero 侧栏标签与品牌字、页脚标题/版权行、浏览器标签标题等**品牌文字可在后台修改**
-> （`/admin → 站点设置 → 品牌与文案`）。本文出现的 `HasselNot's Gallery` / `Art` 是默认值，
-> 唯一来源为 `backend/defaults.py`（前端镜像于 `frontend/lib/api-server.ts`）。
-> Brand wording (site name, hero side label, footer title/copyright, document title) is
-> editable in the admin; the names below are defaults defined in `backend/defaults.py`.
+站点名称、标语、页脚文案、首页光斑、地图底图、年度年鉴封面等都可以在管理后台直接改，如果你想拿去搭自己的图库，基本不需要碰代码。
+
+![首页预览](docs/screenshots/home.png)
 
 ---
 
-## 截图 / Screenshots
+## 动态演示
 
-| | |
-|---|---|
-| ![首页 Home](docs/screenshots/home.png) | ![画廊 Gallery](docs/screenshots/gallery.png) |
-| ![照片详情 Photo Detail](docs/screenshots/photo.png) | ![器材与光学蓝图 Equipment & CAD](docs/screenshots/equipment.png) |
-| ![足迹地图 Footprints Map](docs/screenshots/map.png) | ![全球访客 Global Visitors](docs/screenshots/visitors.png) |
-| ![相册 Albums](docs/screenshots/albums.png) | ![博客 Blog](docs/screenshots/blog.png) |
+### 深浅模式切换 & `⌘K` 全局命令面板
+任意页面按下 `⌘K`（或点击顶栏搜索）就能原位呼出毛玻璃面板，实时搜照片、相册、笔记、城市和镜头，也可以一键随机看一张作品。
 
----
+![深浅色切换与命令面板](docs/screenshots/demo-theme-cmdk.gif)
 
-## 功能 / Features
+### 实时物理光具座（`/equipment`）
+器材页里做了一块可交互的光学剖面图，内置 5 套真实镜头结构，拨动 `f/1.4` 到 `f/11` 光圈档位时，机械光阑和斯涅尔折射光束会实时收束。
 
-**中文**
+![实时光学结构台演示](docs/screenshots/demo-optical-bench.gif)
 
-- **首页与动效体系**：全屏动态光斑 WebGL 背景（11 种配色预设，0ms CSS 渐变垫底，滚出视口/切后台自动暂停）+ 顶栏半透明毛玻璃浮层与极细 Ember 阅读进度线 + 逐行遮罩入场 Hero + 精选图版交叉叠化与轮播进度条 + Selected Works 幕布揭示 + 光桌微光 Index 卡片
-- **内容页水墨背景**：水墨波纹 WebGL 背景（带边缘软吸收层，移动端自动降网格与 30fps 节能），覆盖图库/相册/笔记/器材/搜索，可在后台开关
-- **画廊（`/gallery`）**：瀑布流 + 桌面端左侧无框光学游标刻度时间线 / 移动端底部安全区毛玻璃月份滑条 + 支持按相机/镜头/地点 URL 筛选反查 + 方向感知切图与下滑关闭灯箱 + 无限滚动懒加载
-- **照片详情（`/photo/[id]`）**：按画幅比例自动切换 3 种排版（宽幅/变形宽银幕全宽影院图版、竖幅/方幅居中紧凑双栏、标准横幅平衡双栏）+ 缩略图 0ms 秒出渐进式原图解码 + 机身/镜头可点击反查作品 + 上/下一张缩略图与键盘 `←/→` 切换 + **EXIF Canvas 展框导出**（画廊白 / 暗房黑 / 刊物底栏 3 种风格，同源代理支持 HEIC/TIFF 无跨域导出）+ 地点地图与评论
-- **相册（`/albums`、`/album/[slug]`）**：按主题/旅行地分组的独立专辑页，保留圆角深阴影与幕布揭示
-- **足迹与全球访客地图（`/map`）**：顶栏弹簧切换「**拍摄足迹**」与「**全球访客**」（`/map?view=visitors`）
-  - **拍摄足迹**：Leaflet 地图、按年份配色与动态像素聚合、年份筛选、地点双向联动、地名检索、9 种底图切换
-  - **全球访客**：隐私优先的城市级 GeoIP 异步定位（不存原始 IP，仅存 `ip_hash` 与城市级坐标）、CARTO 浅/深世界底图切换、Ember 脉冲城市信标、全部 / 30 天 / 7 天窗口与城市/国家排行飞跃定位
-- **器材与光学 CAD 工程蓝图（`/equipment`）**：
-  - 高精度交互图表：36 刻度光圈环形图、带峰值 Ember 顶标与触屏点击/横滑支持的 9 档分布柱图（焦段/光圈/ISO/快门）、逐年产出面积曲线、可点击排行条
-  - **7 套高精度纯 SVG 光学 CAD 蓝图**（`OpticalBlueprints.tsx` + `LensBlueprints.tsx`）：1:1 复刻 DZOFILM 电影镜头三变体、Sigma I-Series 50/35mm F2、Sigma Art 定焦、Sigma Art/C 变焦、Viltrox Pro 定焦、Sigma Sports 70-200mm 长焦（带脚架脚）、Sony G 电动变焦，外加 11 片光学剖面、九叶片光圈与机身线稿，按镜头型号自动精准匹配
-- **笔记与搜索（`/blog`、`/search`）**：Markdown 写作、标签、阅读量与评论；`/search` 支持跨照片与文章实时检索并同步 `?q=` URL
-- **管理后台（`/admin`）**：暖纸工作台 + 可折叠侧栏（含数量徽标）+ 默认「总览工作台（OverviewPanel）」+ 拖拽批量上传（目标相册直选、进度条、浏览器端压缩并保留 EXIF/GPS）+ 照片网格/列表切换与批量归册 + 相册发布开关与成员管理 + 器材管理 + 访问统计（PV/UV、7 天曲线、热门榜、内嵌全球访客地图）+ 服务健康检测（20 项）+ 管理员管理
-- **性能与工程化**：
-  - R2 图片直连 CDN（跳过 302 跳转）+ 全量对象 `Cache-Control: public, max-age=31536000, immutable`
-  - SQLite `WAL` 模式 + 17 个查询索引 + 后端数据指纹内存缓存（写入毫秒级自动失效）
-  - Next.js 30s ISR / Data Cache 增量缓存、精简字体与 CDN `preconnect`、生产环境 Nginx HTTP/2 + 代理 Gzip + upstream `keepalive`
-- **SEO 与备份**：`sitemap.xml`、`robots.txt`、OG 标签；每日自动备份数据库与配置至 R2 私有桶（见 `scripts/README.md`）
+### 灯箱浏览 & 暗房幻灯片放映
+图库里点开任意照片即可用键盘或缩略胶片条连续浏览，支持双击/滚轮无级放大；点「放映」会进入暗房全屏自动轮播，接上大屏或平板就能直接当电子画框。
 
-**English**
-
-- **Home & Optical Motion System**: Full-bleed WebGL gradient hero (11 admin presets, 0ms CSS fallback, auto-paused off-screen/hidden) + frosted overlay navbar with an Ember scroll progress rail + staggered masked headline reveal + crossfading featured plate with playback bar + `CurtainReveal` gallery prints + cursor `SpotlightSurface` cards (all respecting `prefers-reduced-motion`)
-- **Ink-Wash Content Background**: WebGL water-ripple backdrop with edge absorption and mobile 30fps/320-grid throttling across gallery, albums, blog, equipment, and search (toggleable in admin)
-- **Gallery (`/gallery`)**: Masonry grid + frameless optical vernier timeline on desktop / frosted safe-area month scrubber on mobile + URL-driven `camera` / `lens` / `location` filters + directional swipe & swipe-down-to-close lightbox + infinite scroll
-- **Photo Detail (`/photo/[id]`)**: Aspect-ratio-aware 3-mode layout (full-width cinema stage for wide/anamorphic frames, tightly paired spread for portraits, balanced 1:1 split for standard landscape) + progressive thumbnail-to-full-res decoding + clickable camera/lens cross-links + prev/next keyboard nav (`←/→`) + **EXIF Canvas Studio Frame Exporter** (3 presets via same-origin `/api/photos/{id}/canvas-source`) + map & comments
-- **Albums (`/albums`, `/album/[slug]`)**: Curated theme/trip collections with rounded deep-shadow cards and curtain reveals
-- **Footprints & Global Visitor Map (`/map`)**: Spring-animated toggle between **Photo Footprints** and **Global Visitors** (`/map?view=visitors`)
-  - **Photo Footprints**: Leaflet map with year-colored clustering, year filter, two-way list/marker sync, place search, and 9 basemaps
-  - **Global Visitors**: Privacy-first city-level GeoIP tracking (no raw IPs stored — only `ip_hash` + city coordinates), CARTO Light/Dark world map, pulsing Ember beacons, 7d/30d/all-time filters, and click-to-fly city/country rankings
-- **Equipment & Optical CAD Blueprints (`/equipment`)**:
-  - Interactive charts: 36-tick optical donut, peak-capped distribution columns (mobile scrollable + tap-to-inspect), yearly area trend, clickable gear bars
-  - **7 high-fidelity pure-SVG lens CAD blueprints** (`OpticalBlueprints.tsx` + `LensBlueprints.tsx`) automatically matched to each physical lens model (DZOFILM Cine 3-variant, Sigma I-Series F2, Sigma Art Prime, Sigma Art/C Zoom, Viltrox Pro Prime, Sigma Sports 70-200mm with tripod foot, Sony G Power Zoom) alongside optical cross-section, aperture iris, and camera body schematics
-- **Journal & Search (`/blog`, `/search`)**: Markdown posts with tags, views, comments; live cross-content search synced to `?q=`
-- **Admin Studio (`/admin`)**: Warm-paper workspace, collapsible sidebar with live counts, Overview dashboard, drag-and-drop batch upload (target album, progress bar, browser-side compression preserving EXIF/GPS), Photos Grid/List + batch album assignment, embedded Global Visitor Map in Analytics, 20-point service health checks, and user management
-- **Performance & Reliability**:
-  - Direct R2 CDN URLs (no 302 hops) with `Cache-Control: public, max-age=31536000, immutable`
-  - SQLite `WAL` mode + 17 indexes + zero-staleness fingerprint in-memory caches
-  - Next.js 30s ISR / Data Cache revalidation, slimmed font loading + CDN `preconnect`, and Nginx HTTP/2 + proxy Gzip + upstream keepalive
-- **SEO & Backup**: `sitemap.xml`, `robots.txt`, Open Graph tags, and automated daily R2 backups (`scripts/README.md`)
+![灯箱与暗房放映演示](docs/screenshots/demo-lightbox-slideshow.gif)
 
 ---
 
-## 技术栈 / Tech Stack
+## 页面截图
 
-| 层 Layer | 技术 Tech |
-|---|---|
-| 前端 Frontend | Next.js 16（App Router + Turbopack + ISR）、React 19、HeroUI v3（React Aria + Tailwind v4）、motion/react、Leaflet、Three.js |
-| 后端 Backend | FastAPI（Python 3.13）、SQLAlchemy、SQLite（WAL 模式） |
-| 图片 Images | Pillow + pillow-heif（EXIF/缩略图/HEIC 转码）、piexif（后端注入）、piexifjs（浏览器端压缩后回写 EXIF/GPS）、Canvas 展框导出 |
-| 存储与定位 Storage & GeoIP | Cloudflare R2（boto3，不可变强缓存）、城市级异步 GeoIP（`ip-api.com` + `ipwho.is` 兜底） |
-| 字体 Fonts | Sigma Serif（本地 `next/font/local`）/ JetBrains Mono / Noto Serif SC（思源宋体） |
+| 浅色暖纸图库（`/gallery`） | 暗房深色图库（Dark Mode） |
+| :---: | :---: |
+| ![图库浅色](docs/screenshots/gallery.png) | ![图库深色](docs/screenshots/gallery-dark.png) |
+
+| 照片详情 · EXIF、直方图与镜头蓝图（`/photo/[id]`） | 年度摄影年鉴（`/year`） |
+| :---: | :---: |
+| ![照片详情](docs/screenshots/photo.png) | ![年度年鉴](docs/screenshots/year.png) |
+
+| 器材库与光学工程图（`/equipment`） | 专题相册（`/albums`） |
+| :---: | :---: |
+| ![器材页](docs/screenshots/equipment.png) | ![相册页](docs/screenshots/albums.png) |
+
+| 拍摄足迹地图（`/map`） | 全球访客分布（`/map?view=visitors`） |
+| :---: | :---: |
+| ![拍摄足迹](docs/screenshots/map.png) | ![全球访客](docs/screenshots/visitors.png) |
 
 ---
 
-## 快速开始 / Quick Start
+## 做了一些什么
+
+### 看图与浏览体验
+- **首页**：标题采用描边逐字显影动效，右侧轮播精选画幅，背景的 WebGL 光斑和内容页水墨波纹都可以在后台开关或换配色。
+- **图库（`/gallery`）**：按最短列自动平衡的瀑布流，桌面端左侧是一枚可拖拽、可滚轮拨动的电影镜头对焦刻度环，移动端自动变为底部横向滑条；返回图库时会自动恢复浏览进度和滚动位置。
+- **灯箱与放映**：支持滚轮/双击缩放、拖曳看细节、底部缩略胶片条快切，以及 5s / 8s / 12s 节奏切换的暗房幻灯片放映。
+- **全站检索（`⌘K` & `/search`）**：原位命令面板 + 完整搜索页，同时搜照片、相册、笔记、拍摄地、机身与镜头。
+
+### 照片详情与暗房小工具
+- **自适应排版**：根据画幅比例自动分流——宽幅/横图走全宽影院图版，竖图和方图则与右侧信息卡严格等高对齐。
+- **实时直方图与主色盘**：浏览器端直接采样像素绘制 RGB / 亮度双模式直方图，并提取 5 个主色块，点击即可复制 HEX 色值。
+- **关联浏览**：除了键盘 `← / →` 切上一张/下一张，下方还会按同一相册或同一城市自动串出 4 张同组作品。
+- **导出工具**：单张照片支持生成 EXIF 装裱展框（画廊白 / 暗房黑 / 刊物底栏），相册页支持一键导出 35mm 暗房或 120 暖纸风格的「接触印样」。
+
+### 器材库与工程蓝图
+- **相机与镜头 CAD 线稿**：为常用机身与镜头手绘了正视图风格的纯 SVG 工程蓝图，详情页与器材卡片都会按 EXIF 型号自动匹配（上传了器材实拍图则优先显示实拍图）。
+- **拍摄习惯统计**：36 刻度光圈环形图、焦段/光圈/ISO/快门分布柱图、逐年出片趋势曲线，点任意机身或镜头都能直接跳回图库反查作品。
+
+### 足迹地图、全球访客与年度年鉴
+- **拍摄足迹（`/map`）**：支持按年份筛选、动态点聚合（后台可调点大小与聚合密度）、沉浸全屏模式、时间轴轨迹回放，以及 OSM 混合卫星图在内的多套底图排序切换。
+- **地名搜索与编码**：内置多源地理编码（支持直接粘贴经纬度、可选配高德 Web 服务 Key，自动降级到免费源），逆地理编码支持国际英文与高德中文切换并一键全库对齐。
+- **全球访客（`/map?view=visitors`）**：隐私优先的城市级 GeoIP 统计（只存哈希，不存原始 IP），带 7 天 / 30 天 / 全部切换与城市点击飞跃定位。
+- **年度年鉴（`/year`）**：每年自动汇总年度封面、精选画幅、最远足迹与主力器材；后台可自定义标题、封面和精选顺序，前台支持一键导出适马风 PNG 年度海报。
+
+### 主题与管理后台（`/admin`）
+- **三种主题模式**：后台「网站设置」里可设定全站默认外观为 **浅色 / 深色 / 跟随设备**，并决定是否展示顶栏切换按钮，首帧渲染前即生效，刷新不闪屏。
+- **后台工作台**：拖拽批量上传（浏览器端压缩的同时完整保留 EXIF 和 GPS）、照片网格/列表管理与批量改地点/归册、相册与 Markdown 笔记编辑、器材管理、访问统计及 20 项服务健康检查。
+
+---
+
+## 技术栈
+
+| 模块 | 选型 |
+| --- | --- |
+| 前端 | Next.js 16 (App Router + Turbopack)、React 19、Tailwind CSS v4、HeroUI v3、`motion/react`、Leaflet、MapLibre GL、Three.js |
+| 后端 | FastAPI (Python 3.13)、SQLAlchemy、SQLite (WAL 模式) |
+| 图像处理 | Pillow + `pillow-heif`（缩略图与 HEIC 转码）、`piexif` / `piexifjs`（EXIF 保留）、Canvas（展框与海报导出） |
+| 存储与地图 | Cloudflare R2（可选，未配置自动落盘本地 `backend/uploads/`）、GeoIP 城市定位 |
+| 字体 | Sigma Serif（本地加载）、Noto Serif SC（思源宋体）、JetBrains Mono |
+
+---
+
+## 本地运行
+
+需要 **Python 3.13+** 和 **Node.js 20+**。
+
+### 1. 启动后端
 
 ```bash
-# 后端 Backend (Python 3.13)
 cd backend
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-cp .env.example .env        # 填入 JWT_SECRET_KEY 与 R2 配置（R2 可选） / Fill in JWT_SECRET_KEY & optional R2 config
-ADMIN_PASSWORD=你的密码 .venv/bin/python init_db.py   # 创建管理员 / Create admin
-.venv/bin/uvicorn main:app --host 127.0.0.1 --port 8001
 
-# 前端 Frontend (Node 20+)
+cp .env.example .env
+# 编辑 .env，至少填上 JWT_SECRET_KEY（R2 配置留空即可用本地存储）
+
+ADMIN_PASSWORD=你的密码 .venv/bin/python init_db.py
+.venv/bin/uvicorn main:app --host 127.0.0.1 --port 8001
+```
+
+### 2. 启动前端
+
+```bash
 cd frontend
 npm install
 echo "NEXT_PUBLIC_SITE_URL=http://localhost:3000" > .env.local
 npm run dev
 ```
 
-访问 `http://localhost:3000`，后台入口 `/admin`。
+打开 `http://localhost:3000` 即可预览，管理后台在 `/admin`。
 
-Visit `http://localhost:3000`, admin at `/admin`.
-
-### 启动脚本 / Startup Scripts
-
-仓库根目录提供现成脚本 / Ready-made scripts in the repo root:
-
-| 脚本 Script | 用途 Purpose |
-|---|---|
-| `start-backend.sh` | 后端开发模式（建表 + uvicorn :8001）/ Backend dev (init DB + uvicorn :8001) |
-| `start-frontend-dev.sh` | 前端开发模式（`npm run dev`）/ Frontend dev (`npm run dev`) |
-| `start-frontend-prod.sh` | 前端生产模式（`npm run start`，需先 build；`--build` 参数可先构建再启动）/ Frontend production (`npm run start`, pass `--build` to build first) |
+> 仓库根目录也放了现成的启动脚本：`start-backend.sh`、`start-frontend-dev.sh` 和 `start-frontend-prod.sh`（带 `--build` 参数可构建并启动生产版）。
 
 ---
 
-## 对象存储 / Object Storage (Cloudflare R2)
+## Cloudflare R2 存储（可选）
 
-照片存储于 R2（原图 + 缩略图），默认直连 `R2_PUBLIC_URL` 并写入 `Cache-Control: public, max-age=31536000, immutable`。配置见 `backend/.env.example`：
+如果希望原图和缩略图直接走 CDN，在 `backend/.env` 里填上这几项即可（留空则自动存到 `backend/uploads/`）：
 
-Photos are stored in R2 (original + thumbnail), served directly via `R2_PUBLIC_URL` with immutable 1-year cache headers. See `backend/.env.example`:
-
-```bash
-R2_ACCOUNT_ID=Cloudflare账户ID（32位十六进制）/ Cloudflare account ID (32 hex chars)
-R2_ACCESS_KEY_ID=R2 API Token Access Key
-R2_SECRET_ACCESS_KEY=R2 API Token Secret
+```env
+R2_ACCOUNT_ID=你的32位AccountID
+R2_ACCESS_KEY_ID=你的AccessKey
+R2_SECRET_ACCESS_KEY=你的SecretKey
 R2_BUCKET=gallery
-R2_PUBLIC_URL=https://cdn.example.com   # 推荐自定义域名（走 CDN 边缘缓存）/ prefer a custom domain
-                                        # 未配置域名前可用 https://pub-xxxx.r2.dev 开发 / r2.dev works for dev
+R2_PUBLIC_URL=https://cdn.example.com
 ```
 
-常用维护脚本 / Maintenance scripts:
-
-- 存量照片迁移至 R2 / Migrate local photos to R2: `cd backend && .venv/bin/python backfill_r2.py --delete-local`
-- 为已有 R2 对象补齐强缓存头 / Backfill immutable `Cache-Control` on existing R2 objects: `cd backend && .venv/bin/python backfill_r2_cache.py`
-- 从 Nginx 日志回填历史访客城市坐标 / Backfill historical visitor city coordinates from nginx logs: `cd backend && .venv/bin/python backfill_visitor_geo.py`
-
-> 未配置 R2 时自动回退本地 `backend/uploads/` 存储。
-> Falls back to local `backend/uploads/` when R2 is not configured.
+附带几个常用的维护脚本（在 `backend/` 目录下运行）：
+- `backfill_r2.py --delete-local`：把本地存量照片迁移到 R2
+- `backfill_r2_cache.py`：为已有 R2 对象补齐一年强缓存头
+- `backfill_visitor_geo.py`：从历史 Nginx 日志回填访客城市坐标
 
 ---
 
-## 目录结构 / Directory Structure
+## 项目结构
 
-```
-backend/                    # FastAPI 后端 / Backend
-├── main.py                 # 入口 + SQLite 列与索引幂等升级 / Entry + idempotent schema & index init
-├── database.py             # SQLAlchemy 引擎（WAL + 缓存 PRAGMA） / Engine (WAL + PRAGMA tuning)
-├── defaults.py             # 站点设置默认值的唯一来源 / Single source of setting defaults
-├── geoip.py                # 隐私优先城市级异步 GeoIP 解析与缓存 / Async city-level GeoIP resolver
-├── storage.py              # R2 对象存储层（含强缓存头） / R2 storage layer (immutable cache)
-├── routes/                 # 12 个路由模块 / 12 route modules:
-│                           #   auth, photos, articles, albums, comments, gear,
-│                           #   map_config, search, secrets, services, settings, stats
-├── init_db.py              # 建表 + 创建管理员 / Init DB + create admin
-└── backfill_*.py           # R2 迁移、缓存头补齐、访客地理与地点回填脚本 / Backfill scripts
-frontend/                   # Next.js 前端 / Frontend
-├── app/                    # 页面 / Pages (/, /gallery, /albums, /album/[slug], /blog,
-│                           #   /blog/[slug], /equipment, /search, /map, /photo/[id], /login, /admin)
-├── components/
-│   ├── MotionPrimitives.tsx    # 阅读进度线、幕布揭示、光桌微光、展台入场 / Optical motion primitives
-│   ├── OpticalBlueprints.tsx   # 电影镜头、光学剖面、光圈叶片、机身 CAD 蓝图 / Core CAD blueprints
-│   ├── LensBlueprints.tsx      # 6 大真实镜头高精度 CAD 蓝图与智能型号匹配 / Model-matched lens CADs
-│   ├── VisitorWorldMap.tsx     # 全球访客交互世界地图（前台 + 后台共用） / Global visitor world map
-│   ├── PhotoFrameModal.tsx     # EXIF Canvas 展框导出弹窗 / EXIF studio frame exporter
-│   ├── ProgressivePhoto.tsx    # 缩略图秒出 + 后台解码原图切换 / Progressive high-res photo loader
-│   ├── admin/                  # 后台总览与器材面板 / Admin overview & gear panels
-│   └── gear/                   # 器材卡片与高精度统计图表 / Gear cards & charts
-└── lib/                    # API 客户端（ISR 缓存）、地图图层与聚合、站点设置 Context
-scripts/README.md           # 备份脚本说明 / Backup script docs
-docs/DEPLOY.md              # 部署指南 / Deployment guide (systemd + nginx + HTTPS)
-PROJECT.md                  # 项目文档 / Project docs
+```text
+backend/                 # FastAPI 后端
+├── main.py              # 应用入口 + 启动时自动检查表结构与索引
+├── defaults.py          # 全站默认配置的唯一来源
+├── storage.py           # Cloudflare R2 与本地存储封装
+├── geoip.py             # 异步城市级访客定位
+└── routes/              # auth, photos, albums, articles, gear, stats, settings 等路由
+
+frontend/                # Next.js 16 前端
+├── app/                 # /, /gallery, /albums, /blog, /map, /equipment, /year, /search, /photo/[id], /admin
+├── components/          # 灯箱、幻灯片、命令面板、直方图、光具座、SVG 工程蓝图、地图与后台面板
+└── lib/                 # SSR 数据获取、主题状态、底图图层与地理编码
+
+docs/DEPLOY.md           # 生产环境部署指南（systemd + Nginx + HTTPS）
+scripts/README.md        # 自动备份数据库与配置到 R2 的脚本说明
 ```
 
 ---
 
-## 部署 / Deployment
+## 生产部署备忘
 
-完整部署步骤（systemd + nginx HTTP/2 + Gzip + HTTPS）见 [`docs/DEPLOY.md`](docs/DEPLOY.md)。要点 / Highlights：
-
-- 代码 + `backend/gallery.db` + `backend/.env`（密钥）三件套迁移 / migrate code + db + secrets
-- 环境变量：`NEXT_PUBLIC_SITE_URL`（站点域名）、`JWT_SECRET_KEY`（**必填**，缺失后端将拒绝启动；轮换密钥会使所有登录失效 / **required** — backend refuses to start without it; rotating it logs everyone out）
-- 推荐在 Nginx 开启 `listen 443 ssl http2;`、`gzip_proxied any;` 与 `upstream keepalive` 以最大化首屏与 API 传输效率
-- 照片本体在 R2，迁移服务器无需搬运图片 / photos live in R2, no need to move images
-
-### 服务器日常操作 / Server Operations
-
-生产服务器（systemd 管理两个服务）/ Production server (both services managed by systemd):
+完整的 Nginx、HTTPS 与 systemd 配置见 [`docs/DEPLOY.md`](docs/DEPLOY.md)。日常更新代码时记住这两步就行：
 
 ```bash
-# 后端重启 / Restart backend
-systemctl restart gallery-backend
-systemctl status gallery-backend          # 状态与最近日志 / status & recent logs
-journalctl -u gallery-backend -n 50       # 查看后端日志 / view backend logs
+cd /root/app/gallery && git pull origin main
 
-# 前端重启 / Restart frontend
-systemctl restart gallery-frontend
-journalctl -u gallery-frontend -n 50      # 查看前端日志 / view frontend logs
-```
-
-部署新代码 / Deploying new code:
-
-```bash
-cd /root/app/gallery
-git pull origin main
-
-# 后端：直接重启即加载新代码（启动时自动完成新列与索引幂等升级）
-# backend: restart loads new code and runs idempotent column/index migrations
+# 后端改了才需要重启
 systemctl restart gallery-backend
 
-# 前端：必须先重新构建，再重启（只 build 不 restart 会导致页面加载失败）
-# frontend: MUST rebuild first, then restart
-# (building without restarting breaks the page — old process + new build mismatch)
-cd frontend
-npm run build
-systemctl restart gallery-frontend
+# 前端每次更新必须先 build 再 restart
+cd frontend && npm run build && systemctl restart gallery-frontend
 ```
-
-> 注意：前端部署**必须 build + restart 两步**，缺一不可。
-> Note: frontend deploys require BOTH `npm run build` AND `systemctl restart gallery-frontend`.
 
 ---
 
-## 许可 / License
+<details>
+<summary><strong>English Summary</strong></summary>
 
-代码采用 MIT 协议（见 [`LICENSE`](LICENSE)）。**照片与文章内容版权归作者所有，未经许可不得使用。**
+**HasselNot's Gallery** is a minimalist photography portfolio and journal built with **Next.js 16** and **FastAPI**, inspired by Sigma's print monographs.
 
-Code is licensed under the [MIT License](LICENSE). **All photos and articles are copyrighted by the author; do not use without permission.**
+- **Light & Darkroom Themes**: Warm archival paper and darkroom carbon modes, plus OS-adaptive auto mode — all configurable in `/admin` with zero flash on load.
+- **Gallery & Viewing**: Balanced masonry with a rotary cinema focus-ring timeline, zoomable lightbox with filmstrip, full-screen darkroom slideshow, and an in-place `⌘K` command palette.
+- **Photo Detail**: Aspect-ratio-aware layouts, real-time RGB/luminance histogram & 5-color palette, lens CAD blueprints, related works strip, EXIF studio frame exporter, and contact sheet generator.
+- **Equipment & Optical Bench**: Interactive Snell's-law ray-tracing optical bench with live iris stops, patent-style SVG camera/lens blueprints, and shooting analytics.
+- **Footprints, Visitors & Yearbook**: Leaflet + OSM hybrid footprints map with immersive mode and journey playback, privacy-first city-level visitor map, and a customizable annual yearbook (`/year`) with PNG poster export.
+- **Storage & Deployment**: Optional Cloudflare R2 with immutable CDN caching (falls back to local disk), SQLite WAL, and automated daily backups (`docs/DEPLOY.md`).
+
+</details>
+
+---
+
+## 许可
+
+代码采用 [MIT License](LICENSE) 开源。**示例截图与线上站点中的所有摄影作品及文章版权归作者所有，未经许可请勿使用。**
