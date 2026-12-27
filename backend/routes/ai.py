@@ -11,9 +11,10 @@ import json
 import os
 import re
 import time
+import urllib.error
+import urllib.request
 from typing import Optional
 
-import httpx
 from fastapi import APIRouter, Depends, HTTPException
 from PIL import Image, ImageOps
 from pydantic import BaseModel
@@ -180,20 +181,39 @@ def _models_url(base_url: str) -> str:
     return f"{b}/models"
 
 
-def _extract_error_msg(resp: httpx.Response) -> str:
+def _extract_error_msg(status: int, raw_text: str) -> str:
     try:
-        data = resp.json()
+        data = json.loads(raw_text)
         if isinstance(data, dict):
             err = data.get("error")
             if isinstance(err, dict):
-                return str(err.get("message") or err.get("code") or resp.text[:240])
+                return str(err.get("message") or err.get("code") or raw_text[:240])
             if isinstance(err, str):
                 return err
             if data.get("message"):
                 return str(data["message"])
     except Exception:
         pass
-    return resp.text[:240].strip() or f"HTTP {resp.status_code}"
+    return raw_text[:240].strip() or f"HTTP {status}"
+
+
+def _http_request(
+    url: str,
+    method: str = "GET",
+    headers: Optional[dict[str, str]] = None,
+    json_body: Optional[dict] = None,
+    timeout: float = 30.0,
+) -> tuple[int, bytes]:
+    req_headers = {"User-Agent": "HasselNotsGallery/1.0"}
+    if headers:
+        req_headers.update(headers)
+    data = json.dumps(json_body).encode("utf-8") if json_body is not None else None
+    req = urllib.request.Request(url, data=data, headers=req_headers, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return resp.status, resp.read()
+    except urllib.error.HTTPError as e:
+        return e.code, e.read()
 
 
 def _read_photo_bytes(photo: Photo) -> bytes | None:
@@ -206,10 +226,9 @@ def _read_photo_bytes(photo: Photo) -> bytes | None:
             url = storage.public_url(path)
             if url:
                 try:
-                    with httpx.Client(timeout=15.0, follow_redirects=True) as client:
-                        r = client.get(url)
-                        if r.status_code == 200 and r.content:
-                            return r.content
+                    status, body = _http_request(url, method="GET", timeout=15.0)
+                    if status == 200 and body:
+                        return body
                 except Exception:
                     pass
             client_s3 = storage.get_client()
@@ -361,12 +380,18 @@ def _call_chat_completion(
         "max_tokens": max_tokens,
     }
     t0 = time.monotonic()
-    with httpx.Client(timeout=timeout, follow_redirects=True) as client:
-        resp = client.post(url, headers=headers, json=payload)
+    try:
+        status, raw_body = _http_request(url, method="POST", headers=headers, json_body=payload, timeout=timeout)
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=f"连接模型接口失败：{type(e).__name__}: {e}")
     ms = int((time.monotonic() - t0) * 1000)
-    if resp.status_code >= 400:
-        raise HTTPException(status_code=502, detail=f"模型接口报错 ({resp.status_code})：{_extract_error_msg(resp)}")
-    data = resp.json()
+    raw_text = raw_body.decode("utf-8", errors="replace")
+    if status >= 400:
+        raise HTTPException(status_code=502, detail=f"模型接口报错 ({status})：{_extract_error_msg(status, raw_text)}")
+    try:
+        data = json.loads(raw_text)
+    except Exception:
+        raise HTTPException(status_code=502, detail="模型接口返回的不是有效 JSON")
     choices = data.get("choices") or []
     if not choices:
         raise HTTPException(status_code=502, detail="模型未返回有效内容")
@@ -479,11 +504,16 @@ def list_provider_models(
         raise HTTPException(status_code=400, detail="请先填写 API Key")
     url = _models_url(base_url)
     try:
-        with httpx.Client(timeout=15.0, follow_redirects=True) as client:
-            resp = client.get(url, headers={"Authorization": f"Bearer {api_key}"})
-        if resp.status_code >= 400:
-            raise HTTPException(status_code=502, detail=f"拉取模型列表失败 ({resp.status_code})：{_extract_error_msg(resp)}")
-        data = resp.json()
+        status, raw_body = _http_request(
+            url,
+            method="GET",
+            headers={"Authorization": f"Bearer {api_key}"},
+            timeout=15.0,
+        )
+        raw_text = raw_body.decode("utf-8", errors="replace")
+        if status >= 400:
+            raise HTTPException(status_code=502, detail=f"拉取模型列表失败 ({status})：{_extract_error_msg(status, raw_text)}")
+        data = json.loads(raw_text)
         raw = data.get("data") if isinstance(data, dict) else (data if isinstance(data, list) else [])
         ids: list[str] = []
         for item in raw or []:
