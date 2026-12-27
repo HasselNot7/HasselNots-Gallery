@@ -18,6 +18,8 @@ export interface MapMarker {
   title: string;
   thumbnail: string;
   image_url?: string;
+  width?: number;
+  height?: number;
   camera: string;
   camera_make?: string;
   lens_model?: string;
@@ -603,14 +605,24 @@ export default function MapClient({
         const locName = dominantName(c);
         const coordStr = formatCoord(wLat, wLng);
 
-        // 单张照片：16:10 宽幅画册封面 + 底部标题/EXIF 细字
+        // 单张照片：按原图宽高比自适应画框（横图 / 超宽银幕 / 方图 / 竖图各得其所，避免过度裁切）
         if (c.photos.length === 1) {
           const m = c.photos[0];
           const label = rowLabel(m, 0);
           const dateStr = m.shoot_time ? m.shoot_time.slice(0, 10) : "";
           const exif = formatExifLine(m);
           const sub = [label !== dateStr ? dateStr : "", exif].filter(Boolean).join(" · ");
-          return `<div class="mp mp--single">
+          const rawRatio = m.width && m.height && m.height > 0 ? m.width / m.height : 1.5;
+          const clampedRatio = Math.max(0.66, Math.min(2.35, rawRatio));
+          const shapeClass =
+            rawRatio < 0.9
+              ? " mp--portrait"
+              : rawRatio < 1.08
+                ? " mp--square"
+                : rawRatio >= 1.85
+                  ? " mp--cinema"
+                  : "";
+          return `<div class="mp mp--single${shapeClass}">
             <div class="mp-head">
               <div class="mp-head-row">
                 <span class="mp-title">${esc(locName)}</span>
@@ -618,7 +630,7 @@ export default function MapClient({
               <div class="mp-coord">${coordStr}</div>
             </div>
             <a class="mp-hero" href="/photo/${m.id}">
-              <div class="mp-hero-frame">
+              <div class="mp-hero-frame" style="aspect-ratio:${clampedRatio.toFixed(4)}">
                 <img class="mp-hero-img" src="${esc(m.thumbnail)}" alt="${esc(label)}" loading="lazy" />
               </div>
               <div class="mp-hero-meta">
@@ -632,12 +644,16 @@ export default function MapClient({
           </div>`;
         }
 
-        // 多张照片：摄影接触表网格（2 张双列 4:3，3 张及以上 3 列方格矩阵）
+        // 多张照片：摄影接触表网格（2 张时按竖图/横图自适应双列，3 张及以上 3 列方格矩阵）
         const isPair = c.photos.length === 2;
+        const pairAllPortrait =
+          isPair &&
+          c.photos.every((p) => Boolean(p.width && p.height && p.width / p.height < 0.92));
         const tiles = c.photos
           .map((m, i) => {
             const label = rowLabel(m, i);
-            return `<a class="mp-tile${isPair ? " mp-tile--wide" : ""}" href="/photo/${m.id}" title="${esc(label)}">
+            const tileMod = isPair ? (pairAllPortrait ? " mp-tile--tall" : " mp-tile--wide") : "";
+            return `<a class="mp-tile${tileMod}" href="/photo/${m.id}" title="${esc(label)}">
               <img class="mp-tile-img" src="${esc(m.thumbnail)}" alt="${esc(label)}" loading="lazy" />
               <span class="mp-tile-cap">${esc(label)}</span>
             </a>`;
@@ -726,7 +742,7 @@ export default function MapClient({
             // 顶部留 64px：搜索浮层盖在地图上方，弹窗右上角的 ✕ 会落到它下面 ——
             // 靠 autoPan 把弹窗整体推离顶部。
             marker.bindPopup(popupHtml(c), {
-              maxWidth: 304,
+              maxWidth: 340,
               autoPanPaddingTopLeft: [16, 64],
               autoPanPaddingBottomRight: [16, 16],
             });

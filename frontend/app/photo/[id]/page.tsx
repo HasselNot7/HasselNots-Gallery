@@ -601,6 +601,8 @@ export default async function PhotoDetailPage({ params }: { params: Promise<{ id
           locationName={photo.location_name}
           title={photo.title}
           thumbnail={resolvePhotoUrl(photo, true)}
+          imageWidth={photo.image_width}
+          imageHeight={photo.image_height}
           camera={photo.camera_model}
           shootTime={photo.shoot_time || undefined}
           focalLength={photo.focal_length || undefined}

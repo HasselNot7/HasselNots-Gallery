@@ -16,6 +16,8 @@ export default function PhotoMapWrapper({
   longitude,
   title,
   thumbnail,
+  width,
+  height,
   camera,
   photoId,
   location,
@@ -28,6 +30,8 @@ export default function PhotoMapWrapper({
   longitude: number;
   title: string;
   thumbnail: string;
+  width?: number;
+  height?: number;
   camera: string;
   photoId: number;
   location?: string;
@@ -45,6 +49,8 @@ export default function PhotoMapWrapper({
           longitude,
           title,
           thumbnail,
+          width,
+          height,
           camera,
           location,
           shoot_time: shootTime,

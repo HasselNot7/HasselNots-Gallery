@@ -38,6 +38,8 @@ export default function PhotoLocationPanel({
   locationName,
   title,
   thumbnail,
+  imageWidth,
+  imageHeight,
   camera,
   shootTime,
   focalLength,
@@ -52,6 +54,8 @@ export default function PhotoLocationPanel({
   locationName: string;
   title: string;
   thumbnail: string;
+  imageWidth?: number;
+  imageHeight?: number;
   camera: string;
   shootTime?: string;
   focalLength?: string;
@@ -230,6 +234,8 @@ export default function PhotoLocationPanel({
                   longitude={coords![1]}
                   title={title}
                   thumbnail={thumbnail}
+                  width={imageWidth}
+                  height={imageHeight}
                   camera={camera}
                   photoId={photoId}
                   location={name}

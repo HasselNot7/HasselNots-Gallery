@@ -29,6 +29,8 @@ export default async function MapPage({
       title: p.title || "Untitled",
       thumbnail: resolvePhotoUrl(p, true),
       image_url: resolvePhotoUrl(p, false),
+      width: p.image_width,
+      height: p.image_height,
       camera: p.camera_model,
       camera_make: p.camera_make || "",
       lens_model: p.lens_model || "",

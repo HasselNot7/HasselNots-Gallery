@@ -459,6 +459,15 @@
   width: 300px;
   max-width: calc(100vw - 36px);
 }
+.mp--portrait {
+  width: 224px;
+}
+.mp--square {
+  width: 264px;
+}
+.mp--cinema {
+  width: 320px;
+}
 .mp--search .mp-head {
   border-bottom: 0;
   padding-bottom: 12px;
@@ -518,7 +527,8 @@
 }
 .mp-hero-frame {
   margin: 10px 10px 0;
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 3 / 2;
+  max-height: min(310px, 44svh);
   border-radius: 10px;
   overflow: hidden;
   background: var(--color-surface-container);
@@ -612,6 +622,9 @@
 }
 .mp-tile--wide {
   aspect-ratio: 4 / 3;
+}
+.mp-tile--tall {
+  aspect-ratio: 3 / 4;
 }
 .mp-tile-img {
   display: block;
