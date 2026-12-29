@@ -115,14 +115,27 @@ const VISITOR_MAP_STYLE = `
     transform: scale(1.22);
     box-shadow: 0 0 0 2.5px #141414, 0 6px 18px rgba(211, 84, 46, 0.52);
   }
+  .visitor-map-wrap[data-map-theme="dark"] .visitor-beacon-dot {
+    box-shadow: 0 0 0 2px rgba(24, 24, 28, 0.92), 0 4px 12px rgba(211, 84, 46, 0.45);
+  }
+  .visitor-map-wrap[data-map-theme="dark"] .visitor-beacon:hover .visitor-beacon-dot,
+  .visitor-map-wrap[data-map-theme="dark"] .visitor-beacon[data-active="true"] .visitor-beacon-dot {
+    box-shadow: 0 0 0 2.5px #f1f0ec, 0 6px 18px rgba(211, 84, 46, 0.58);
+  }
   .visitor-beacon[data-current="true"] .visitor-beacon-dot {
     background: #141414;
     box-shadow: 0 0 0 2.5px #ffffff, 0 0 0 4.5px #d3542e;
   }
+  .visitor-map-wrap[data-map-theme="dark"] .visitor-beacon[data-current="true"] .visitor-beacon-dot {
+    background: #f1f0ec;
+    box-shadow: 0 0 0 2.5px #18181c, 0 0 0 4.5px #d3542e;
+  }
   .visitor-popup .leaflet-popup-content-wrapper {
     border-radius: 12px;
-    border: 1px solid rgba(20, 20, 20, 0.1);
-    box-shadow: 0 10px 28px rgba(0,0,0, 0.14);
+    background: var(--theme-surface, #ffffff);
+    color: var(--theme-primary, #141414);
+    border: 1px solid var(--theme-border-subtle, rgba(20, 20, 20, 0.1));
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
     padding: 0;
   }
   .visitor-popup .leaflet-popup-content {
@@ -132,7 +145,68 @@ const VISITOR_MAP_STYLE = `
     background: transparent;
   }
   .visitor-popup .leaflet-popup-tip {
+    background: var(--theme-surface, #ffffff);
     box-shadow: none;
+  }
+  html.dark .visitor-popup .leaflet-popup-content-wrapper,
+  [data-theme="dark"] .visitor-popup .leaflet-popup-content-wrapper {
+    background: #19191d;
+    border-color: rgba(255, 255, 255, 0.12);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+  }
+  html.dark .visitor-popup .leaflet-popup-tip,
+  [data-theme="dark"] .visitor-popup .leaflet-popup-tip {
+    background: #19191d;
+  }
+  .vp-card {
+    padding: 10px 12px;
+    min-width: 176px;
+    font-family: "JetBrains Mono", "Noto Serif SC", sans-serif;
+  }
+  .vp-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--theme-primary, #141414);
+  }
+  .vp-badge {
+    margin-left: auto;
+    font-size: 9px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: #ffe4db;
+    color: #a3321f;
+  }
+  html.dark .vp-badge,
+  [data-theme="dark"] .vp-badge {
+    background: rgba(211, 84, 46, 0.24);
+    color: #ff9c7e;
+  }
+  .vp-region {
+    margin-top: 2px;
+    font-size: 11px;
+    color: var(--theme-outline, #737373);
+  }
+  .vp-stats {
+    margin-top: 8px;
+    padding-top: 7px;
+    border-top: 1px solid var(--theme-border-subtle, #ececec);
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 11px;
+    color: var(--theme-on-surface-variant, #262626);
+  }
+  .vp-stats strong {
+    color: var(--theme-primary, #141414);
+    font-weight: 600;
+  }
+  .vp-seen {
+    margin-top: 5px;
+    font-size: 10px;
+    color: var(--theme-outline, #8f8f8f);
   }
 `;
 
@@ -398,18 +472,18 @@ export default function VisitorWorldMap({
         p.region && p.region !== p.city ? `${esc(p.region)} · ${esc(p.country)}` : esc(p.country);
       const seen = relativeTime(p.last_visit);
       const popupHtml = `
-        <div style="padding:10px 12px;min-width:168px;font-family:'JetBrains Mono','Noto Serif SC',sans-serif">
-          <div style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:#141414">
+        <div class="vp-card">
+          <div class="vp-head">
             <span>${flag}</span>
             <span>${esc(p.city)}</span>
-            ${isCurrent ? '<span style="margin-left:auto;font-size:9px;padding:1px 6px;border-radius:999px;background:#ffe4db;color:#a3321f">当前</span>' : ""}
+            ${isCurrent ? '<span class="vp-badge">当前</span>' : ""}
           </div>
-          <div style="margin-top:2px;font-size:11px;color:#737373">${regionLine}</div>
-          <div style="margin-top:8px;padding-top:6px;border-top:1px solid #ececec;display:flex;justify-content:space-between;gap:12px;font-size:11px;color:#262626">
+          <div class="vp-region">${regionLine}</div>
+          <div class="vp-stats">
             <span><strong>${p.visitors}</strong> 位访客</span>
             <span><strong>${p.visits}</strong> 次访问</span>
           </div>
-          ${seen ? `<div style="margin-top:4px;font-size:10px;color:#8f8f8f">最近来访 · ${esc(seen)}</div>` : ""}
+          ${seen ? `<div class="vp-seen">最近来访 · ${esc(seen)}</div>` : ""}
         </div>
       `;
 
@@ -549,6 +623,7 @@ export default function VisitorWorldMap({
         }
       >
         <div
+          data-map-theme={mapTheme}
           className={[
             "visitor-map-wrap relative isolate transition-colors duration-300",
             mapTheme === "dark" ? "bg-[#1a1d21]" : "bg-[#d4dadc]",
