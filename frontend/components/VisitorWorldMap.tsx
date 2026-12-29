@@ -5,6 +5,7 @@ import type { Map as LeafletMap, Marker as LeafletMarker, TileLayer } from "leaf
 import { motion } from "motion/react";
 import { Button, ScrollShadow, Spinner } from "@heroui/react";
 import { DEFAULT_MAP_CONFIG, fetchMapConfig } from "@/lib/map-config";
+import { useTheme } from "@/lib/theme";
 
 interface VisitorPoint {
   country: string;
@@ -223,13 +224,25 @@ export default function VisitorWorldMap({
   defaultTheme?: "light" | "dark";
 }) {
   const uid = useId();
+  const { isDark } = useTheme();
   const [days, setDays] = useState<number>(0);
   const [data, setData] = useState<VisitorMapResponse | null>(null);
   const [loading, setLoading] = useState(true);
-  const [mapTheme, setMapTheme] = useState<"light" | "dark">(defaultTheme);
+  const [cfgDefaultTheme, setCfgDefaultTheme] = useState<"light" | "dark">(defaultTheme);
+  const [themeOverride, setThemeOverride] = useState<{
+    forSiteDark: boolean;
+    theme: "light" | "dark";
+  } | null>(null);
   const [rankTab, setRankTab] = useState<"cities" | "countries">("cities");
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [zoomInfo, setZoomInfo] = useState({ z: 2, min: 2, max: 12 });
+
+  const mapTheme: "light" | "dark" =
+    themeOverride && themeOverride.forSiteDark === isDark
+      ? themeOverride.theme
+      : isDark
+        ? "dark"
+        : cfgDefaultTheme;
 
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LeafletMap | null>(null);
@@ -240,6 +253,10 @@ export default function VisitorWorldMap({
   const markersRef = useRef<Map<string, LeafletMarker>>(new Map());
   const cartoKeyRef = useRef<string>("");
   const defaultThemeRef = useRef<"light" | "dark">(defaultTheme);
+  const isDarkRef = useRef(isDark);
+  useEffect(() => {
+    isDarkRef.current = isDark;
+  }, [isDark]);
 
   const selectDays = (nextDays: number) => {
     if (nextDays === days) return;
@@ -405,9 +422,10 @@ export default function VisitorWorldMap({
       syncZoom();
       map.on("zoomend", syncZoom);
       mapRef.current = map;
-      const initialTheme: "light" | "dark" =
+      const cfgTheme: "light" | "dark" =
         cfg.visitor_map_default_theme === "dark" ? "dark" : defaultThemeRef.current;
-      setMapTheme(initialTheme);
+      setCfgDefaultTheme(cfgTheme);
+      const initialTheme: "light" | "dark" = isDarkRef.current ? "dark" : cfgTheme;
       applyTileLayer(initialTheme);
     })();
 
@@ -674,7 +692,12 @@ export default function VisitorWorldMap({
             </button>
             <button
               type="button"
-              onClick={() => setMapTheme((t) => (t === "light" ? "dark" : "light"))}
+              onClick={() =>
+                setThemeOverride({
+                  forSiteDark: isDark,
+                  theme: mapTheme === "light" ? "dark" : "light",
+                })
+              }
               className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-surface/92 px-2.5 py-1 text-[11px] text-on-surface-variant shadow-sm backdrop-blur-md transition-colors hover:text-primary cursor-pointer"
               title="切换地图浅色 / 深色风格"
             >
