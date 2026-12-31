@@ -276,6 +276,7 @@ class SettingsOut(BaseModel):
     scroll_progress_color: str = Field(default=DEFAULTS["scroll_progress_color"])
     site_theme_mode: str = Field(default=DEFAULTS["site_theme_mode"])
     show_theme_toggle: str = Field(default=DEFAULTS["show_theme_toggle"])
+    show_new_year_splash: str = Field(default=DEFAULTS["show_new_year_splash"])
     home_footprints_blueprint_mode: str = Field(default=DEFAULTS["home_footprints_blueprint_mode"])
     home_footprints_landmarks: str = Field(default=DEFAULTS["home_footprints_landmarks"])
     home_equipment_blueprint: str = Field(default=DEFAULTS["home_equipment_blueprint"])
@@ -337,6 +338,7 @@ class SettingsUpdate(BaseModel):
     scroll_progress_color: Optional[str] = None
     site_theme_mode: Optional[str] = None
     show_theme_toggle: Optional[str] = None
+    show_new_year_splash: Optional[str] = None
     home_footprints_blueprint_mode: Optional[str] = None
     home_footprints_landmarks: Optional[str] = None
     home_equipment_blueprint: Optional[str] = None

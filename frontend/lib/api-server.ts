@@ -353,6 +353,7 @@ export interface SiteSettings {
   scroll_progress_color: string;
   site_theme_mode: string;
   show_theme_toggle: string;
+  show_new_year_splash: string;
   home_footprints_blueprint_mode: string;
   home_footprints_landmarks: string;
   home_equipment_blueprint: string;
@@ -418,6 +419,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   scroll_progress_color: "#d3542e",
   site_theme_mode: "light",
   show_theme_toggle: "true",
+  show_new_year_splash: "true",
   home_footprints_blueprint_mode: "auto",
   home_footprints_landmarks: "",
   home_equipment_blueprint: "cine_dzofilm",

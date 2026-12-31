@@ -5,6 +5,7 @@ import PageBackground from "@/components/PageBackground";
 import VisitTracker from "@/components/VisitTracker";
 import ScrollToTopButton from "@/components/ScrollToTopButton";
 import CommandPalette from "@/components/CommandPalette";
+import NewYearSplash from "@/components/NewYearSplash";
 import { DEFAULT_SETTINGS, fetchSettings, isOn } from "@/lib/api-server";
 import { SiteConfigProvider } from "@/lib/site-config";
 
@@ -72,6 +73,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <PageBackground ripple={ripple} enabled={isOn(settings?.show_water_ripple)} />
         <VisitTracker />
         <SiteConfigProvider value={settings}>
+          <NewYearSplash
+            enabled={isOn(settings?.show_new_year_splash)}
+            brandName={settings?.site_title?.trim() || DEFAULT_SETTINGS.site_title}
+          />
           <div className="relative z-10 flex flex-col flex-1">{children}</div>
           <CommandPalette />
           <ScrollToTopButton />

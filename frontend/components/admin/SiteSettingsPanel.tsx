@@ -1796,6 +1796,46 @@ export default function SiteSettingsPanel({
             })}
           </div>
 
+          {/* 新年开屏彩蛋开关 + 一键预览 */}
+          {(() => {
+            const nyOn = settings.show_new_year_splash !== "false";
+            return (
+              <div
+                className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4 transition-colors ${
+                  nyOn ? "border-border-subtle bg-surface-container-low/45" : "border-border-subtle/60 bg-surface opacity-70"
+                }`}
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-surface text-tertiary">
+                    <span className="material-symbols-outlined text-[17px]">celebration</span>
+                  </span>
+                  <div className="text-sm font-medium text-primary">2027 新年开屏彩蛋</div>
+                </div>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => window.dispatchEvent(new CustomEvent("gallery:replay-ny-splash"))}
+                    className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-surface px-3 py-1 text-xs text-primary transition-colors hover:border-primary/45 cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[14px]">play_arrow</span>
+                    预览
+                  </button>
+                  <Switch
+                    isSelected={nyOn}
+                    onChange={(v) => setToggle("show_new_year_splash", v)}
+                    aria-label="2027 新年开屏彩蛋"
+                  >
+                    <Switch.Content>
+                      <Switch.Control>
+                        <Switch.Thumb />
+                      </Switch.Control>
+                    </Switch.Content>
+                  </Switch>
+                </div>
+              </div>
+            );
+          })()}
+
           {/* 顶部滚动进度线颜色与开关 */}
           {(() => {
             const progressOn = settings.show_scroll_progress !== "false";
